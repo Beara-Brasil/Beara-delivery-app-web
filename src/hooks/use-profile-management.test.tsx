@@ -195,7 +195,7 @@ describe("useProfileManagement", () => {
 
       renderHook(() => useProfileManagement(), { wrapper });
 
-      await waitFor(() => expect(router.push).toHaveBeenCalledWith("/?auth=required"));
+      await waitFor(() => expect(router.push).toHaveBeenCalledWith("/?openAuth=true"));
     });
 
     it("antes de hidratar, não redireciona", async () => {

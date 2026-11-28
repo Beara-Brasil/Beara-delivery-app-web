@@ -20,7 +20,7 @@ export const useUnauthorizedPage = () => {
   }
 
   const handleLogin = () => {
-    router.push('/?auth=required')
+    router.push('/?openAuth=true')
   }
 
   return {
