@@ -19,6 +19,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
 import { cn } from "@/lib/utils";
+import { COURIER_ENABLED } from "@/features/courier/config";
 import { ONLINE_PAYMENT_OPTION } from "@/lib/online-payment";
 import { MercadoPagoIcon } from "@/components/payment/paid-online-badge";
 
@@ -65,7 +66,7 @@ const paymentOptions: PaymentOption[] = [
   {
     value: "pix_on_delivery",
     label: "Pix na entrega",
-    description: "Direto ao entregador",
+    description: COURIER_ENABLED ? "Direto ao entregador" : "Na hora da entrega",
     icon: Smartphone,
   },
   {
@@ -159,7 +160,9 @@ export function PaymentMethod({
         <p>
           {isOnline
             ? "Ao finalizar o pedido, você vai para o Mercado Pago pagar com Pix ou cartão."
-            : "Voce paga direto ao entregador no recebimento do pedido."}
+            : COURIER_ENABLED
+              ? "Voce paga direto ao entregador no recebimento do pedido."
+              : "Você paga ao receber o pedido."}
         </p>
       </div>
 
@@ -172,7 +175,9 @@ export function PaymentMethod({
                 Pagamento no recebimento
               </p>
               <p className="mt-1 text-xs font-semibold text-amber-700 dark:text-amber-400">
-                Combine o pagamento com o entregador no momento da entrega.
+                {COURIER_ENABLED
+                  ? "Combine o pagamento com o entregador no momento da entrega."
+                  : "Combine o pagamento com o restaurante no momento da entrega."}
               </p>
             </div>
           </div>
