@@ -156,7 +156,7 @@ export const useProfileManagement = () => {
     if (!isMounted || !_hasHydrated) return;
 
     if (!isAuthenticated) {
-      router.push("/?auth=required");
+      router.push("/?openAuth=true");
       return;
     }
 

@@ -43,7 +43,8 @@ Legenda da última coluna:
 
 | Decisão | Por quê | Card | Continuar? |
 | --- | --- | --- | --- |
-| Só o entregador abre `/delivery-dashboard` | A gerência troca pagamento em Finanças, não ali | LDMF-324 | ✅ |
+| Só o entregador abre `/delivery-dashboard` (quando a área está ligada) | A gerência troca pagamento em Finanças, não ali | LDMF-324 | ✅ Vale se a chave do LDMF-539 voltar para `true`; hoje a rota responde 404 para todo mundo |
+| Área do entregador desligada (`COURIER_ENABLED = false` em `src/features/courier/config.ts`): `/delivery-dashboard` responde 404 e o entregador some de menus, convite de equipe, login de teste, cozinha e checkout | A entrega passou a ser do próprio restaurante; o gerenciamento de entregadores vai para o Beara Entregas. O código fica em `src/features/courier`, só fora de vista. No back, o pedido de entrega continua criando uma entrega `PENDING`, que fica assim quando a cozinha conclui o pedido | LDMF-539 | 🔁 Para religar, troque a chave para `true` |
 | Conta de restaurante vê o cardápio de outra loja só para leitura | Staff não compra | LDMF-473 | ✅ |
 | Staff não vê endereços nem histórico no perfil | O back não libera essas rotas para staff | LDMF-481 | ✅ |
 | Entregador não aceita entrega a mais de 25 km | Regra de negócio; endereço sem coordenada também bloqueia | LDMF-321 | ✅ O filtro do front só esconde; a regra de verdade é do back |
@@ -52,12 +53,19 @@ Legenda da última coluna:
 | Cópia de prato nasce indisponível e abre no modal de edição | Definido no card; a pessoa revisa antes de liberar | LDMF-489 | ✅ |
 | Tema escuro desligado (`THEME_LOCKED_TO_LIGHT = true`) | O design escuro não foi revisado | — | 🔁 Os tokens já existem; falta revisar tela por tela |
 | CSP em modo "só relata" | Observar o que quebraria antes de bloquear | LDMF-426 | 🔁 Ligar `CSP_ENFORCE` depois de conferir os relatos |
+| Landing e cadastro de restaurantes com identidade própria (fontes Bricolage, Instrument Sans e JetBrains Mono; laranja `#F26B1D`), escopada em `.bd` pelo `BearaDeliveryShell` (`src/components/beara-delivery/`) | É a família da marca Beara (o site institucional usa as mesmas fontes, em azul e ciano). O logo é a cabeça do Bili, como no app, e não o símbolo da família Beara (pedido do produto); a prévia do link tem título e texto próprios. Só essas duas telas usam por enquanto; trocar o `brand-500` do app inteiro é decisão separada | LDMF-538 | 🔁 Rever quando decidirem levar a identidade para o resto do app |
+| Landing de restaurantes sem números de vitrine, tempo de entrega nem promoções | "500+ restaurantes", "50k pedidos", "4.8★", "entrega em 30 min" e "repasse em 48h" não tinham fonte. O tempo de entrega está escondido no app (LDMF-534), não há promoção ativa e a entrega é do próprio restaurante | LDMF-538 | ✅ Só volte a citar quando existir de verdade; os textos ficam em `content.ts` |
 
 ## Código
 
 | Decisão | Por quê | Continuar? |
 | --- | --- | --- |
+| Mapa do endereço no topo do formulário, preso ao rolar; encolhe para 110 px no celular com o foco num campo de digitação | Pedido do produto: embaixo dos campos ficava desconexo. O teclado já ocupa metade da tela. Ver [mapa-do-endereco.md](./mapa-do-endereco.md) (LDMF-542) | ✅ No checkout fica no topo sem prender (a página tem cabeçalho fixo) |
+| Mapa do endereço com câmera travada por etapa (Brasil → estado → cidade) e livre só dentro da cidade com 1,5 km de folga; sem botões + e −; a roda do mouse só dá zoom na etapa livre | Pedido do produto: o mapa acompanha os campos, sem o cliente se perder. Nas etapas travadas a roda rola o formulário. Detalhes em [mapa-do-endereco.md](./mapa-do-endereco.md) (LDMF-542) | 🔁 Os botões estão só ocultos (`zoomControl`) |
+| Contorno de estado e cidade do mapa vem da malha do IBGE, não do Nominatim | No Nominatim o retângulo do ES ia até Trindade (1.000 km mar adentro), e o de PE e RN também pega ilhas (LDMF-542) | ✅ |
+| O pino preenche os campos, mudando só o que mudou; o Número nunca muda | Pedido do produto; o mapa erra o número da casa. Os campos entram sem limpar os seguintes nem mover o pino (LDMF-542) | ✅ Ver `decidePinFill` e `fillFromPin` |
 | Algumas imagens continuam `<img>` (foto do cliente, logo do restaurante, prato, miniaturas do entregador) | Host não declarado no `next.config` derruba a tela inteira | 🔁 Até decisão em card próprio (`CLAUDE.md`) |
 | `@/utils` (barrel) configura o dayjs ao ser importado (pt-BR, utc, plugins) | Quem usa `dayjs` conta com isso | ⚠️ Não troque os imports de `@/utils` por caminhos diretos sem garantir que o dayjs continue configurado |
 | Existem 4 `formatCurrency` diferentes | Comportamento diferente para valor inválido: uns mostram "R$ 0,00", outro "R$ NaN" | ⚠️ Unificar muda o que aparece na tela; precisa de card e teste |
 | `"use client"` na maioria dos arquivos | O app é client-side (Zustand, TanStack Query, socket) | ✅ |
+| Teclado do celular: `interactiveWidget: "resizes-content"` no `viewport` e `DialogContent` que se ajusta ao `visualViewport` (`useKeyboardViewport`) | Com a página mantendo o tamanho (padrão do Chrome no Android e do Safari no iPhone), os campos de baixo das janelas centralizadas ficavam atrás do teclado sem ter como subir. O iPhone ignora a primeira; a segunda cobre os dois (LDMF-541) | ✅ Janela nova com campo: use o `DialogContent`, não uma janela fixa própria |
