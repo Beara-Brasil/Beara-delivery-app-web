@@ -69,6 +69,17 @@ describe("PaymentMethod", () => {
     expect(screen.getByText(/sem precisar\s+de conta/)).toBeInTheDocument();
   });
 
+  it("no pagamento online, avisa que pode falhar e onde tentar de novo (LDMF-545)", async () => {
+    const user = userEvent.setup();
+    render(<Checkout availableMethods={["cash", ONLINE_PAYMENT_OPTION]} />);
+
+    expect(screen.queryByText(/pode falhar/)).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Pix ou cartão online" }));
+
+    expect(screen.getByText(/O pagamento online pode falhar/)).toBeInTheDocument();
+    expect(screen.getByText(/tenta de novo em Meus pedidos/)).toBeInTheDocument();
+  });
+
   it("sem a opção online, não fala do Mercado Pago (LDMF-545)", () => {
     render(<Checkout availableMethods={["cash", "pix_on_delivery"]} />);
 

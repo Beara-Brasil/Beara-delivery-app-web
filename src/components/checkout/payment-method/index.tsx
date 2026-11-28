@@ -172,6 +172,18 @@ export function PaymentMethod({
         </p>
       </div>
 
+      {/* Com o back de hoje, o cliente não troca para pagamento na entrega
+          depois da falha (LDMF-547): só tenta de novo em Meus pedidos. */}
+      {isOnline && (
+        <div className="mt-3 flex items-start gap-2 rounded-lg border border-amber-100 bg-amber-50 dark:bg-amber-950/40 p-3">
+          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-amber-700 dark:text-amber-400" />
+          <p className="text-xs font-semibold text-amber-700 dark:text-amber-400">
+            O pagamento online pode falhar. Se acontecer, o pedido fica
+            aguardando pagamento e você tenta de novo em Meus pedidos.
+          </p>
+        </div>
+      )}
+
       {paymentMethod !== "cash" && !isOnline && (
         <div className="mt-3 rounded-lg border border-amber-100 bg-amber-50 dark:bg-amber-950/40 p-3">
           <div className="flex items-start gap-2">
