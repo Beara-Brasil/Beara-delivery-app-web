@@ -52,13 +52,13 @@ const paymentOptions: PaymentOption[] = [
   },
   {
     value: "credit_card_machine",
-    label: "Crédito na maquininha",
+    label: "Crédito",
     description: "Cartão de crédito",
     icon: CreditCard,
   },
   {
     value: "debit_card_machine",
-    label: "Débito na maquininha",
+    label: "Débito",
     description: "Cartão de débito",
     icon: CreditCard,
   },

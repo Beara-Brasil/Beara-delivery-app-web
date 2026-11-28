@@ -49,10 +49,10 @@ describe("PaymentMethod", () => {
     render(<Checkout />);
 
     expect(screen.getByRole("button", { name: /Dinheiro/ })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /Crédito na maquininha/ })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /Débito na maquininha/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /^Crédito/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /^Débito/ })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Pix na entrega/ })).toBeInTheDocument();
-    expect(screen.getAllByRole("button", { name: /Dinheiro|maquininha|Pix/ })).toHaveLength(4);
+    expect(screen.getAllByRole("button", { name: /Dinheiro|Crédito|Débito|Pix/ })).toHaveLength(4);
     expect(screen.queryByRole("button", { name: /online/ })).not.toBeInTheDocument();
   });
 
@@ -105,6 +105,14 @@ describe("PaymentMethod", () => {
     expect(screen.queryByText("Precisa de troco?")).not.toBeInTheDocument();
   });
 
+  it("cartão na entrega tem nome curto, sem \"maquininha\" (LDMF-546)", () => {
+    render(<Checkout />);
+
+    expect(screen.getByRole("button", { name: "Crédito" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Débito" })).toBeInTheDocument();
+    expect(screen.queryByText(/maquininha/i)).not.toBeInTheDocument();
+  });
+
   it("mostra só as formas que o restaurante aceita (LDMF-251)", () => {
     render(
       <Checkout
@@ -113,10 +121,10 @@ describe("PaymentMethod", () => {
       />,
     );
 
-    expect(screen.getByRole("button", { name: /Débito na maquininha/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /^Débito/ })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Pix na entrega/ })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Dinheiro/ })).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /Crédito na maquininha/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^Crédito/ })).not.toBeInTheDocument();
   });
 
   it("em dinheiro, pergunta do troco e só mostra o campo depois do 'Sim'", async () => {
@@ -189,7 +197,7 @@ describe("PaymentMethod", () => {
     render(<Checkout />);
     await askForChange(user, "50");
 
-    await user.click(screen.getByRole("button", { name: /Débito na maquininha/ }));
+    await user.click(screen.getByRole("button", { name: /^Débito/ }));
 
     expect(latest).toEqual({ paymentMethod: "debit_card_machine", needsChange: false, changeAmount: "" });
     expect(screen.queryByText("Precisa de troco?")).not.toBeInTheDocument();
