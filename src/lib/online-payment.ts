@@ -1,5 +1,5 @@
 /**
- * Opção "Pagar agora" do checkout, pelo Mercado Pago (ML-01).
+ * Opção "Pix ou cartão online" do checkout, pelo Mercado Pago (ML-01).
  *
  * Fica fora de CHECKOUT_PAYMENT_METHODS de propósito: quem cria o pagamento é
  * o POST /payment/checkout no back (como CREDIT_CARD/IMMEDIATE), não o

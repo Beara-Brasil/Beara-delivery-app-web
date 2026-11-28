@@ -53,21 +53,34 @@ describe("PaymentMethod", () => {
     expect(screen.getByRole("button", { name: /Débito na maquininha/ })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Pix na entrega/ })).toBeInTheDocument();
     expect(screen.getAllByRole("button", { name: /Dinheiro|maquininha|Pix/ })).toHaveLength(4);
-    expect(screen.queryByRole("button", { name: /Pagar agora/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /online/ })).not.toBeInTheDocument();
   });
 
-  it("mostra pagar agora quando a loja aceita pagamento online (ML-01)", () => {
+  it("mostra o pagamento online quando a loja aceita (ML-01)", () => {
     render(<Checkout availableMethods={["cash", ONLINE_PAYMENT_OPTION]} />);
 
-    expect(screen.getByRole("button", { name: /Pagar agora/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Pix ou cartão online" })).toBeInTheDocument();
   });
 
-  it("em pagar agora, explica o Mercado Pago e não fala de entregador nem troco (ML-01)", async () => {
+  it("o botão online não leva o logo do Mercado Pago e explica antes do clique que não precisa de conta (LDMF-545)", () => {
+    render(<Checkout availableMethods={["cash", ONLINE_PAYMENT_OPTION]} />);
+
+    expect(screen.queryByAltText("Mercado Pago")).not.toBeInTheDocument();
+    expect(screen.getByText(/sem precisar\s+de conta/)).toBeInTheDocument();
+  });
+
+  it("sem a opção online, não fala do Mercado Pago (LDMF-545)", () => {
+    render(<Checkout availableMethods={["cash", "pix_on_delivery"]} />);
+
+    expect(screen.queryByText(/Mercado Pago/)).not.toBeInTheDocument();
+  });
+
+  it("no pagamento online, explica o Mercado Pago e não fala de entregador nem troco (ML-01)", async () => {
     const user = userEvent.setup();
     render(<Checkout availableMethods={["cash", ONLINE_PAYMENT_OPTION]} />);
     await askForChange(user, "50");
 
-    await user.click(screen.getByRole("button", { name: /Pagar agora/ }));
+    await user.click(screen.getByRole("button", { name: "Pix ou cartão online" }));
 
     expect(latest).toEqual({
       paymentMethod: ONLINE_PAYMENT_OPTION,
@@ -75,6 +88,7 @@ describe("PaymentMethod", () => {
       changeAmount: "",
     });
     expect(screen.getByText(/você vai para o Mercado Pago/)).toBeInTheDocument();
+    expect(screen.getAllByText(/Mercado Pago/)).toHaveLength(1);
     expect(screen.queryByText("Pagamento no recebimento")).not.toBeInTheDocument();
     expect(screen.queryByText(/direto ao entregador/)).not.toBeInTheDocument();
     expect(screen.queryByText("Precisa de troco?")).not.toBeInTheDocument();
