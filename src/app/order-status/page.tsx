@@ -7,6 +7,7 @@ import { AnimatedBackground } from "@/components/ui/custom";
 import { useAuth } from "@/contexts/auth-provider";
 import { useCartActions } from "@/hooks/use-cart-actions";
 import { useOrderStatus } from "@/hooks/use-order-status";
+import { useAuthStore } from "@/stores/auth-store";
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 import { LoadingPage } from "../../components/order-status/loading";
@@ -15,6 +16,7 @@ export default function OrderStatusPage() {
   const router = useRouter();
 
   const { isAuthenticated, user } = useAuth();
+  const hasHydrated = useAuthStore((s) => s._hasHydrated);
 
   const {
     order,
@@ -41,13 +43,14 @@ export default function OrderStatusPage() {
   };
 
   useEffect(() => {
+    if (!hasHydrated) return;
     if (!isAuthenticated || !user) {
       router.replace("/");
     }
-  }, [isAuthenticated, router, user]);
+  }, [hasHydrated, isAuthenticated, router, user]);
 
   // Loading state
-  if (loading) {
+  if (!hasHydrated || loading) {
     return <LoadingPage />;
   }
 
