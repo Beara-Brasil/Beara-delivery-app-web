@@ -9,9 +9,9 @@ import {
   Banknote,
   Check,
   CreditCard,
-  ExternalLink,
   Shield,
   Smartphone,
+  Wallet,
 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
@@ -21,7 +21,6 @@ import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
 import { COURIER_ENABLED } from "@/features/courier/config";
 import { ONLINE_PAYMENT_OPTION } from "@/lib/online-payment";
-import { MercadoPagoIcon } from "@/components/payment/paid-online-badge";
 
 type Props = {
   setPaymentMethod: Dispatch<SetStateAction<string>>;
@@ -42,8 +41,8 @@ type PaymentOption = {
   icon: typeof Smartphone;
 };
 
-// Na entrega, e "Pagar agora" pelo Mercado Pago quando a loja conectou a
-// conta (ML-01). Quem decide o que aparece é `availableMethods`.
+// Na entrega, e "Pix ou cartão online" pelo Mercado Pago quando a loja
+// conectou a conta (ML-01). Quem decide o que aparece é `availableMethods`.
 const paymentOptions: PaymentOption[] = [
   {
     value: "cash",
@@ -53,13 +52,13 @@ const paymentOptions: PaymentOption[] = [
   },
   {
     value: "credit_card_machine",
-    label: "Crédito na maquininha",
+    label: "Crédito",
     description: "Cartão de crédito",
     icon: CreditCard,
   },
   {
     value: "debit_card_machine",
-    label: "Débito na maquininha",
+    label: "Débito",
     description: "Cartão de débito",
     icon: CreditCard,
   },
@@ -71,10 +70,11 @@ const paymentOptions: PaymentOption[] = [
   },
   {
     value: ONLINE_PAYMENT_OPTION,
-    label: "Pagar agora",
-    description: "Pix ou cartão pelo Mercado Pago",
-    // Desenhado com o logo do Mercado Pago (ver o map abaixo).
-    icon: ExternalLink,
+    // Sem o logo do Mercado Pago (LDMF-545): quem não tem conta lá achava
+    // que não podia usar e escolhia dinheiro. O texto embaixo explica.
+    label: "Pix ou cartão online",
+    description: "Pague agora pelo Mercado Pago, sem precisar de conta",
+    icon: Wallet,
   },
 ];
 
@@ -88,12 +88,15 @@ export function PaymentMethod({
   needsChange,
   availableMethods,
 }: Props) {
-  // Sem `availableMethods`, mostra as opções na entrega. "Pagar agora" só
+  // Sem `availableMethods`, mostra as opções na entrega. O pagamento online só
   // aparece quando vem na lista (loja com Mercado Pago conectado).
   const visibleOptions = availableMethods
     ? paymentOptions.filter((option) => availableMethods.includes(option.value))
     : paymentOptions.filter((option) => option.value !== ONLINE_PAYMENT_OPTION);
   const isOnline = paymentMethod === ONLINE_PAYMENT_OPTION;
+  const hasOnlineOption = visibleOptions.some(
+    (option) => option.value === ONLINE_PAYMENT_OPTION,
+  );
   const normalizedChangeAmount = Number.parseFloat(
     changeAmount.replace(",", "."),
   );
@@ -143,11 +146,7 @@ export function PaymentMethod({
               )}
               title={option.description}
             >
-              {option.value === ONLINE_PAYMENT_OPTION ? (
-                <MercadoPagoIcon />
-              ) : (
-                <Icon className="h-4 w-4" />
-              )}
+              <Icon className="h-4 w-4" />
               {option.label}
               {isActive && <Check className="h-3.5 w-3.5" />}
             </button>
@@ -155,16 +154,35 @@ export function PaymentMethod({
         })}
       </div>
 
+      {hasOnlineOption && !isOnline && (
+        <p className="mt-2 text-center text-xs font-semibold text-muted-foreground">
+          Pix ou cartão online: você paga agora pelo Mercado Pago, sem precisar
+          de conta lá.
+        </p>
+      )}
+
       <div className="mt-3 flex items-start gap-2 rounded-lg border border-border bg-muted p-3 text-xs font-semibold text-muted-foreground">
         <Shield className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
         <p>
           {isOnline
-            ? "Ao finalizar o pedido, você vai para o Mercado Pago pagar com Pix ou cartão."
+            ? "Ao finalizar o pedido, você vai para o Mercado Pago pagar com Pix ou cartão. Não precisa ter conta lá."
             : COURIER_ENABLED
               ? "Voce paga direto ao entregador no recebimento do pedido."
               : "Você paga ao receber o pedido."}
         </p>
       </div>
+
+      {/* Com o back de hoje, o cliente não troca para pagamento na entrega
+          depois da falha (LDMF-547): só tenta de novo em Meus pedidos. */}
+      {isOnline && (
+        <div className="mt-3 flex items-start gap-2 rounded-lg border border-amber-100 bg-amber-50 dark:bg-amber-950/40 p-3">
+          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-amber-700 dark:text-amber-400" />
+          <p className="text-xs font-semibold text-amber-700 dark:text-amber-400">
+            O pagamento online pode falhar. Se acontecer, o pedido fica
+            aguardando pagamento e você tenta de novo em Meus pedidos.
+          </p>
+        </div>
+      )}
 
       {paymentMethod !== "cash" && !isOnline && (
         <div className="mt-3 rounded-lg border border-amber-100 bg-amber-50 dark:bg-amber-950/40 p-3">
