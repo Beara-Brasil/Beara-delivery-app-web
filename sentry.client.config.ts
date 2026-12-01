@@ -1,6 +1,8 @@
-// Sentry no navegador do cliente. O Next 15.1 ainda nao le
-// instrumentation-client.ts (so a partir do 15.3), entao o withSentryConfig
-// injeta este arquivo no bundle do cliente.
+// Sentry no navegador do cliente. O withSentryConfig injeta este arquivo no
+// bundle do cliente (build com webpack). Desde o Next 15.3 o caminho
+// recomendado e o instrumentation-client.ts: o build do Sentry avisa, e com
+// Turbopack este arquivo deixa de funcionar. Migrar fica para card proprio
+// (LDMF-558).
 import * as Sentry from "@sentry/nextjs";
 import { SENTRY_DATA_COLLECTION } from "./src/lib/monitoring";
 
