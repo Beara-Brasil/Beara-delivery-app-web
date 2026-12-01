@@ -84,6 +84,20 @@ if (res.success && res.data) {
   resposta e a tela mostrava dado velho por até ~2 min depois de salvar.
   **Não volte para `public`.**
 
+### 3.1. O que o proxy repassa (LDMF-555)
+
+- Do navegador para o back, só passam `accept`, `accept-language`,
+  `content-type`, `user-agent` e `x-forwarded-for`. O back lê o
+  `user-agent` na prova de aceite dos termos e o IP pelo `x-forwarded-for`.
+  Cabeçalho novo que o back precisar tem que entrar nessa lista
+  (`FORWARDED_HEADERS` em `src/app/api/proxy/[...path]/route.ts`).
+- Cada chamada ganha um `x-request-id` novo, que vai ao back e volta na
+  resposta. O que vier do navegador é descartado.
+- Tempo limite de 90 s (folga para o back de teste acordar no Render):
+  passou disso, 504. Falha de rede vira 502.
+- Toda resposta sai com `Content-Security-Policy: default-src 'none';
+  sandbox` e `nosniff`: aberta direto na barra, não vira página com script.
+
 ### 4. Listas paginadas: use `toPaginated`
 
 Algumas rotas devolvem `{ data, meta }` e outras devolvem um array cru, às

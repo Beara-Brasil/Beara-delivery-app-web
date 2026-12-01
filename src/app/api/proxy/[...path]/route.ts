@@ -4,16 +4,52 @@ import { SESSION_COOKIE } from "@/lib/session";
 
 export const dynamic = "force-dynamic";
 
-/** Headers que não devem ser repassados ao NestJS. */
-const STRIPPED = new Set([
-  "host",
-  "connection",
-  "content-length",
-  "cookie",
-  "accept-encoding",
-  "authorization",
-  "x-auth-required",
-]);
+/**
+ * Únicos cabeçalhos do navegador que seguem para o NestJS (LDMF-555).
+ *
+ * Antes passava tudo menos uma lista de bloqueio: `Referer` com o código do
+ * Mercado Pago, `Origin`, `x-request-id` forjado... O back só lê
+ * `authorization` (posto aqui, a partir do cookie), `user-agent` (prova de
+ * aceite dos termos, `legal.utils.ts`) e o IP pelo `x-forwarded-for`, que na
+ * Vercel é preenchido pela própria Vercel.
+ */
+const FORWARDED_HEADERS = [
+  "accept",
+  "accept-language",
+  "content-type",
+  "user-agent",
+  "x-forwarded-for",
+];
+
+/**
+ * Tempo máximo esperando o back. Folga para o back de teste no Render, que
+ * pode levar perto de 1 minuto para acordar. Passou disso, responde 504.
+ */
+const UPSTREAM_TIMEOUT_MS = 90_000;
+
+/**
+ * A resposta do proxy é lida por fetch, nunca aberta como página. Se alguém
+ * abrir o link direto na barra, o navegador não roda script nem adivinha
+ * outro tipo, mesmo que o back devolva HTML (LDMF-555).
+ */
+const NOT_A_PAGE_HEADERS: Record<string, string> = {
+  "Content-Security-Policy": "default-src 'none'; sandbox",
+  "X-Content-Type-Options": "nosniff",
+};
+
+function gatewayError(status: number, message: string, requestId: string) {
+  return NextResponse.json(
+    { message },
+    {
+      status,
+      headers: {
+        "Cache-Control": "no-store",
+        "x-request-id": requestId,
+        ...NOT_A_PAGE_HEADERS,
+      },
+    },
+  );
+}
 
 /**
  * Sinal explícito do client: só injeta o Bearer se a chamada pediu auth.
@@ -35,23 +71,39 @@ async function handler(
     ? request.cookies.get(SESSION_COOKIE)?.value
     : undefined;
 
+  // Id novo a cada chamada, para cruzar o log do back com o do front. O que
+  // vier do navegador é descartado: não dá para forjar a atribuição.
+  const requestId = crypto.randomUUID();
+
   const headers = new Headers();
-  request.headers.forEach((value, key) => {
-    if (!STRIPPED.has(key.toLowerCase())) headers.set(key, value);
-  });
+  for (const name of FORWARDED_HEADERS) {
+    const value = request.headers.get(name);
+    if (value) headers.set(name, value);
+  }
+  headers.set("x-request-id", requestId);
   if (token) headers.set("Authorization", `Bearer ${token}`);
 
   const hasBody = request.method !== "GET" && request.method !== "HEAD";
 
-  const upstream = await fetch(url, {
-    method: request.method,
-    headers,
-    // arrayBuffer preserva multipart/form-data com o boundary original
-    body: hasBody ? await request.arrayBuffer() : undefined,
-    cache: "no-store",
-  });
+  let upstream: Response;
+  try {
+    upstream = await fetch(url, {
+      method: request.method,
+      headers,
+      // arrayBuffer preserva multipart/form-data com o boundary original
+      body: hasBody ? await request.arrayBuffer() : undefined,
+      cache: "no-store",
+      signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
+    });
+  } catch (error) {
+    if (error instanceof DOMException && error.name === "TimeoutError") {
+      return gatewayError(504, "O servidor demorou para responder.", requestId);
+    }
+    return gatewayError(502, "Não foi possível falar com o servidor.", requestId);
+  }
 
-  const responseHeaders = new Headers();
+  const responseHeaders = new Headers(NOT_A_PAGE_HEADERS);
+  responseHeaders.set("x-request-id", requestId);
   const contentType = upstream.headers.get("content-type");
   if (contentType) responseHeaders.set("content-type", contentType);
 
