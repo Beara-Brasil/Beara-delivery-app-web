@@ -196,8 +196,9 @@ Aprendido na Sprint 5 (LDMF-475 a 479; números em `docs/`):
 - O teste integrado é o `teste.beara.com.br` (branch
   `kauan/teste-integrado`, back de teste). Detalhes em
   [`docs/primeiros-passos.md`](./docs/primeiros-passos.md).
-- Sem URL configurada, o front fala com `bearsystem.tech`, que é o
-  **banco real**. Para desenvolver, aponte para o back de teste.
+- Sem URL configurada, o front fala com o back de teste fora da Vercel e
+  com `bearsystem.tech` (o **banco real**) na Vercel (LDMF-557). Detalhes
+  em [`docs/primeiros-passos.md`](./docs/primeiros-passos.md).
 
 ## Imagens
 
