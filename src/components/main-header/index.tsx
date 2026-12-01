@@ -517,6 +517,7 @@ export function MainHeader({
               <Button
                 variant="outline"
                 size="icon"
+                aria-label="Carrinho"
                 className="relative hidden h-9 w-9 rounded-xl border-0 bg-muted/50 md:flex md:h-10 md:w-10"
                 onClick={() =>
                   onCartClick ? onCartClick() : router.push("/cart")
@@ -538,6 +539,7 @@ export function MainHeader({
                 <Button
                   variant="outline"
                   size="icon"
+                  aria-label="Meus pedidos"
                   className="hidden h-9 w-9 rounded-xl border-0 bg-muted/50 md:flex md:h-10 md:w-10"
                   onClick={() => router.push("/orders")}
                 >
@@ -563,6 +565,7 @@ export function MainHeader({
                       <Button
                         variant="outline"
                         size="icon"
+                        aria-label="Menu"
                         className="h-9 w-9 sm:h-10 sm:w-10 rounded-xl border-0 bg-muted/50"
                       >
                         <Menu className="h-5 w-5" />
