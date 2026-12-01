@@ -19,7 +19,8 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const rootDir = path.resolve(__dirname, "..");
 
 const rawArgs = process.argv.slice(2);
-let slowMo = process.env.SLOWMO ? Number(process.env.SLOWMO) : 450;
+const envSlowMo = process.env.SLOW_MO ?? process.env.SLOWMO;
+let slowMo = envSlowMo ? Number(envSlowMo) : 450;
 const passthroughArgs = [];
 
 for (let i = 0; i < rawArgs.length; i++) {
@@ -88,6 +89,7 @@ const child = spawn(playwrightBin, finalArgs, {
   stdio: "inherit",
   env: {
     ...process.env,
+    SLOW_MO: String(slowMo),
     SLOWMO: String(slowMo),
   },
 });

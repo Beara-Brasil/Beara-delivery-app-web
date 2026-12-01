@@ -6,7 +6,8 @@ const baseURL = `http://localhost:${PORT}`;
 const rootDir = __dirname;
 const E2E_API_URL =
   process.env.API_URL ?? "https://like-delivery-backend.onrender.com";
-const slowMo = process.env.SLOWMO ? Number(process.env.SLOWMO) : 0;
+const rawSlowMo = process.env.SLOW_MO ?? process.env.SLOWMO;
+const slowMo = rawSlowMo ? Number(rawSlowMo) : 0;
 
 // Comando do webServer. Local, o default sobe o Next em dev (ver nota abaixo).
 // No pipeline, E2E_WEBSERVER_CMD aponta pro build já gerado
