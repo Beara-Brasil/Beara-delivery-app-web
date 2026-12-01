@@ -1,4 +1,5 @@
 import { withSentryConfig } from '@sentry/nextjs/config';
+import { defaultApiUrl } from './src/lib/api-defaults.mjs';
 
 /**
  * Constrói as origens de API e WebSocket para a CSP a partir da URL base.
@@ -49,7 +50,8 @@ export function getApiAndSocketOrigins(apiUrl) {
  */
 export function buildContentSecurityPolicy({
   isDev = process.env.NODE_ENV === 'development',
-  apiUrl = process.env.NEXT_PUBLIC_API_URL,
+  // Sem variável, o back padrão (LDMF-557) também entra no connect-src.
+  apiUrl = process.env.NEXT_PUBLIC_API_URL || defaultApiUrl(),
   reportUri = process.env.CSP_REPORT_URI,
 } = {}) {
   const apiOrigins = getApiAndSocketOrigins(apiUrl);
@@ -175,6 +177,12 @@ export function getCspHeader() {
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
+  // Back padrão quando não há API_URL/NEXT_PUBLIC_API_URL (LDMF-557): back de
+  // teste fora da Vercel, banco real na Vercel. Calculado no build e
+  // embutido no servidor e no navegador.
+  env: {
+    NEXT_PUBLIC_DEFAULT_API_URL: defaultApiUrl(),
+  },
   typescript: {
     ignoreBuildErrors: false,
   },
