@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
+  clearUserLocation,
   LOCATION_CHANGED_EVENT,
   locationFromAddress,
   readUserLocation,
@@ -80,5 +81,36 @@ describe("user-location-cookie", () => {
       address: "Rua A, 10, Centro, Alegre, ES",
       source: "address",
     });
+  });
+
+  // LDMF-556: o cookie leva endereço e coordenada.
+  it("em https grava com Secure", () => {
+    vi.stubGlobal("location", { ...window.location, protocol: "https:" });
+    const setter = vi.spyOn(document, "cookie", "set");
+
+    writeUserLocation({ lat: -20.6, lng: -41.2, city: "Castelo" }, "gps");
+
+    expect(setter.mock.calls[0][0]).toMatch(/; Secure$/);
+    vi.unstubAllGlobals();
+  });
+
+  it("em http (localhost) grava sem Secure, senão o navegador recusa", () => {
+    const setter = vi.spyOn(document, "cookie", "set");
+
+    writeUserLocation({ lat: -20.6, lng: -41.2, city: "Castelo" }, "gps");
+
+    expect(setter.mock.calls[0][0]).not.toContain("Secure");
+  });
+
+  it("clearUserLocation apaga o ponto e avisa quem escuta", () => {
+    writeUserLocation({ lat: -20.6, lng: -41.2, city: "Castelo" }, "gps");
+    const listener = vi.fn();
+    window.addEventListener(LOCATION_CHANGED_EVENT, listener);
+
+    clearUserLocation();
+
+    expect(readUserLocation()).toBeNull();
+    expect(listener).toHaveBeenCalledTimes(1);
+    window.removeEventListener(LOCATION_CHANGED_EVENT, listener);
   });
 });

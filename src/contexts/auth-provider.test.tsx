@@ -164,3 +164,19 @@ describe("AuthProvider - indicador de CPF (LDMF-362)", () => {
     expect(useAuthStore.getState().user?.hasCpf).toBeUndefined();
   });
 });
+
+describe("AuthProvider - Sair apaga o ponto da home (LDMF-556)", () => {
+  it("logout apaga o cookie userLocation e chama o logout do BFF", async () => {
+    getSession.mockResolvedValue({ authenticated: false, user: null });
+    document.cookie = `userLocation=${encodeURIComponent(
+      JSON.stringify({ lat: -20.6, lng: -41.2, address: "Rua A, 10" }),
+    )}; path=/`;
+    renderProvider();
+    await waitFor(() => expect(auth).not.toBeNull());
+
+    act(() => auth!.logout());
+
+    expect(document.cookie).not.toContain("userLocation=");
+    expect(logoutApi).toHaveBeenCalledTimes(1);
+  });
+});
