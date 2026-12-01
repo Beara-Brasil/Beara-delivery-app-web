@@ -43,6 +43,12 @@ if (res.success && res.data) {
 - O login passa pelas rotas do próprio Next (`/api/auth/login`, `register`,
   `session`, `logout`, `reset-password`). O token do back fica no cookie
   `like_session`, `httpOnly`: o JavaScript da página **não consegue ler**.
+- **O "Sair" invalida o token no back** (LDMF-553). O `/api/auth/logout`
+  chama `POST /auth/logout` do back com o token e só depois apaga o cookie.
+  O back grava o `jti` do token como revogado até ele expirar e recusa token
+  revogado em toda requisição. Se o back falhar ou passar de 3 s, o cookie
+  sai do mesmo jeito. A rota foi conferida no código do back
+  (`auth.controller.ts`); a doc do back ainda não citava.
 - O proxy só põe o `Authorization: Bearer` quando a chamada pede, com o
   cabeçalho `X-Auth-Required: 1`. No `apiService`, isso é o parâmetro
   `requiresAuth`.
