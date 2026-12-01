@@ -8,22 +8,23 @@ Cobrem os fluxos de Cliente, Restaurante, Cozinha (KDS), Entregador, Financeiro 
 
 ```bash
 # Rodar toda a suíte (sobe o Next em dev automaticamente na porta 3000)
-pnpm test:e2e
+pnpm e2e            # ou pnpm test:e2e
 
-# Interface interativa do Playwright (Modo UI)
-pnpm test:e2e:ui
+# Interface interativa do Playwright em câmera lenta (SLOW_MO=500, 1 worker)
+pnpm e2e:ui         # ou pnpm test:e2e:ui
 
-# Abrir o navegador na tela em velocidade acompanhável (padrão: 450ms por ação)
+# Abrir o navegador na tela em câmera lenta (SLOW_MO=600, 1 worker)
+pnpm e2e:headed     # ou pnpm test:e2e:headed
+
+# Modo visual configurável via flag --slowmo (padrão: 450ms por ação)
 pnpm test:e2e:visual
-
-# Ajustar a velocidade (--slowmo=250 mais ágil, --slowmo=700 bem pausado)
 pnpm test:e2e:visual --slowmo=700
 
-# Rodar apenas um arquivo específico em modo visual
-pnpm test:e2e:visual e2e/customer-cart.spec.ts
+# Rodar apenas um arquivo específico
+pnpm e2e:headed e2e/customer-cart.spec.ts
 
 # Ver em viewport mobile ou tablet
-pnpm test:e2e:visual --project=mobile-chrome
+pnpm e2e:headed --project=mobile-chrome
 ```
 
 > Pode rodar tanto da raiz do projeto quanto de dentro da pasta `e2e/`.
@@ -41,4 +42,4 @@ Por padrão, os testes já utilizam as 4 contas de ambiente de teste (`Teste+Cli
 | `API_URL` | `https://like-delivery-backend.onrender.com` | URL do backend |
 | `E2E_SEED_LAT` / `E2E_SEED_LNG` | `-8.2833` / `-35.9761` | Coordenadas semeadas no cookie `userLocation` |
 | `E2E_SEED_CITY` | `Caruaru` | Cidade do cookie de localização |
-| `SLOWMO` | `0` | Delay em ms entre ações no modo `--headed` |
+| `SLOW_MO` / `SLOWMO` | `0` | Delay em ms entre ações no modo `--headed` / `--ui` |
