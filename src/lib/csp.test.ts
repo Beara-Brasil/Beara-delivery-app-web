@@ -159,5 +159,19 @@ describe("Content Security Policy (LDMF-426)", () => {
       expect(headerMap["Content-Security-Policy-Report-Only"]).toBeDefined();
       expect(headerMap["Content-Security-Policy-Report-Only"]).toContain("default-src 'self'");
     });
+
+    // LDMF-554: HSTS próprio, sem includeSubDomains.
+    it("manda HSTS de 2 anos sem includeSubDomains", async () => {
+      const headerConfigs = (await nextConfig.headers?.()) ?? [];
+      const globalHeader = headerConfigs.find((h: { source: string }) => h.source === "/(.*)");
+      const hsts = globalHeader?.headers.find(
+        (h: { key: string }) => h.key === "Strict-Transport-Security",
+      );
+      expect(hsts?.value).toBe("max-age=63072000");
+    });
+
+    it("não anuncia X-Powered-By (LDMF-554)", () => {
+      expect(nextConfig.poweredByHeader).toBe(false);
+    });
   });
 });
