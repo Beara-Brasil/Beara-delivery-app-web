@@ -143,17 +143,22 @@ const getAuthUser = (): AuthUser | null => {
   }
 };
 
+/** Chave do carrinho no Redis: `cart:` + id do cliente (UUID no back). */
+const CART_KEY_PATTERN = /^cart:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 /**
- * Helper para encode de orderId na URL
- * Não faz encode de chaves Redis (que começam com 'cart:')
- * pois o backend precisa reconhecer o prefixo
+ * Helper para encode de orderId na URL.
+ *
+ * A chave do carrinho (`cart:<uuid>`) vai sem encode, porque o backend
+ * precisa reconhecer o prefixo. Só passa crua quando é exatamente esse
+ * formato (LDMF-556): antes, qualquer coisa começando com `cart:` passava, e
+ * um link `?orderId=cart:x/../../<rota>` fazia o navegador chamar outra rota
+ * do back com a sessão de quem abriu.
  */
 const encodeOrderId = (orderId: string): string => {
-  // Se é uma chave Redis, não fazer encode
-  if (orderId.startsWith("cart:")) {
+  if (CART_KEY_PATTERN.test(orderId)) {
     return orderId;
   }
-  // Para UUIDs normais, fazer encode
   return encodeURIComponent(orderId);
 };
 

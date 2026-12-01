@@ -124,6 +124,10 @@ Ao sair ou trocar de conta, o cache é limpo (`bindQueryCacheToUser`, em
 `src/lib/query-cache-session.ts`), para a conta nova não ver dado da
 anterior.
 
+O "Sair" do menu também apaga o cookie `userLocation` (ponto da home, com
+endereço e coordenada), para a próxima pessoa no aparelho não ver o
+endereço da anterior (LDMF-556). O cookie sai com `Secure` em https.
+
 ## Zustand (estado global)
 
 | Store | O que guarda | Vai para o `localStorage`? |
