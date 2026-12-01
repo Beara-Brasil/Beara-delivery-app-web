@@ -43,6 +43,11 @@ if (res.success && res.data) {
 - O login passa pelas rotas do próprio Next (`/api/auth/login`, `register`,
   `session`, `logout`, `reset-password`). O token do back fica no cookie
   `like_session`, `httpOnly`: o JavaScript da página **não consegue ler**.
+- `login`, `register` e `reset-password` aceitam só `Content-Type:
+  application/json` (415 se não for) e respondem 400 para corpo inválido
+  (LDMF-554, `src/lib/read-json-body.ts`). Sem isso, um formulário de outro
+  site mandava `text/plain` montado como JSON e logava a vítima na conta do
+  atacante.
 - O proxy só põe o `Authorization: Bearer` quando a chamada pede, com o
   cabeçalho `X-Auth-Required: 1`. No `apiService`, isso é o parâmetro
   `requiresAuth`.
