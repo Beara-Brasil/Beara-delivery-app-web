@@ -8,6 +8,7 @@ import { useAuth } from "@/contexts/auth-provider";
 import { useCartActions } from "@/hooks/use-cart-actions";
 import { useAuthStore } from "@/stores/auth-store";
 import { useOrderStatus } from "@/hooks/use-order-status";
+import { useAuthStore } from "@/stores/auth-store";
 import { useRouter } from "next/navigation";
 import { Suspense, useEffect } from "react";
 import { PaymentReturnBanner } from "@/components/orders/payment-return-banner";
@@ -17,6 +18,7 @@ export default function OrderStatusPage() {
   const router = useRouter();
 
   const { isAuthenticated, user } = useAuth();
+  const hasHydrated = useAuthStore((s) => s._hasHydrated);
 
   const {
     order,

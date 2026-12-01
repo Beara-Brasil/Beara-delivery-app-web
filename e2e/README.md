@@ -13,11 +13,17 @@ pnpm test:e2e
 # Interface interativa do Playwright (Modo UI)
 pnpm test:e2e:ui
 
-# Abrir o navegador na tela em câmera lenta (700ms por ação)
-SLOWMO=700 pnpm exec playwright test --headed
+# Abrir o navegador na tela em velocidade acompanhável (padrão: 450ms por ação)
+pnpm test:e2e:visual
 
-# Rodar apenas um arquivo específico em câmera lenta
-SLOWMO=700 pnpm exec playwright test e2e/customer-cart.spec.ts --headed
+# Ajustar a velocidade (--slowmo=250 mais ágil, --slowmo=700 bem pausado)
+pnpm test:e2e:visual --slowmo=700
+
+# Rodar apenas um arquivo específico em modo visual
+pnpm test:e2e:visual e2e/customer-cart.spec.ts
+
+# Ver em viewport mobile ou tablet
+pnpm test:e2e:visual --project=mobile-chrome
 ```
 
 > Pode rodar tanto da raiz do projeto quanto de dentro da pasta `e2e/`.
