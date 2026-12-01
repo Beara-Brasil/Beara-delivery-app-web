@@ -22,6 +22,12 @@ Legenda da última coluna:
 | Sentry sem Session Replay | O Replay dobrava o travamento ao abrir a tela e somava 2 a 4 MB por aba | LDMF-477 | ✅ |
 | Mudança visual pequena é aceita quando há ganho de desempenho | Ex.: o header ficou quase branco em vez de translúcido | LDMF-479 | ✅ |
 
+## Repositório
+
+| Decisão | Por quê | Card | Continuar? |
+| --- | --- | --- | --- |
+| O repositório é público, e as contas do back de teste ficam com e-mail e senha à vista (guia de testes, modal de login, e2e) | Decisão do time, de propósito. Auditoria automática costuma marcar isso como falha: não é. Senha de conta usada contra a produção continua só em variável de ambiente | LDMF-550 (registro) | 🔁 Em aberto: se o repositório continua público |
+
 ## Dados e back
 
 | Decisão | Por quê | Card | Continuar? |
