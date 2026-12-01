@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
+import { PaymentMethod } from "@/services/api";
 import {
+  ACCEPTED_PAYMENT_METHOD_LABELS,
   ACCEPTED_PAYMENT_METHODS,
   getAcceptedPaymentMethodsErrorMessage,
   resolveAcceptedPaymentMethods,
@@ -57,5 +59,16 @@ describe("getAcceptedPaymentMethodsErrorMessage", () => {
     expect(getAcceptedPaymentMethodsErrorMessage(undefined)).toBe(
       "Erro ao salvar as formas de pagamento.",
     );
+  });
+});
+
+describe("ACCEPTED_PAYMENT_METHOD_LABELS (LDMF-546)", () => {
+  it("usa os mesmos nomes curtos do checkout, sem \"maquininha\"", () => {
+    expect(ACCEPTED_PAYMENT_METHOD_LABELS).toEqual({
+      [PaymentMethod.CASH]: "Dinheiro",
+      [PaymentMethod.CREDIT_CARD]: "Crédito",
+      [PaymentMethod.DEBIT_CARD]: "Débito",
+      [PaymentMethod.PIX]: "Pix na entrega",
+    });
   });
 });

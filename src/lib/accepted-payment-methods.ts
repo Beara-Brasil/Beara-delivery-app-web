@@ -20,8 +20,8 @@ export const ACCEPTED_PAYMENT_METHOD_LABELS: Record<
   string
 > = {
   [PaymentMethod.CASH]: "Dinheiro",
-  [PaymentMethod.CREDIT_CARD]: "Crédito na maquininha",
-  [PaymentMethod.DEBIT_CARD]: "Débito na maquininha",
+  [PaymentMethod.CREDIT_CARD]: "Crédito",
+  [PaymentMethod.DEBIT_CARD]: "Débito",
   [PaymentMethod.PIX]: "Pix na entrega",
 };
 
