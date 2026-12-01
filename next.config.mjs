@@ -175,6 +175,8 @@ export function getCspHeader() {
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
+  // Não anuncia "X-Powered-By: Next.js" (LDMF-554).
+  poweredByHeader: false,
   typescript: {
     ignoreBuildErrors: false,
   },
@@ -211,6 +213,14 @@ const nextConfig = {
           {
             key: 'X-Frame-Options',
             value: 'DENY',
+          },
+          {
+            // HSTS próprio (LDMF-554): não depende de a Vercel mandar no
+            // domínio. Sem includeSubDomains para não forçar https em outros
+            // subdomínios de quem hospeda. O navegador ignora em http, então
+            // o localhost não é afetado.
+            key: 'Strict-Transport-Security',
+            value: 'max-age=63072000',
           },
           {
             key: 'X-Content-Type-Options',

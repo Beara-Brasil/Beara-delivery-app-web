@@ -49,6 +49,11 @@ if (res.success && res.data) {
   revogado em toda requisição. Se o back falhar ou passar de 3 s, o cookie
   sai do mesmo jeito. A rota foi conferida no código do back
   (`auth.controller.ts`); a doc do back ainda não citava.
+- `login`, `register` e `reset-password` aceitam só `Content-Type:
+  application/json` (415 se não for) e respondem 400 para corpo inválido
+  (LDMF-554, `src/lib/read-json-body.ts`). Sem isso, um formulário de outro
+  site mandava `text/plain` montado como JSON e logava a vítima na conta do
+  atacante.
 - O proxy só põe o `Authorization: Bearer` quando a chamada pede, com o
   cabeçalho `X-Auth-Required: 1`. No `apiService`, isso é o parâmetro
   `requiresAuth`.
