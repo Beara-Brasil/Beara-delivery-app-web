@@ -31,6 +31,8 @@ src/
 e2e/                Testes Playwright
 scripts/            Back de teste das notificações e geração dos sons
 docs/               Esta documentação
+.claude/            Travas e skills do Claude Code (explicadas em docs/claude/)
+.github/            Modelo de PR
 ```
 
 ### Onde colocar código novo

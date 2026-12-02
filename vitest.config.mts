@@ -14,7 +14,8 @@ export default defineConfig({
     globals: true,
     setupFiles: ["./vitest.setup.ts"],
     css: false,
-    exclude: ["node_modules", ".next", "e2e"],
+    // .claude: os testes das travas do Claude rodam com node --test, não com o Vitest
+    exclude: ["node_modules", ".next", "e2e", ".claude"],
     coverage: {
       provider: "v8",
       reporter: ["text", "html"],
