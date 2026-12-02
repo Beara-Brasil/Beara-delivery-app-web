@@ -9,6 +9,8 @@ import {
   LayoutDashboard,
   LayoutGrid,
   LogOut,
+  PanelLeftClose,
+  PanelLeftOpen,
   Settings,
   TrendingUp,
   User,
@@ -22,6 +24,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useAuth } from "@/contexts/auth-provider";
+import { useNavCollapsed } from "@/hooks/use-nav-collapsed";
 import { RoleBadge } from "@/components/role-badge";
 import { BearDeliveryLogo } from "../ui/bear-delivery-logo";
 
@@ -139,10 +142,24 @@ const navGroups: { label: string; links: NavLink[] }[] = [
   },
 ];
 
-function SidebarContent({ onClose }: { onClose?: () => void }) {
+/**
+ * `collapsible`: só o menu fixo do PC recolhe. A gaveta do celular abre em
+ * portal, também debaixo do <html> com o atributo, e por isso as classes
+ * `nav-collapsed:` só entram quando esta flag vem ligada.
+ */
+function SidebarContent({
+  onClose,
+  collapsible = false,
+}: {
+  onClose?: () => void;
+  collapsible?: boolean;
+}) {
   const pathname = usePathname();
   const router = useRouter();
   const { logout, user } = useAuth();
+  const { collapsed, toggle } = useNavCollapsed();
+  /** Classes que só valem no menu recolhido do PC. */
+  const whenCollapsed = (classes: string) => (collapsible ? classes : "");
 
   const isActive = (href: string) =>
     pathname === href || pathname.startsWith(href + "/");
@@ -163,9 +180,20 @@ function SidebarContent({ onClose }: { onClose?: () => void }) {
 
   return (
     <div className="flex h-full flex-col bg-card text-foreground">
-      <div className="flex shrink-0 items-center justify-between px-[18px] py-4">
-        <Link href="/" className="flex min-w-0 items-center shrink-0">
-          <BearDeliveryLogo />
+      <div
+        className={cn(
+          "flex shrink-0 items-center justify-between px-[18px] py-4",
+          whenCollapsed("nav-collapsed:justify-center nav-collapsed:px-0"),
+        )}
+      >
+        <Link
+          href="/"
+          aria-label="Beara Delivery - início"
+          className="flex min-w-0 items-center shrink-0"
+        >
+          <BearDeliveryLogo
+            wordmarkClassName={whenCollapsed("nav-collapsed:hidden")}
+          />
         </Link>
         {onClose && (
           <button
@@ -179,12 +207,24 @@ function SidebarContent({ onClose }: { onClose?: () => void }) {
         )}
       </div>
 
-      <nav className="flex-1 overflow-y-auto px-3 pb-4 pt-1">
+      <nav className="flex-1 overflow-y-auto overflow-x-hidden px-3 pb-4 pt-1">
         {visibleGroups.map((group) => (
           <div key={group.label} className="mt-4 first:mt-3">
-            <p className="mb-2 px-3 text-[10.5px] font-extrabold uppercase tracking-normal text-muted-foreground">
+            <p
+              className={cn(
+                "mb-2 px-3 text-[10.5px] font-extrabold uppercase tracking-normal text-muted-foreground",
+                whenCollapsed("nav-collapsed:sr-only"),
+              )}
+            >
               {group.label}
             </p>
+            {/* Recolhido, o nome do grupo vira um traço entre os ícones. */}
+            {collapsible && (
+              <div
+                aria-hidden
+                className="mx-2 mb-2 hidden h-px bg-border nav-collapsed:block"
+              />
+            )}
             <div className="space-y-1.5">
               {group.links.map(({ href, label, icon: Icon }) => {
                 const active = isActive(href);
@@ -194,8 +234,10 @@ function SidebarContent({ onClose }: { onClose?: () => void }) {
                     key={href}
                     href={href}
                     onClick={onClose}
+                    title={collapsible ? label : undefined}
                     className={cn(
                       "flex h-[38px] items-center gap-[11px] rounded-[14px] px-3 text-[13px] font-semibold transition-colors",
+                      whenCollapsed("nav-collapsed:justify-center nav-collapsed:px-0"),
                       // Ativo em fundo claro com texto laranja: o laranja
                       // cheio fica pros botões de ação.
                       active
@@ -211,7 +253,14 @@ function SidebarContent({ onClose }: { onClose?: () => void }) {
                           : "text-muted-foreground",
                       )}
                     />
-                    <span className="truncate">{label}</span>
+                    <span
+                      className={cn(
+                        "truncate",
+                        whenCollapsed("nav-collapsed:sr-only"),
+                      )}
+                    >
+                      {label}
+                    </span>
                   </Link>
                 );
               })}
@@ -222,19 +271,49 @@ function SidebarContent({ onClose }: { onClose?: () => void }) {
 
       {/* Sair discreto, na mesma linha da versão. Abaixo de sm o header
           cede a linha ao título e não mostra o papel; ele vem pra cá. */}
-      <div className="flex shrink-0 items-center justify-between gap-2 border-t border-border px-3 py-2.5">
+      <div
+        className={cn(
+          "flex shrink-0 items-center justify-between gap-2 border-t border-border px-3 py-2.5",
+          whenCollapsed("nav-collapsed:flex-col nav-collapsed:gap-1"),
+        )}
+      >
         <button
           type="button"
           onClick={handleLogout}
-          className="flex h-[38px] cursor-pointer items-center gap-2 rounded-[10px] px-3 text-[13px] font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+          title={collapsible ? "Sair" : undefined}
+          className={cn(
+            "flex h-[38px] cursor-pointer items-center gap-2 rounded-[10px] px-3 text-[13px] font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground",
+            whenCollapsed("nav-collapsed:w-full nav-collapsed:justify-center nav-collapsed:px-0"),
+          )}
         >
           <LogOut className="h-4 w-4 shrink-0" />
-          <span>Sair</span>
+          <span className={whenCollapsed("nav-collapsed:sr-only")}>Sair</span>
         </button>
-        <div className="flex min-w-0 items-center gap-2 text-[10.5px] font-semibold text-muted-foreground">
+        <div
+          className={cn(
+            "flex min-w-0 items-center gap-2 text-[10.5px] font-semibold text-muted-foreground",
+            whenCollapsed("nav-collapsed:hidden"),
+          )}
+        >
           <RoleBadge className="py-0 text-[10.5px] sm:hidden" />
           <span>v1.0.0</span>
         </div>
+        {collapsible && (
+          <button
+            type="button"
+            onClick={toggle}
+            aria-expanded={!collapsed}
+            aria-label={collapsed ? "Expandir menu" : "Recolher menu"}
+            title={collapsed ? "Expandir menu" : "Recolher menu"}
+            className="flex h-[38px] w-[38px] shrink-0 cursor-pointer items-center justify-center rounded-[10px] text-muted-foreground transition-colors hover:bg-muted hover:text-foreground nav-collapsed:w-full"
+          >
+            {collapsed ? (
+              <PanelLeftOpen className="h-4 w-4" />
+            ) : (
+              <PanelLeftClose className="h-4 w-4" />
+            )}
+          </button>
+        )}
       </div>
     </div>
   );
@@ -255,8 +334,8 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
     <>
       {/* O menu fixo depende só de CSS, e não do matchMedia: assim ele já
           vem no HTML do servidor e não some até a página hidratar. */}
-      <aside className="fixed left-0 top-0 z-40 hidden h-full w-sidebar border-r border-border bg-card lg:block">
-        <SidebarContent />
+      <aside className="fixed left-0 top-0 z-40 hidden h-full w-(--nav-rail) border-r border-border bg-card transition-[width] duration-200 ease-out lg:block">
+        <SidebarContent collapsible />
       </aside>
 
       {/* O matchMedia só impede a gaveta de abrir no desktop, onde o menu

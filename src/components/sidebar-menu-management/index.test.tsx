@@ -1,5 +1,5 @@
-import { render, screen } from "@testing-library/react";
-import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { fireEvent, render, screen, within } from "@testing-library/react";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { hasRoutePermission } from "@/utils/permissions";
 
 /**
@@ -182,5 +182,47 @@ describe("Sidebar da gestao - menu fixo sem depender do matchMedia (LDMF-443)", 
     render(<Sidebar isOpen onClose={() => {}} />);
 
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+});
+
+describe("Sidebar da gestao - recolher no PC (ML-03)", () => {
+  afterEach(() => {
+    document.documentElement.removeAttribute("data-nav-collapsed");
+    localStorage.clear();
+  });
+
+  it("o menu fixo recolhe e abre, e os nomes ficam no title para o mouse", () => {
+    const { container } = render(<Sidebar isOpen={false} onClose={() => {}} />);
+    const aside = container.querySelector("aside");
+    expect(aside).toHaveClass("w-(--nav-rail)");
+
+    fireEvent.click(screen.getByRole("button", { name: "Recolher menu" }));
+    expect(document.documentElement.hasAttribute("data-nav-collapsed")).toBe(true);
+    expect(screen.getByRole("link", { name: "Cardápio" })).toHaveAttribute(
+      "title",
+      "Cardápio",
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Expandir menu" }));
+    expect(document.documentElement.hasAttribute("data-nav-collapsed")).toBe(false);
+  });
+
+  it("a gaveta do celular nao recolhe: sem botao e sem as classes de recolhido", () => {
+    const original = window.matchMedia;
+    onTestFinished(() => {
+      window.matchMedia = original;
+    });
+    window.matchMedia = ((query: string) => ({
+      matches: false,
+      media: query,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    })) as unknown as typeof window.matchMedia;
+
+    render(<Sidebar isOpen onClose={() => {}} />);
+    const gaveta = screen.getByRole("dialog");
+
+    expect(within(gaveta).queryByRole("button", { name: /recolher menu/i })).toBeNull();
+    expect(gaveta.innerHTML).not.toContain("nav-collapsed:");
   });
 });

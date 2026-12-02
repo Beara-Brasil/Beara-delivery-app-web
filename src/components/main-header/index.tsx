@@ -11,6 +11,7 @@ import {
 } from "@/components/ui/sheet";
 import { useAuth } from "@/contexts/auth-provider";
 import { useAuthStore, useCartStore } from "@/stores";
+import { hasAppRail } from "@/constants/app-rail-routes";
 import { getWorkspaceLinks } from "@/constants/workspace-links";
 import {
   OPEN_LOCATION_SHEET_EVENT,
@@ -154,6 +155,9 @@ export function MainHeader({
   // lista inteira - é um menu vertical, ao contrário da barra inferior.
   const workspaceLinks = getWorkspaceLinks(user?.role);
   const isStaffAccount = isAuthenticated && isCompanyStaffRole(user?.role);
+  // No PC, telas com o menu lateral (AppNavRail) já têm o logo e levam a
+  // Carrinho, Pedidos, Perfil e Sair: o cabeçalho esconde o que repetiria.
+  const railOnDesktop = hasAppRail(pathname);
 
   const [isMounted, setIsMounted] = useState(false);
   const [hasHydrated, setHasHydrated] = useState(false);
@@ -309,6 +313,11 @@ export function MainHeader({
     <header
       className={clsx(
         POSITION_CLASS[position ?? (fixed ? "fixed" : "sticky")],
+        // Fixo, começa ao lado do menu lateral do PC em vez de passar por
+        // cima dele (o conteúdo recua a mesma largura no AppFrame).
+        railOnDesktop &&
+          (position ?? (fixed ? "fixed" : "sticky")) === "fixed" &&
+          "transition-[left] duration-200 ease-out md:left-(--app-rail)",
         // Colado no topo, de ponta a ponta, branco e sem borda (LDMF-495).
         // A sombra leve só separa o header do conteúdo que rola por baixo.
         "bg-card shadow-sm overflow-hidden",
@@ -329,7 +338,12 @@ export function MainHeader({
                 href={logoHref}
                 // No celular, com o endereço à mostra, o logo sai para o topo
                 // ficar enxuto: "Início" já está na barra de baixo (LDMF-499).
-                className={clsx("shrink-0", showLocation && "max-sm:hidden")}
+                // No PC, o logo está no topo do menu lateral.
+                className={clsx(
+                  "shrink-0",
+                  showLocation && "max-sm:hidden",
+                  railOnDesktop && "md:hidden",
+                )}
                 aria-label="Beara Delivery - início"
               >
                 <BearDeliveryLogo
@@ -518,7 +532,10 @@ export function MainHeader({
                 variant="outline"
                 size="icon"
                 aria-label="Carrinho"
-                className="relative hidden h-9 w-9 rounded-xl border-0 bg-muted/50 md:flex md:h-10 md:w-10"
+                className={clsx(
+                  "relative hidden h-9 w-9 rounded-xl border-0 bg-muted/50 md:h-10 md:w-10",
+                  !railOnDesktop && "md:flex",
+                )}
                 onClick={() =>
                   onCartClick ? onCartClick() : router.push("/cart")
                 }
@@ -540,7 +557,10 @@ export function MainHeader({
                   variant="outline"
                   size="icon"
                   aria-label="Meus pedidos"
-                  className="hidden h-9 w-9 rounded-xl border-0 bg-muted/50 md:flex md:h-10 md:w-10"
+                  className={clsx(
+                    "hidden h-9 w-9 rounded-xl border-0 bg-muted/50 md:h-10 md:w-10",
+                    !railOnDesktop && "md:flex",
+                  )}
                   onClick={() => router.push("/orders")}
                 >
                   <Package className="h-4 w-4" />
@@ -566,7 +586,10 @@ export function MainHeader({
                         variant="outline"
                         size="icon"
                         aria-label="Menu"
-                        className="h-9 w-9 sm:h-10 sm:w-10 rounded-xl border-0 bg-muted/50"
+                        className={clsx(
+                          "h-9 w-9 sm:h-10 sm:w-10 rounded-xl border-0 bg-muted/50",
+                          railOnDesktop && "md:hidden",
+                        )}
                       >
                         <Menu className="h-5 w-5" />
                       </Button>
