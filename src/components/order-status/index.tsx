@@ -4,6 +4,7 @@ import { formatCurrency, formatPhoneDisplay } from "@/utils";
 import {
   ArrowLeft,
   CheckCircle2,
+  ClipboardList,
   Clock3,
   RotateCcw,
   Wallet,
@@ -15,6 +16,7 @@ import {
   ReceiptText,
   RefreshCw,
   Store,
+  UtensilsCrossed,
   XCircle,
 } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -23,7 +25,7 @@ import { OrderStatusTracker } from "../order-status-tracker";
 import { PayOrderButton } from "@/components/payment/pay-order-button";
 import { CancelOrderButton } from "@/components/orders/cancel-order-button";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
+import { CheckoutSection, checkoutCardClass } from "@/components/checkout/checkout-ui";
 import { canCustomerCancelOrder, isPaidOnlineOrder } from "@/lib/order-status";
 import { useCheckoutStatus } from "@/hooks/use-checkout-status";
 import { CHECKOUT_TONE_CLASSES, getCheckoutStateCopy } from "@/lib/checkout-payment-state";
@@ -46,8 +48,6 @@ type Props = {
   banner?: ReactNode;
 };
 
-const CARD = "border-border bg-card p-4 shadow-sm sm:p-5";
-const CARD_TITLE = "text-sm font-extrabold text-foreground";
 
 /** Volta sempre para Meus pedidos: `router.back()` levaria quem acabou de
  * pagar de volta ao checkout do Mercado Pago. */
@@ -92,22 +92,23 @@ export function OrderStatus({ data, banner }: Props) {
 
   return (
     <div>
-      <header className="mb-5 flex items-center justify-between gap-3">
-        <div className="flex min-w-0 items-center gap-2">
+      {/* Mesmo cabeçalho do checkout (ML-03). */}
+      <header className="mb-6 flex items-center justify-between gap-3">
+        <div className="flex min-w-0 items-center gap-3 sm:gap-4">
           <button
             type="button"
             onClick={() => router.push(BACK_HREF)}
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-border bg-card text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/40"
+            className="flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-border/70 bg-card text-foreground shadow-[0_4px_14px_rgba(16,18,22,.08)] transition-all hover:-translate-x-0.5 hover:border-brand-300 hover:text-brand-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/40 dark:hover:border-brand-700 dark:hover:text-brand-400 sm:h-12 sm:w-12"
             aria-label="Voltar para Meus pedidos"
             title="Voltar para Meus pedidos"
           >
-            <ArrowLeft className="h-4 w-4" />
+            <ArrowLeft className="h-5 w-5" />
           </button>
           <div className="min-w-0">
-            <h1 className="truncate text-[20px] font-extrabold tracking-[-0.02em] text-foreground sm:text-[22px]">
+            <h1 className="truncate text-xl font-extrabold tracking-tight text-foreground sm:text-3xl">
               Acompanhe seu pedido
             </h1>
-            <p className="mt-0.5 text-xs font-medium text-muted-foreground sm:text-sm">
+            <p className="truncate text-sm font-medium text-muted-foreground sm:text-base">
               Pedido nº {order.orderNumber}
             </p>
           </div>
@@ -120,7 +121,7 @@ export function OrderStatus({ data, banner }: Props) {
             size="icon"
             onClick={data.refresh}
             disabled={data.isRefreshing}
-            className="h-9 w-9 shrink-0 rounded-lg border-border bg-card"
+            className="h-11 w-11 shrink-0 rounded-xl border-border/70 bg-card shadow-[0_4px_14px_rgba(16,18,22,.08)] sm:h-12 sm:w-12"
             aria-label="Atualizar agora"
             title="Atualizar agora"
           >
@@ -131,15 +132,17 @@ export function OrderStatus({ data, banner }: Props) {
 
       {banner}
 
-      <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_300px] lg:items-start">
-        <div className="flex min-w-0 flex-col gap-3">
-          <Card className={CARD}>
-            <div className="flex items-center justify-between gap-3">
-              <h2 className={CARD_TITLE}>Status do pedido</h2>
-              {/* Mostra que a tela se atualiza sozinha, sem depender do F5. */}
-              {!isFinished && (
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start lg:gap-6">
+        <div className="flex min-w-0 flex-col gap-4">
+          <CheckoutSection
+            icon={ClipboardList}
+            title="Status do pedido"
+            subtitle={order.isCanceled ? undefined : "Acompanhe cada etapa"}
+            actions={
+              // Mostra que a tela se atualiza sozinha, sem depender do F5.
+              !isFinished && (
                 <span
-                  className="flex items-center gap-1.5 text-[11px] font-semibold text-muted-foreground"
+                  className="flex items-center gap-1.5 rounded-full bg-muted px-3 py-1.5 text-xs font-semibold text-muted-foreground"
                   aria-live="polite"
                 >
                   <span className="relative flex h-2 w-2" aria-hidden>
@@ -159,8 +162,9 @@ export function OrderStatus({ data, banner }: Props) {
                       ? "Ao vivo"
                       : `Atualiza em ${data.secondsUntilRefresh}s`}
                 </span>
-              )}
-            </div>
+              )
+            }
+          >
 
             {/* Pedido cancelado não tem progresso: a linha do tempo daria a
                 entender que ele ainda está em andamento. */}
@@ -172,7 +176,7 @@ export function OrderStatus({ data, banner }: Props) {
                 storePhone={storePhone}
               />
             ) : (
-              <div className="mt-5">
+              <div>
                 <OrderStatusTracker data={data} />
                 {/* Em que pé está o pagamento no Mercado Pago. */}
                 {checkoutCopy && !returningFromPayment && (
@@ -197,7 +201,7 @@ export function OrderStatus({ data, banner }: Props) {
                   />
                 )}
                 {(canPayNow || canCancel) && (
-                  <div className="mt-5 flex flex-col-reverse gap-2 border-t border-border pt-4 sm:flex-row sm:items-center sm:justify-center">
+                  <div className="mt-5 flex flex-col-reverse gap-2.5 border-t border-border pt-5 sm:flex-row sm:items-center sm:justify-center">
                     {/* Antes de a loja aceitar, o cliente pode desistir. */}
                     {canCancel && (
                       <CancelOrderButton
@@ -207,7 +211,7 @@ export function OrderStatus({ data, banner }: Props) {
                           mercadoPagoOrderId: order.mercadoPagoOrderId,
                         })}
                         onCancelled={data.refresh}
-                        className="h-10 w-full text-sm sm:h-9 sm:w-auto sm:text-xs"
+                        className="h-11 w-full rounded-xl text-sm sm:w-auto"
                       />
                     )}
                     {/* Fechou o checkout sem pagar: volta para o Mercado Pago (ML-01). */}
@@ -216,19 +220,22 @@ export function OrderStatus({ data, banner }: Props) {
                         orderId={order.id}
                         label={checkoutCopy?.payLabel ?? "Pagar agora"}
                         size="default"
-                        className="h-10 w-full sm:h-9 sm:w-auto"
+                        className="h-11 w-full rounded-xl sm:w-auto"
                       />
                     )}
                   </div>
                 )}
               </div>
             )}
-          </Card>
+          </CheckoutSection>
 
           {isPickup ? (
-            <Card className={CARD}>
-              <h2 className={CARD_TITLE}>Retirada na loja</h2>
-              <dl className="mt-3 space-y-3">
+            <CheckoutSection
+              icon={Store}
+              title="Retirada na loja"
+              subtitle="Onde buscar o pedido"
+            >
+              <dl className="space-y-4">
                 <InfoRow icon={Store} label="Retirar em">
                   <span className="font-semibold text-foreground">
                     {store?.tradeName ?? "Loja do pedido"}
@@ -245,16 +252,19 @@ export function OrderStatus({ data, banner }: Props) {
               </dl>
               {/* Pronto, os botões ficam no destaque do status. */}
               {!readyForPickup && (storeLocation || storePhone) && (
-                <div className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-2">
+                <div className="mt-5 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
                   {storeLocation && <DirectionsButton href={storeLocation.directionsUrl} />}
                   {storePhone && <CallStoreButton phone={storePhone} />}
                 </div>
               )}
-            </Card>
+            </CheckoutSection>
           ) : (
-            <Card className={CARD}>
-              <h2 className={CARD_TITLE}>Entrega</h2>
-              <dl className="mt-3 space-y-3">
+            <CheckoutSection
+              icon={MapPin}
+              title="Entrega"
+              subtitle="Para onde vai o pedido"
+            >
+              <dl className="space-y-4">
                 <InfoRow icon={MapPin} label="Entregar para">
                   <span className="font-semibold text-foreground">{order.customerInfo.name}</span>
                   {hasAddress ? (
@@ -276,23 +286,45 @@ export function OrderStatus({ data, banner }: Props) {
                   </InfoRow>
                 )}
               </dl>
-            </Card>
+            </CheckoutSection>
           )}
         </div>
 
         <aside className="flex min-w-0 flex-col gap-3 lg:sticky lg:top-24">
-          <Card className={CARD}>
-            <h2 className={cn(CARD_TITLE, "flex items-center gap-2")}>
-              <ReceiptText className="h-4 w-4 text-muted-foreground" aria-hidden />
-              Seu pedido
-            </h2>
+          {/* Mesmo desenho do "Resumo do pedido" do checkout. */}
+          <section className={checkoutCardClass}>
+            <div className="mb-5 flex items-center gap-3">
+              <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-border bg-card text-foreground">
+                <ReceiptText className="h-5 w-5" aria-hidden />
+              </div>
+              <h2 className="text-lg font-extrabold text-foreground">Seu pedido</h2>
+            </div>
 
             {order.items.length > 0 ? (
-              <ul className="mt-3 space-y-2">
+              <ul className="space-y-3">
                 {order.items.map((item, index) => (
-                  <li key={`${item.name}-${index}`} className="flex items-start gap-2 text-sm">
-                    <span className="min-w-[28px] shrink-0 rounded-md bg-muted px-1.5 py-0.5 text-center text-xs font-bold text-foreground">
-                      {item.quantity}x
+                  <li key={`${item.name}-${index}`} className="flex items-center gap-3 text-sm">
+                    {/* Foto com a quantidade no canto, como no checkout. */}
+                    <span className="relative h-14 w-14 shrink-0 overflow-hidden rounded-xl bg-muted">
+                      {item.imageUrl ? (
+                        // <img> e não next/image: host da foto não declarado
+                        // no next.config derruba a tela (docs/decisoes.md).
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img
+                          src={item.imageUrl}
+                          alt=""
+                          className="h-full w-full object-cover"
+                          loading="lazy"
+                        />
+                      ) : (
+                        <UtensilsCrossed
+                          className="absolute inset-0 m-auto h-5 w-5 text-muted-foreground"
+                          aria-hidden
+                        />
+                      )}
+                      <span className="absolute left-0 top-0 rounded-br-lg bg-brand-500 px-1.5 py-0.5 text-[11px] font-extrabold text-white">
+                        {item.quantity}x
+                      </span>
                     </span>
                     <span className="min-w-0 flex-1 font-medium leading-snug text-foreground">
                       {item.name}
@@ -306,24 +338,24 @@ export function OrderStatus({ data, banner }: Props) {
                 ))}
               </ul>
             ) : (
-              <p className="mt-3 text-sm text-muted-foreground">Itens do pedido</p>
+              <p className="text-sm text-muted-foreground">Itens do pedido</p>
             )}
 
-            <div className="mt-4 flex items-baseline justify-between border-t border-border pt-3">
-              <span className="text-sm font-bold text-foreground">Total</span>
-              <span className="text-lg font-extrabold tabular-nums tracking-[-0.02em] text-foreground">
+            <div className="mt-5 flex items-center justify-between rounded-xl bg-brand-50 px-4 py-3.5 dark:bg-brand-950/40">
+              <span className="text-base font-extrabold text-foreground">Total</span>
+              <span className="text-xl font-extrabold tabular-nums tracking-tight text-foreground">
                 {formatCurrency(order.total)}
               </span>
             </div>
             {order.payment && <PaymentSummaryRow payment={order.payment} />}
-          </Card>
+          </section>
 
           <div className="flex flex-col gap-2">
             <Button
               type="button"
               variant="outline"
               onClick={() => router.push(BACK_HREF)}
-              className="h-10 rounded-lg border-border bg-card font-bold"
+              className="h-11 rounded-xl border-border bg-card font-bold shadow-sm"
             >
               Ver meus pedidos
             </Button>
@@ -331,7 +363,7 @@ export function OrderStatus({ data, banner }: Props) {
               type="button"
               variant="ghost"
               onClick={() => router.push("/#lojas")}
-              className="h-10 rounded-lg font-semibold text-brand-600 hover:bg-brand-50 hover:text-brand-700 dark:text-brand-400 dark:hover:bg-brand-950/40"
+              className="h-11 rounded-xl font-semibold text-brand-600 hover:bg-brand-50 hover:text-brand-700 dark:text-brand-400 dark:hover:bg-brand-950/40"
             >
               <Store className="h-4 w-4" aria-hidden />
               Fazer novo pedido
@@ -354,8 +386,8 @@ function InfoRow({
 }) {
   return (
     <div className="flex gap-3">
-      <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground">
-        <Icon className="h-4 w-4" aria-hidden />
+      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-muted text-muted-foreground">
+        <Icon className="h-[18px] w-[18px]" aria-hidden />
       </div>
       <div className="min-w-0 text-sm leading-snug">
         <dt className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
@@ -423,7 +455,7 @@ function ReadyForPickupPanel({
 }
 
 const ACTION_LINK =
-  "inline-flex h-11 w-full items-center justify-center gap-2 rounded-lg px-4 text-sm font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/40";
+  "inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl px-4 text-sm font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/40";
 
 /** Abre a rota até a loja no Google Maps (no celular, abre o app). */
 function DirectionsButton({ href, primary = false }: { href: string; primary?: boolean }) {
@@ -435,7 +467,7 @@ function DirectionsButton({ href, primary = false }: { href: string; primary?: b
       className={cn(
         ACTION_LINK,
         primary
-          ? "bg-brand-500 text-white shadow-sm hover:bg-brand-600"
+          ? "bg-gradient-to-r from-brand-500 to-brand-600 text-white shadow-[0_6px_18px_var(--tw-shadow-color)] shadow-brand-500/30 hover:-translate-y-0.5"
           : "border border-border bg-card text-foreground hover:bg-muted",
       )}
     >
@@ -470,7 +502,7 @@ const PAYMENT_TONES: Record<CustomerPaymentInfo["tone"], { icon: typeof Wallet; 
 function PaymentSummaryRow({ payment }: { payment: CustomerPaymentInfo }) {
   const { icon: Icon, className } = PAYMENT_TONES[payment.tone];
   return (
-    <div className="mt-3 flex items-start gap-2.5 rounded-lg bg-muted/60 px-3 py-2.5">
+    <div className="mt-3 flex items-start gap-3 rounded-xl bg-muted px-4 py-3">
       <Icon className={cn("mt-0.5 h-4 w-4 shrink-0", className)} aria-hidden />
       <div className="min-w-0 text-sm leading-snug">
         <p className="font-bold text-foreground">{payment.title}</p>
@@ -512,7 +544,7 @@ function CanceledOrderNotice({
   }
 
   return (
-    <div className="mt-4 rounded-xl bg-red-50 p-4 dark:bg-red-950/40">
+    <div className="rounded-xl border border-red-100 bg-red-50 p-4 dark:border-red-900 dark:bg-red-950/40 sm:p-5">
       <div className="flex gap-3">
         <XCircle className="mt-0.5 h-5 w-5 shrink-0 text-red-600 dark:text-red-400" aria-hidden />
         <div className="min-w-0">

@@ -83,8 +83,9 @@ export default function OrderStatusPage() {
         showOrders
         showNotifications
       />
-      <main className="px-3 pb-20 pt-24 sm:px-5 sm:pt-28 md:pb-10">
-        <div className="mx-auto w-full max-w-[1000px]">
+      {/* Mesmo fundo e largura do checkout (ML-03). */}
+      <main className="min-h-screen bg-gradient-to-b from-brand-50/70 via-muted to-muted px-3 pb-20 pt-24 dark:from-brand-950/20 sm:px-5 sm:pt-28 md:pb-10">
+        <div className="mx-auto w-full max-w-[1120px]">
           <OrderStatus
             data={data}
             banner={

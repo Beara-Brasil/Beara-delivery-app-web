@@ -58,6 +58,8 @@ export interface OrderInfo {
     name: string;
     quantity: number;
     price: number;
+    /** Primeira foto do produto (GET /order/:id inclui product.imageURL). */
+    imageUrl: string | null;
   }>;
   customerInfo: {
     name: string;
@@ -181,6 +183,7 @@ async function fetchOrderData(
       name: item.product?.name || "Item",
       quantity: item.quantity || 1,
       price: item.unitPrice || item.product?.salePrice || 0,
+      imageUrl: item.product?.imageURL?.[0]?.url || null,
     })),
     customerInfo: {
       name: userName || "Cliente",

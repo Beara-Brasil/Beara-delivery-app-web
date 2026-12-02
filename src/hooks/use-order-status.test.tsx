@@ -113,7 +113,11 @@ describe("useOrderStatus", () => {
       data: {
         id: "o1",
         orderedItems: [
-          { quantity: 2, unitPrice: 20, product: { name: "Pizza", salePrice: 25 } },
+          {
+            quantity: 2,
+            unitPrice: 20,
+            product: { name: "Pizza", salePrice: 25, imageURL: [{ url: "https://img.test/pizza.jpg" }] },
+          },
           { quantity: 0, product: { salePrice: 9 } },
         ],
       } as never,
@@ -184,8 +188,9 @@ describe("useOrderStatus", () => {
       });
       // Preço do item cai para o salePrice e quantidade 0 vira 1.
       expect(result.current.order!.items).toEqual([
-        { name: "Pizza", quantity: 2, price: 20 },
-        { name: "Item", quantity: 1, price: 9 },
+        // A foto é a primeira do produto; sem foto, null (ML-03).
+        { name: "Pizza", quantity: 2, price: 20, imageUrl: "https://img.test/pizza.jpg" },
+        { name: "Item", quantity: 1, price: 9, imageUrl: null },
       ]);
       expect(result.current.error).toBeNull();
     });
