@@ -5,12 +5,13 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useCartActions } from "@/hooks/use-cart-actions";
 import { useRouter } from "next/navigation";
 
+/** Esqueleto com o mesmo desenho da tela pronta, para nada pular ao carregar. */
 export function LoadingPage() {
   const router = useRouter();
   const { totalItems } = useCartActions();
 
   return (
-    <AnimatedBackground showBlobs={true} blobCount={2}>
+    <AnimatedBackground showBlobs={false} className="min-h-screen bg-muted py-0">
       <MainHeader
         cartItems={totalItems}
         onCartClick={() => router.push("/cart")}
@@ -20,30 +21,50 @@ export function LoadingPage() {
         showOrders
         showNotifications
       />
-      <div className="min-h-screen pt-32 sm:pt-32 px-4">
-        <div className="max-w-4xl mx-auto space-y-6">
-          <Skeleton className="h-8 w-48" />
-          <Card className="p-6 space-y-6">
-            <div className="space-y-4">
-              <Skeleton className="h-6 w-32" />
-              <Skeleton className="h-24 w-full" />
+      <main
+        className="px-3 pb-20 pt-24 sm:px-5 sm:pt-28 md:pb-10"
+        aria-busy="true"
+        aria-label="Carregando o pedido"
+      >
+        <div className="mx-auto w-full max-w-[1000px]">
+          <div className="mb-5 flex items-center gap-2">
+            <Skeleton className="h-9 w-9 rounded-lg" />
+            <div className="space-y-1.5">
+              <Skeleton className="h-6 w-52" />
+              <Skeleton className="h-4 w-24" />
             </div>
-            <div className="space-y-3">
-              <Skeleton className="h-5 w-40" />
-              <Skeleton className="h-4 w-full" />
-              <Skeleton className="h-4 w-3/4" />
+          </div>
+
+          <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_300px] lg:items-start">
+            <div className="flex flex-col gap-3">
+              <Card className="space-y-5 border-border p-4 shadow-sm sm:p-5">
+                <Skeleton className="h-4 w-32" />
+                <Skeleton className="h-6 w-full" />
+                <div className="grid grid-cols-4 gap-3">
+                  {Array.from({ length: 4 }).map((_, index) => (
+                    <Skeleton key={index} className="h-4" />
+                  ))}
+                </div>
+                <div className="flex flex-col items-center gap-2">
+                  <Skeleton className="h-4 w-28" />
+                  <Skeleton className="h-3 w-64 max-w-full" />
+                </div>
+              </Card>
+              <Card className="space-y-3 border-border p-4 shadow-sm sm:p-5">
+                <Skeleton className="h-4 w-20" />
+                <Skeleton className="h-10 w-full" />
+                <Skeleton className="h-10 w-2/3" />
+              </Card>
             </div>
-            <div className="space-y-3">
-              <Skeleton className="h-5 w-32" />
-              <Skeleton className="h-4 w-full" />
-              <Skeleton className="h-4 w-2/3" />
-            </div>
-            <div className="border-t pt-4">
+            <Card className="space-y-3 border-border p-4 shadow-sm sm:p-5">
+              <Skeleton className="h-4 w-24" />
+              <Skeleton className="h-5 w-full" />
+              <Skeleton className="h-5 w-4/5" />
               <Skeleton className="h-6 w-full" />
-            </div>
-          </Card>
+            </Card>
+          </div>
         </div>
-      </div>
+      </main>
     </AnimatedBackground>
   );
 }

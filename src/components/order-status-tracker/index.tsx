@@ -3,16 +3,7 @@
 import { OrderInfo, OrderStatus } from "@/hooks/use-order-status";
 import { useEffect, useRef, useState } from "react";
 import { DeliveringMap } from "./steps-components/delivering";
-import {
-  Stepper,
-  StepperIndicator,
-  StepperItem,
-  StepperNav,
-  StepperSeparator,
-  StepperTitle,
-  StepperTrigger,
-} from "@/components/reui/stepper";
-import { Check } from "lucide-react";
+import { OrderProgress } from "./order-progress";
 import { getOrderTimeline } from "@/lib/order-status";
 import { Socket, io } from "socket.io-client";
 
@@ -22,10 +13,27 @@ const DELIVERY_TRACKING_URL = process.env.NEXT_PUBLIC_API_URL
 const DEBUG_DELIVERY_TRACKING =
   process.env.NEXT_PUBLIC_DELIVERY_TRACKING_DEBUG === "true";
 
+/** Título curto da etapa atual, em cima da descrição. */
+const STATUS_TITLES: Record<OrderStatus, string> = {
+  awaiting_payment: "Aguardando pagamento",
+  confirmed: "Pedido confirmado",
+  preparing: "Em preparo",
+  ready: "Pronto",
+  delivering: "A caminho",
+  delivered: "Entregue",
+};
+
+/** Na retirada, os títulos que mudam. */
+const PICKUP_STATUS_TITLES: Partial<Record<OrderStatus, string>> = {
+  ready: "Pronto para retirada",
+  delivered: "Retirado",
+};
+
 type Props = {
   data: {
     order: OrderInfo | null;
     isRefreshing: boolean;
+    refresh?: () => void;
     getStatusMessage: (status: OrderStatus) => string;
   };
 };
@@ -33,6 +41,9 @@ type Props = {
 export function OrderStatusTracker({ data }: Props) {
   const [coordinates, setCoordinates] = useState({ lat: 0, lng: 0 });
   const socketRef = useRef<Socket | null>(null);
+  // Saiu e chegou: a entrega muda sem evento de pedido, então atualiza na hora.
+  const refreshRef = useRef(data.refresh);
+  refreshRef.current = data.refresh;
 
   const order = data.order;
   const deliveryId = order?.delivery?.id;
@@ -68,6 +79,7 @@ export function OrderStatusTracker({ data }: Props) {
           if (DEBUG_DELIVERY_TRACKING) {
             console.log("Tracking iniciado");
           }
+          refreshRef.current?.();
         });
 
         socket.on(
@@ -81,6 +93,7 @@ export function OrderStatusTracker({ data }: Props) {
           if (DEBUG_DELIVERY_TRACKING) {
             console.log("Entrega finalizada");
           }
+          refreshRef.current?.();
           socket!.disconnect();
         });
       });
@@ -100,51 +113,28 @@ export function OrderStatusTracker({ data }: Props) {
   });
 
   const showLiveMap = order.status === "delivering" && Boolean(order.delivery);
+  const isPickup = order.fulfillmentType === "PICKUP";
 
   return (
     <div>
-      <Stepper
-        value={step + 1}
-        indicators={{
-          completed: <Check className="size-3" />,
-          active: <Check className="size-3" />,
-        }}
-      >
-        <StepperNav>
-          {steps.map((label, index) => (
-            <StepperItem
-              key={label}
-              step={index + 1}
-              className="relative flex-1 flex-col items-center"
-            >
-              {index < steps.length - 1 && (
-                <StepperSeparator className="absolute left-1/2 top-2.5 z-0 m-0 h-px w-full bg-muted data-[state=completed]:bg-success" />
-              )}
-
-              <StepperTrigger className="flex flex-col items-center gap-2">
-                <StepperIndicator className="relative z-10 size-5 border-2 border-border bg-card text-transparent data-[state=active]:border-success data-[state=active]:bg-success data-[state=active]:text-white data-[state=active]:ring-4 data-[state=active]:ring-success/10 data-[state=completed]:border-success data-[state=completed]:bg-success data-[state=completed]:text-white" />
-
-                <StepperTitle className="max-w-[72px] text-center leading-tight text-[9px] font-semibold text-muted-foreground data-[state=active]:text-foreground data-[state=completed]:text-foreground sm:text-[10px]">
-                  {label}
-                </StepperTitle>
-              </StepperTrigger>
-            </StepperItem>
-          ))}
-        </StepperNav>
-      </Stepper>
-
-      <div className="mt-4 rounded-[10px] bg-brand-50 dark:bg-brand-950/40 px-[13px] py-[11px]">
-        <p className="text-[12.5px] font-bold text-amber-700 dark:text-amber-400">
-          {data.getStatusMessage(order.status)}
-        </p>
-
-        {order.status !== "delivered" && (
-          <p className="mt-[5px] flex items-center gap-1.5 text-[11.5px] font-semibold text-amber-700 dark:text-amber-400">
-            <span aria-hidden>⏱</span>
-            Tempo estimado: {order.estimatedTime}
-          </p>
-        )}
-      </div>
+      <OrderProgress
+        steps={steps.map((label) => {
+          // Retirada: não tem entrega, o cliente busca na loja.
+          if (isPickup && label === "Pronto") return "Pronto para retirada";
+          if (isPickup && label === "Entregue") return "Retirado";
+          // Saiu com o entregador: a etapa "Pronto" passa a dizer "A caminho".
+          if (order.status === "delivering" && label === "Pronto") return "A caminho";
+          return label;
+        })}
+        step={step}
+        title={
+          (isPickup ? PICKUP_STATUS_TITLES[order.status] : undefined) ??
+          STATUS_TITLES[order.status] ??
+          "Em andamento"
+        }
+        description={data.getStatusMessage(order.status)}
+        estimatedTime={order.status === "delivered" ? null : order.estimatedTime}
+      />
 
       {showLiveMap && (
         <div className="mt-3">
