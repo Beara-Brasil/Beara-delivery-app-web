@@ -3,7 +3,7 @@
 Coisas que parecem estranhas, ou que dá vontade de "consertar", mas que
 foram decididas de propósito. Cada linha tem o card do Jira com o motivo.
 
-**Antes de desfazer qualquer item daqui, pergunte.** A regra do `CLAUDE.md`
+**Antes de desfazer qualquer item daqui, pergunte.** A regra do `AGENTS.md`
 vale: nunca "corrija" comportamento que pode ser intencional.
 
 Legenda da última coluna:
@@ -21,6 +21,12 @@ Legenda da última coluna:
 | Manchas do fundo paradas (sem `animate-pulse`) | A animação contínua mantinha a GPU ocupada com a tela parada | LDMF-476 | ✅ Evite animação infinita, principalmente dentro de card |
 | Sentry sem Session Replay | O Replay dobrava o travamento ao abrir a tela e somava 2 a 4 MB por aba | LDMF-477 | ✅ |
 | Mudança visual pequena é aceita quando há ganho de desempenho | Ex.: o header ficou quase branco em vez de translúcido | LDMF-479 | ✅ |
+
+## Repositório
+
+| Decisão | Por quê | Card | Continuar? |
+| --- | --- | --- | --- |
+| O repositório é público, e as contas do back de teste ficam com e-mail e senha à vista (guia de testes, modal de login, e2e) | Decisão do time, de propósito. Auditoria automática costuma marcar isso como falha: não é. Senha de conta usada contra a produção continua só em variável de ambiente | LDMF-550 (registro) | 🔁 Em aberto: se o repositório continua público |
 
 ## Dados e back
 
@@ -69,7 +75,7 @@ Legenda da última coluna:
 | Mapa do endereço com câmera travada por etapa (Brasil → estado → cidade) e livre só dentro da cidade com 1,5 km de folga; sem botões + e −; a roda do mouse só dá zoom na etapa livre | Pedido do produto: o mapa acompanha os campos, sem o cliente se perder. Nas etapas travadas a roda rola o formulário. Detalhes em [mapa-do-endereco.md](./mapa-do-endereco.md) (LDMF-542) | 🔁 Os botões estão só ocultos (`zoomControl`) |
 | Contorno de estado e cidade do mapa vem da malha do IBGE, não do Nominatim | No Nominatim o retângulo do ES ia até Trindade (1.000 km mar adentro), e o de PE e RN também pega ilhas (LDMF-542) | ✅ |
 | O pino preenche os campos, mudando só o que mudou; o Número nunca muda | Pedido do produto; o mapa erra o número da casa. Os campos entram sem limpar os seguintes nem mover o pino (LDMF-542) | ✅ Ver `decidePinFill` e `fillFromPin` |
-| Algumas imagens continuam `<img>` (foto do cliente, logo do restaurante, prato, miniaturas do entregador) | Host não declarado no `next.config` derruba a tela inteira | 🔁 Até decisão em card próprio (`CLAUDE.md`) |
+| Algumas imagens continuam `<img>` (foto do cliente, logo do restaurante, prato, miniaturas do entregador) | Host não declarado no `next.config` derruba a tela inteira | 🔁 Até decisão em card próprio ([regras-de-codigo.md](./regras-de-codigo.md)) |
 | `@/utils` (barrel) configura o dayjs ao ser importado (pt-BR, utc, plugins) | Quem usa `dayjs` conta com isso | ⚠️ Não troque os imports de `@/utils` por caminhos diretos sem garantir que o dayjs continue configurado |
 | Existem 4 `formatCurrency` diferentes | Comportamento diferente para valor inválido: uns mostram "R$ 0,00", outro "R$ NaN" | ⚠️ Unificar muda o que aparece na tela; precisa de card e teste |
 | `"use client"` na maioria dos arquivos | O app é client-side (Zustand, TanStack Query, socket) | ✅ |

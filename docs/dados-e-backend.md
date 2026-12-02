@@ -2,7 +2,7 @@
 
 O back é um NestJS em repositório separado (`like-delivery-backend`). A
 documentação dos contratos fica lá, na pasta `docs/`. **Não invente
-contrato:** se a doc do back não cobre, pergunte (regra do `CLAUDE.md`).
+contrato:** se a doc do back não cobre, pergunte (regra do `AGENTS.md`).
 
 ## O caminho de um dado
 

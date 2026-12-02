@@ -21,7 +21,7 @@ pnpm dev                     # http://localhost:3000
 | `pnpm mock:notificacoes` + `pnpm mock:front` | Back de teste das notificações da cozinha ([scripts/mock-notificacoes](../scripts/mock-notificacoes/README.md)) |
 
 Antes de todo commit, rode `next lint`, `next build` e `vitest run`
-(regra do [`CLAUDE.md`](../CLAUDE.md)).
+(regra do [`AGENTS.md`](../AGENTS.md)).
 
 ## Variáveis de ambiente
 
@@ -46,7 +46,7 @@ Antes de todo commit, rode `next lint`, `next build` e `vitest run`
 > (`NEXT_PUBLIC_DEFAULT_API_URL`). Até o LDMF-557, era sempre o banco real:
 > quem rodava `pnpm dev` sem `.env` escrevia em produção.
 
-Regras de segurança (do `CLAUDE.md`): nunca coloque token ou senha no
+Regras de segurança (do `AGENTS.md`): nunca coloque token ou senha no
 código; `NEXT_PUBLIC_` vai para o navegador, então nunca use esse prefixo em
 segredo; senha de conta de teste só em variável de ambiente; nunca use a
 conta DeCasa para teste.
@@ -83,7 +83,7 @@ Confira na Vercel antes de confiar, porque isso muda.
   - Se o repositório voltar a ser privado, o deploy volta a ser manual.
 - Já aconteceu de alguém testar um deploy antigo achando que era o novo
   (LDMF-481). Antes de testar, confira **qual commit** está publicado.
-- "Pronto e testado" no `CLAUDE.md` significa testado por uma pessoa no
+- "Pronto e testado" no `AGENTS.md` significa testado por uma pessoa no
   preview. Sem preview, o teste vai para o `teste.beara.com.br`.
 
 ### Fluxo das branches

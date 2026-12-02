@@ -8,22 +8,21 @@ pnpm build    # next build
 pnpm test     # vitest run
 ```
 
-O `CLAUDE.md` exige as três. Falha **sua** bloqueia o commit; falha que já
+O `AGENTS.md` exige as três. Falha **sua** bloqueia o commit; falha que já
 existe na `dev` não bloqueia, mas precisa ser relatada.
 
-### Estado da `dev` em 09/11/2026 (commit `114e9df`)
+### Estado da `dev` em 01/12/2026 (commit `1fb885c`)
 
 | Checagem | Resultado |
 | --- | --- |
-| `next lint` | Limpo: 0 erros e 0 warnings (o PR 274 zerou os 46 warnings antigos) |
+| `next lint` | Limpo: 0 erros e 0 warnings |
 | `next build` | Ok. First Load JS compartilhado: 167 kB |
-| `vitest run` | 2027 passando, **7 falhando**, todos em `delivery-form.test.tsx` |
-| `tsc --noEmit` | 105 erros, **todos em arquivos de teste** (o build não confere testes) |
+| `vitest run` | 183 arquivos, 2260 testes, todos passando |
+| `tsc --noEmit` | 37 erros, **todos em arquivos de teste** (o build não confere testes); eram 105 em 09/11 |
+| `node --test .claude/hooks/guarda.test.mjs` | Testes das travas do Claude Code (LDMF-550) |
 
-**As 7 falhas:** `ReferenceError: useAddressEditor is not defined`. O teste
-usa `useAddressEditor` sem importar. O import se perdeu na junção dos PRs
-265 (fim do barrel) e 268 (endereço), justamente o conflito de uma linha
-que o card LDMF-472 avisava. O app não é afetado; só o teste.
+As 7 falhas de `delivery-form.test.tsx` registradas em 09/11 (import
+perdido na junção dos PRs 265 e 268) não aparecem mais.
 
 Ao relatar warnings ou falhas, separe os que vieram da sua mudança dos que
 já existiam. Em dúvida, rode na `dev` (ou use `git stash`) e compare.
