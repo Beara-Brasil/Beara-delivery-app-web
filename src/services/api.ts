@@ -106,6 +106,7 @@ import type {
   Delivery,
   CreateDeliveryRequest,
   MercadoPagoCheckoutResponse,
+  CheckoutPaymentStatusResponse,
   MercadoPagoOauthConnectResponse,
   MercadoPagoOauthCallbackResponse,
   MercadoPagoOauthStatusResponse,
@@ -1756,6 +1757,14 @@ export const apiService = {
         "POST",
         "/payment/checkout",
         { orderId },
+        true,
+      ),
+
+    checkoutStatus: (orderId: string) =>
+      apiRequest<CheckoutPaymentStatusResponse>(
+        "GET",
+        `/payment/checkout/${encodeURIComponent(orderId)}/status`,
+        undefined,
         true,
       ),
 

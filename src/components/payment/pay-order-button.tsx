@@ -1,10 +1,9 @@
 "use client";
 
-import { Loader2 } from "lucide-react";
+import { CreditCard, Loader2 } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { MercadoPagoIcon } from "@/components/payment/paid-online-badge";
 import { cn } from "@/lib/utils";
 import { apiService } from "@/services/api";
 import { getErrorMessage } from "@/utils";
@@ -44,31 +43,29 @@ export function PayOrderButton({
     setIsOpening(false);
   };
 
-  // Cores do próprio logo do Mercado Pago: fundo branco (a marca pede o
-  // logo colorido sobre branco, inclusive no tema escuro), borda no ciano
-  // #00bcff e texto no azul-marinho #0a0080. Destaca ao lado do botão
-  // laranja da loja sem competir com ele.
+  // Sem o logo do Mercado Pago: o "Pagar agora" é a ação principal enquanto
+  // o pedido espera pagamento, então usa o laranja da loja e um ícone
+  // genérico de pagamento (Pix ou cartão), sem amarrar a uma marca.
   return (
     <Button
       type="button"
       size={size}
-      variant="outline"
       onClick={handleClick}
       disabled={isOpening}
+      aria-busy={isOpening}
       className={cn(
-        "gap-2 rounded-lg border-[#00bcff] bg-white text-[#0a0080] shadow-sm",
-        "hover:border-[#00a6e0] hover:bg-[#e8f8ff] hover:text-[#0a0080]",
-        "focus-visible:ring-[#00bcff]/40 disabled:opacity-70",
-        "dark:border-[#00bcff] dark:bg-white dark:text-[#0a0080] dark:hover:bg-[#e8f8ff]",
+        "gap-2 rounded-lg bg-brand-500 font-bold text-white shadow-sm",
+        "hover:bg-brand-600 focus-visible:ring-2 focus-visible:ring-brand-500/40 focus-visible:ring-offset-1",
+        "disabled:opacity-70",
         className,
       )}
     >
       {isOpening ? (
-        <Loader2 className="h-4 w-4 animate-spin text-[#00bcff]" />
+        <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
       ) : (
-        <MercadoPagoIcon bare className="-my-1" />
+        <CreditCard className="h-4 w-4" aria-hidden="true" />
       )}
-      {label}
+      {isOpening ? "Abrindo..." : label}
     </Button>
   );
 }

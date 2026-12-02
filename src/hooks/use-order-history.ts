@@ -3,9 +3,10 @@
 import { useMemo, useState } from "react";
 
 import { isActiveOrder } from "@/lib/order-status";
+import { useMyOrderUpdates } from "./use-my-order-updates";
 import { useUserOrders } from "./use-orders";
 
-type OrderHistoryFilter = "all" | "active" | "completed";
+export type OrderHistoryFilter = "all" | "active" | "completed";
 
 /**
  * Histórico de pedidos do cliente.
@@ -16,6 +17,11 @@ type OrderHistoryFilter = "all" | "active" | "completed";
  */
 export function useOrderHistory() {
   const { data: orders = [], isLoading, error, refetch } = useUserOrders();
+  // Status novo chega por WebSocket: a lista atualiza sem o cliente apertar
+  // o botão de atualizar.
+  useMyOrderUpdates(() => {
+    void refetch();
+  });
   const [filter, setFilter] = useState<OrderHistoryFilter>("all");
 
   const filteredOrders = useMemo(() => {
@@ -27,8 +33,15 @@ export function useOrderHistory() {
     return orders;
   }, [filter, orders]);
 
+  // Quantos em cada aba, para o cliente ver antes de trocar.
+  const counts = useMemo(() => {
+    const active = orders.filter(isActiveOrder).length;
+    return { all: orders.length, active, completed: orders.length - active };
+  }, [orders]);
+
   return {
     orders: filteredOrders,
+    counts,
     allOrders: orders,
     loading: isLoading,
     error: error ? error.message || "Erro ao carregar seus pedidos" : null,
