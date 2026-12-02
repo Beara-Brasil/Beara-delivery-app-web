@@ -6,6 +6,8 @@ const showAuthModal = vi.fn();
 const logout = vi.fn();
 let storeState: { user: { role: string } | null; isAuthenticated: boolean };
 let totalItems = 0;
+let myOrders: Array<{ status: string }> = [];
+const ordersQuery = vi.fn();
 
 vi.mock("next/navigation", () => ({
   usePathname: () => "/orders",
@@ -18,12 +20,20 @@ vi.mock("@/stores", () => ({ useAuthStore: () => storeState }));
 vi.mock("@/hooks/use-cart-actions", () => ({
   useCartActions: () => ({ totalItems }),
 }));
+vi.mock("@/hooks/use-orders", () => ({
+  useUserOrders: (options: { enabled?: boolean }) => {
+    ordersQuery(options);
+    return { data: options?.enabled === false ? undefined : myOrders };
+  },
+}));
 
 const { AppNavRail } = await import("./index");
 
 beforeEach(() => {
   storeState = { user: { role: "client" }, isAuthenticated: true };
   totalItems = 0;
+  myOrders = [];
+  ordersQuery.mockClear();
   push.mockClear();
   showAuthModal.mockClear();
   logout.mockClear();
@@ -59,6 +69,32 @@ describe("AppNavRail", () => {
     expect(logo).toHaveTextContent("BEARA");
     expect(logo.innerHTML).toContain("nav-collapsed:hidden");
     expect(logo.innerHTML).toContain("max-lg:hidden");
+  });
+
+  it("mostra quantos pedidos estão em andamento no ícone de Pedidos", () => {
+    myOrders = [
+      { status: "IN_PRODUCTION" },
+      { status: "AWAITING_PAYMENT" },
+      { status: "COMPLETED" },
+      { status: "CANCELED" },
+    ];
+    render(<AppNavRail />);
+
+    expect(screen.getByLabelText("2 pedidos em andamento")).toBeInTheDocument();
+  });
+
+  it("sem pedido em andamento, o ícone de Pedidos fica sem número", () => {
+    myOrders = [{ status: "COMPLETED" }];
+    render(<AppNavRail />);
+
+    expect(screen.queryByLabelText(/em andamento/)).toBeNull();
+  });
+
+  it("quem administra não consulta os pedidos de cliente", () => {
+    storeState = { user: { role: "owner" }, isAuthenticated: true };
+    render(<AppNavRail />);
+
+    expect(ordersQuery).toHaveBeenCalledWith({ enabled: false });
   });
 
   it("mostra quantos itens tem no carrinho", () => {
@@ -110,5 +146,19 @@ describe("AppNavRail", () => {
     expect(expand).toHaveAttribute("aria-expanded", "false");
     fireEvent.click(expand);
     expect(document.documentElement.hasAttribute("data-nav-collapsed")).toBe(false);
+  });
+});
+
+describe("AppNavRail - botão de recolher", () => {
+  afterEach(() => {
+    document.documentElement.removeAttribute("data-nav-collapsed");
+  });
+
+  it("é redondo, preso na borda, só no lg+, e a seta gira quando recolhe", () => {
+    render(<AppNavRail />);
+    const toggle = screen.getByRole("button", { name: "Recolher menu" });
+
+    expect(toggle).toHaveClass("rounded-full", "-right-3", "hidden", "lg:flex");
+    expect(toggle.querySelector("svg")).toHaveClass("nav-collapsed:rotate-180");
   });
 });

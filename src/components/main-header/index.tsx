@@ -39,7 +39,7 @@ import {
   X,
 } from "lucide-react";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import {
   DeliveryAddressForm,
   type SavedDeliveryLocation,
@@ -79,6 +79,8 @@ interface MainHeaderProps {
   showMenu?: boolean; // menu hamburguer / Entrar
   showStoreCta?: boolean; // "Tem um restaurante?"
   showThemeToggle?: boolean; // só aparece dentro do Sheet, mas pode ativar/desativar
+  /** Conteúdo extra no canto direito (ex.: selo "Pagamento seguro" do checkout). */
+  trailing?: ReactNode;
 
   /** @deprecated use os switches individuais showCart, showOrders, showNotifications, showMenu */
   showNav?: boolean;
@@ -123,6 +125,7 @@ export function MainHeader({
   showMenu,
   showStoreCta,
   showThemeToggle = true,
+  trailing,
   showNav = true,
   logoIconOnlyBelow = "lg",
   logoSmall = false,
@@ -156,7 +159,8 @@ export function MainHeader({
   const workspaceLinks = getWorkspaceLinks(user?.role);
   const isStaffAccount = isAuthenticated && isCompanyStaffRole(user?.role);
   // No PC, telas com o menu lateral (AppNavRail) já têm o logo e levam a
-  // Carrinho, Pedidos, Perfil e Sair: o cabeçalho esconde o que repetiria.
+  // Pedidos, Perfil e Sair: o cabeçalho esconde o que repetiria. O carrinho
+  // fica, ao lado do sino.
   const railOnDesktop = hasAppRail(pathname);
 
   const [isMounted, setIsMounted] = useState(false);
@@ -461,6 +465,8 @@ export function MainHeader({
               searchOpen ? "max-sm:min-w-0 max-sm:flex-1" : "shrink-0",
             )}
           >
+            {trailing}
+
             {/* ===== BUSCA ===== */}
             {showSearch && (
               <>
@@ -532,10 +538,9 @@ export function MainHeader({
                 variant="outline"
                 size="icon"
                 aria-label="Carrinho"
-                className={clsx(
-                  "relative hidden h-9 w-9 rounded-xl border-0 bg-muted/50 md:h-10 md:w-10",
-                  !railOnDesktop && "md:flex",
-                )}
+                // Fica mesmo com o menu lateral: ao lado do sino, à vista,
+                // como pedido do produto (ML-03).
+                className="relative hidden h-9 w-9 rounded-xl border-0 bg-muted/50 md:flex md:h-10 md:w-10"
                 onClick={() =>
                   onCartClick ? onCartClick() : router.push("/cart")
                 }

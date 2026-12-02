@@ -3,8 +3,6 @@
 import {
   FileText,
   LogOut,
-  PanelLeftClose,
-  PanelLeftOpen,
   Store,
   type LucideIcon,
 } from "lucide-react";
@@ -13,9 +11,9 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
 import { BearDeliveryLogo } from "@/components/ui/bear-delivery-logo";
+import { NavCollapseToggle } from "@/components/ui/nav-collapse-toggle";
 import { useAuth } from "@/contexts/auth-provider";
 import { useAppNavItems } from "@/hooks/use-app-nav-items";
-import { useNavCollapsed } from "@/hooks/use-nav-collapsed";
 import { cn } from "@/lib/utils";
 
 /**
@@ -37,7 +35,6 @@ export function AppNavRail() {
   const { items, activeId, navigate, cartCount } = useAppNavItems({
     allWorkspaces: true,
   });
-  const { collapsed, toggle } = useNavCollapsed();
   const { logout } = useAuth();
   const router = useRouter();
   // A conta (role) vem do store, que só existe no navegador: os itens
@@ -92,8 +89,12 @@ export function AppNavRail() {
   return (
     <aside
       aria-label="Menu principal"
-      className="fixed bottom-0 left-0 top-0 z-40 hidden w-(--app-rail) flex-col border-r border-border bg-card transition-[width] duration-200 ease-out md:flex print:hidden"
+      className="fixed bottom-0 left-0 top-0 z-50 hidden w-(--app-rail) flex-col border-r border-border bg-card transition-[width] duration-200 ease-out md:flex print:hidden"
     >
+      {/* z-50, e não 40: o botão de recolher sai pela borda e tem de ficar
+          por cima do MainHeader (z-50, que vem antes no DOM). */}
+      <NavCollapseToggle className="top-5" />
+
       {/* Mesma altura do MainHeader (h-16), para o logo alinhar com ele. */}
       <div className="flex h-16 shrink-0 items-center px-[18px] max-lg:justify-center max-lg:px-0 nav-collapsed:justify-center nav-collapsed:px-0">
         <Link
@@ -111,7 +112,10 @@ export function AppNavRail() {
             navItems.map((item) => {
               const Icon = item.icon;
               const isActive = activeId === item.id;
-              const count = item.badge ? cartCount : 0;
+              const count = item.badge ? cartCount : (item.count ?? 0);
+              const countLabel = item.badge
+                ? `${count} ${count === 1 ? "item" : "itens"}`
+                : `${count} ${count === 1 ? "pedido em andamento" : "pedidos em andamento"}`;
 
               return (
                 <li key={item.id}>
@@ -142,7 +146,7 @@ export function AppNavRail() {
                     {count > 0 && (
                       <>
                         <span
-                          aria-label={`${count} ${count === 1 ? "item" : "itens"}`}
+                          aria-label={countLabel}
                           className={cn(
                             "ml-auto flex h-5 min-w-5 items-center justify-center rounded-full bg-brand-500 px-1.5 text-[11px] font-bold text-white",
                             "max-lg:hidden nav-collapsed:hidden",
@@ -181,24 +185,6 @@ export function AppNavRail() {
           ))}
         </ul>
       )}
-
-      <div className="hidden shrink-0 border-t border-border px-3 py-2.5 lg:block">
-        <button
-          type="button"
-          onClick={toggle}
-          aria-expanded={!collapsed}
-          aria-label={collapsed ? "Expandir menu" : "Recolher menu"}
-          title={collapsed ? "Expandir menu" : "Recolher menu"}
-          className="flex h-[38px] w-full cursor-pointer items-center gap-2 rounded-[10px] px-3 text-[13px] font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground nav-collapsed:justify-center nav-collapsed:px-0"
-        >
-          {collapsed ? (
-            <PanelLeftOpen className="h-4 w-4 shrink-0" />
-          ) : (
-            <PanelLeftClose className="h-4 w-4 shrink-0" />
-          )}
-          <span className="nav-collapsed:sr-only">Recolher menu</span>
-        </button>
-      </div>
     </aside>
   );
 }

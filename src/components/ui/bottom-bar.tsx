@@ -65,6 +65,15 @@ export function BottomBar({ activeTab }: BottomBarProps) {
                   {totalItems}
                 </span>
               )}
+              {/* Pedidos em andamento (ML-03). */}
+              {!tab.badge && (tab.count ?? 0) > 0 && (
+                <span
+                  aria-label={`${tab.count} ${tab.count === 1 ? "pedido em andamento" : "pedidos em andamento"}`}
+                  className="absolute right-1/4 top-2 flex h-4 min-w-4 items-center justify-center rounded-full bg-brand-500 px-1 text-[10px] font-bold text-white"
+                >
+                  {tab.count}
+                </span>
+              )}
 
               <Icon
                 className={`h-5 w-5 transition-transform ${isActive ? "scale-110" : ""

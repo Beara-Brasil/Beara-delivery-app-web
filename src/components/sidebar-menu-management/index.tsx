@@ -9,8 +9,6 @@ import {
   LayoutDashboard,
   LayoutGrid,
   LogOut,
-  PanelLeftClose,
-  PanelLeftOpen,
   Settings,
   TrendingUp,
   User,
@@ -24,9 +22,9 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useAuth } from "@/contexts/auth-provider";
-import { useNavCollapsed } from "@/hooks/use-nav-collapsed";
 import { RoleBadge } from "@/components/role-badge";
 import { BearDeliveryLogo } from "../ui/bear-delivery-logo";
+import { NavCollapseToggle } from "../ui/nav-collapse-toggle";
 
 
 type SidebarProps = {
@@ -157,7 +155,6 @@ function SidebarContent({
   const pathname = usePathname();
   const router = useRouter();
   const { logout, user } = useAuth();
-  const { collapsed, toggle } = useNavCollapsed();
   /** Classes que só valem no menu recolhido do PC. */
   const whenCollapsed = (classes: string) => (collapsible ? classes : "");
 
@@ -298,22 +295,6 @@ function SidebarContent({
           <RoleBadge className="py-0 text-[10.5px] sm:hidden" />
           <span>v1.0.0</span>
         </div>
-        {collapsible && (
-          <button
-            type="button"
-            onClick={toggle}
-            aria-expanded={!collapsed}
-            aria-label={collapsed ? "Expandir menu" : "Recolher menu"}
-            title={collapsed ? "Expandir menu" : "Recolher menu"}
-            className="flex h-[38px] w-[38px] shrink-0 cursor-pointer items-center justify-center rounded-[10px] text-muted-foreground transition-colors hover:bg-muted hover:text-foreground nav-collapsed:w-full"
-          >
-            {collapsed ? (
-              <PanelLeftOpen className="h-4 w-4" />
-            ) : (
-              <PanelLeftClose className="h-4 w-4" />
-            )}
-          </button>
-        )}
       </div>
     </div>
   );
@@ -336,6 +317,8 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
           vem no HTML do servidor e não some até a página hidratar. */}
       <aside className="fixed left-0 top-0 z-40 hidden h-full w-(--nav-rail) border-r border-border bg-card transition-[width] duration-200 ease-out lg:block">
         <SidebarContent collapsible />
+        {/* Na altura do logo (py-4 + 40 px). */}
+        <NavCollapseToggle className="top-6" />
       </aside>
 
       {/* O matchMedia só impede a gaveta de abrir no desktop, onde o menu

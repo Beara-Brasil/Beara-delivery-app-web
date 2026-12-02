@@ -7,6 +7,8 @@ import type { ComponentType } from "react";
 import { getPrimaryWorkspaceLink, getWorkspaceLinks } from "@/constants/workspace-links";
 import { useAuth } from "@/contexts/auth-provider";
 import { useCartActions } from "@/hooks/use-cart-actions";
+import { useUserOrders } from "@/hooks/use-orders";
+import { isActiveOrder } from "@/lib/order-status";
 import { useAuthStore } from "@/stores";
 import { getProfileRoute, isCompanyStaffRole } from "@/utils/role-helpers";
 
@@ -20,7 +22,10 @@ export type AppNavItem = {
   label: string;
   icon: ComponentType<{ className?: string }>;
   href?: string;
+  /** Carrinho: mostra a quantidade de itens. */
   badge?: boolean;
+  /** Pedidos: quantos estão em andamento (0 não mostra nada). */
+  count?: number;
   protected?: boolean;
   // Ex: "Entrar" pro visitante anônimo - abre o modal de login no lugar,
   // sem navegar pra rota nenhuma.
@@ -73,6 +78,15 @@ export function useAppNavItems({ allWorkspaces = false }: Options = {}) {
   const user = storeUser || authUser;
   const isStaff = isCompanyStaffRole(user?.role);
 
+  // Pedidos em andamento no ícone de Pedidos (ML-03). Mesma consulta e
+  // mesma regra de "em andamento" das abas de Meus pedidos; a consulta se
+  // repete sozinha enquanto houver pedido em andamento (useUserOrders).
+  const isClient = isAuthenticated && !isStaff;
+  const { data: myOrders } = useUserOrders({ enabled: isClient });
+  const activeOrdersCount = isClient
+    ? (myOrders ?? []).filter(isActiveOrder).length
+    : 0;
+
   const clientItems: AppNavItem[] = [
     { id: "home", label: "Início", icon: Home, href: "/" },
     {
@@ -88,6 +102,7 @@ export function useAppNavItems({ allWorkspaces = false }: Options = {}) {
       icon: ClipboardList,
       href: "/orders",
       protected: true,
+      count: activeOrdersCount,
     },
     {
       id: "profile",
