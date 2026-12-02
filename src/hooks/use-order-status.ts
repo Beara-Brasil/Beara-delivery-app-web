@@ -1,3 +1,5 @@
+import { useMyOrderUpdates } from "@/hooks/use-my-order-updates";
+import { getCustomerPaymentInfo, type CustomerPaymentInfo } from "@/lib/customer-payment";
 import { useSound } from "@/hooks/use-sound";
 import { apiService, type Address, type Delivery, type Order } from "@/services/api";
 import {
@@ -33,6 +35,11 @@ type RawOrder = Order & {
 export type OrderStatus = OrderTrackingStatus;
 
 const POLL_INTERVAL_MS = 30_000;
+/**
+ * Com o WebSocket ativo, a mudança de status chega na hora; a consulta vira
+ * só uma rede de segurança (evento perdido, entrega que muda sem evento).
+ */
+const LIVE_POLL_INTERVAL_MS = 120_000;
 
 const STATUS_SOUNDS: Partial<Record<OrderStatus, SoundName>> = {
   preparing: "step-preparing",
@@ -64,6 +71,14 @@ export interface OrderInfo {
   isCanceled: boolean;
   /** Cancelado com o pagamento devolvido (ML-01). */
   isRefunded: boolean;
+  /** Entrega ou retirada na loja (fonte da verdade, ver Order). */
+  fulfillmentType: "DELIVERY" | "PICKUP";
+  /** Loja do pedido, para mostrar onde retirar. */
+  companyId: string | null;
+  /** Como o cliente pagou ou vai pagar; null sem pagamento registrado. */
+  payment: CustomerPaymentInfo | null;
+  /** Motivo gravado no cancelamento (loja, cliente ou sistema). */
+  cancelReason: string | null;
 }
 
 /**
@@ -149,6 +164,16 @@ async function fetchOrderData(
     mercadoPagoOrderId: order.mercadoPagoOrderId ?? null,
     isCanceled: isCanceledOrder(trackedOrder),
     isRefunded: isRefundedOrder(trackedOrder),
+    fulfillmentType: order.fulfillmentType === "PICKUP" ? "PICKUP" : "DELIVERY",
+    companyId: order.companyId ?? null,
+    cancelReason: order.cancelReason?.trim() || null,
+    payment: getCustomerPaymentInfo({
+      payments: order.payments,
+      changeFor: order.changeFor,
+      totalValue: order.totalValue || order.total || 0,
+      mercadoPagoOrderId: order.mercadoPagoOrderId,
+      fulfillmentType: order.fulfillmentType,
+    }),
     estimatedTime:
       delivery?.estimatedDeliveryTime || delivery?.estimatedTime || "30-40 min",
     total: order.totalValue || order.total || 0,
@@ -180,6 +205,14 @@ export const useOrderStatus = () => {
   const announcedStatusRef = useRef<OrderStatus | null>(null);
   const canceledAnnouncedRef = useRef(false);
 
+  const isTrackingOrder = Boolean(orderId && user?.id);
+  const refetchRef = useRef<() => void>(() => {});
+  const { isLive } = useMyOrderUpdates((event) => {
+    // null = reconectou: confere o pedido de novo.
+    if (!event || event.id === orderId) refetchRef.current();
+  }, isTrackingOrder);
+  const pollIntervalMs = isLive ? LIVE_POLL_INTERVAL_MS : POLL_INTERVAL_MS;
+
   const [secondsUntilRefresh, setSecondsUntilRefresh] = useState(
     POLL_INTERVAL_MS / 1000,
   );
@@ -205,10 +238,14 @@ export const useOrderStatus = () => {
       if (data?.status === "delivered" || data?.isCanceled) {
         return false;
       }
-      return POLL_INTERVAL_MS;
+      return pollIntervalMs;
     },
     refetchIntervalInBackground: false, // economiza bateria
   });
+
+  refetchRef.current = () => {
+    void refetch();
+  };
 
   const error = queryError
     ? (queryError as Error).message
@@ -228,13 +265,13 @@ export const useOrderStatus = () => {
       const elapsed = Date.now() - dataUpdatedAt;
       const remaining = Math.max(
         0,
-        Math.ceil((POLL_INTERVAL_MS - elapsed) / 1000),
+        Math.ceil((pollIntervalMs - elapsed) / 1000),
       );
-      setSecondsUntilRefresh(remaining || POLL_INTERVAL_MS / 1000);
+      setSecondsUntilRefresh(remaining || pollIntervalMs / 1000);
     }, 1000);
 
     return () => clearInterval(tick);
-  }, [dataUpdatedAt, order?.status, order?.isCanceled]);
+  }, [dataUpdatedAt, order?.status, order?.isCanceled, pollIntervalMs]);
 
   // Sons de avanço de status (mesma lógica de antes)
   useEffect(() => {
@@ -265,7 +302,16 @@ export const useOrderStatus = () => {
     if (sound) play(sound);
   }, [order?.status, order?.isCanceled, play]);
 
+  const isPickup = order?.fulfillmentType === "PICKUP";
   const getStatusMessage = (status: OrderStatus): string => {
+    // Retirada: não tem entrega, o cliente vai até a loja.
+    if (isPickup && status === "ready") {
+      // O destaque abaixo do status diz onde ir e o que falar no balcão.
+      return "Pode ir até a loja. Veja abaixo onde retirar.";
+    }
+    if (isPickup && status === "delivered") {
+      return "Pedido retirado! Esperamos que tenha gostado!";
+    }
     const messages = {
       awaiting_payment:
         "Aguardando a confirmação do pagamento pelo Mercado Pago. Assim que for aprovado, o pedido vai para a loja.",
@@ -283,6 +329,8 @@ export const useOrderStatus = () => {
     loading,
     error,
     isRefreshing, // true só quando está refetchando em background
+    /** Recebendo o status por WebSocket (sem esperar a próxima consulta). */
+    isLive,
     secondsUntilRefresh,
     refresh: () => refetch(),
     router,
