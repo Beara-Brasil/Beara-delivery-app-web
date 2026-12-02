@@ -665,6 +665,11 @@ export interface Order {
   statusChangedAt: string;
   /** Fonte da verdade para entrega vs. retirada — não deduzir pela relação `delivery`. */
   fulfillmentType: "DELIVERY" | "PICKUP";
+  /**
+   * Número do pedido na loja (o que o cliente fala no balcão). Coluna
+   * `orderNumber` do pedido no back; nulo em carrinho.
+   */
+  orderNumber?: number | null;
   cancelReason?: string | null;
   companyId: string;
   /**
@@ -718,6 +723,12 @@ export interface FinishOrderRequest {
    * troco.
    */
   changeFor?: number;
+  /**
+   * Pagar agora (Mercado Pago). Com true, o back cria o pedido já em
+   * AWAITING_PAYMENT e só o manda para a cozinha quando o pagamento é
+   * aprovado (ver order.md do back).
+   */
+  onlinePayment?: boolean;
 }
 
 export interface CreateOrderRequest {
@@ -853,6 +864,29 @@ export interface MercadoPagoCheckoutRequest {
 export interface MercadoPagoCheckoutResponse {
   checkoutUrl: string;
   mercadoPagoOrderId: string;
+}
+
+/**
+ * Situação do pagamento online do pedido, para o cliente
+ * (GET /payment/checkout/:orderId/status; ver payment.md do back).
+ */
+export type CheckoutPaymentState =
+  | "not_started"
+  | "waiting_payment"
+  | "waiting_pix"
+  | "processing"
+  | "retrying"
+  | "paid"
+  | "failed"
+  | "expired"
+  | "canceled"
+  | "refunded"
+  | "unknown";
+
+export interface CheckoutPaymentStatusResponse {
+  state: CheckoutPaymentState;
+  /** Pode abrir o pagamento de novo pelo POST /payment/checkout. */
+  canPay: boolean;
 }
 
 export interface MercadoPagoOauthConnectResponse {
