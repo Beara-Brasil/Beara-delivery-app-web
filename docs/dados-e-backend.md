@@ -43,6 +43,17 @@ if (res.success && res.data) {
 - O login passa pelas rotas do próprio Next (`/api/auth/login`, `register`,
   `session`, `logout`, `reset-password`). O token do back fica no cookie
   `like_session`, `httpOnly`: o JavaScript da página **não consegue ler**.
+- **O "Sair" invalida o token no back** (LDMF-553). O `/api/auth/logout`
+  chama `POST /auth/logout` do back com o token e só depois apaga o cookie.
+  O back grava o `jti` do token como revogado até ele expirar e recusa token
+  revogado em toda requisição. Se o back falhar ou passar de 3 s, o cookie
+  sai do mesmo jeito. A rota foi conferida no código do back
+  (`auth.controller.ts`); a doc do back ainda não citava.
+- `login`, `register` e `reset-password` aceitam só `Content-Type:
+  application/json` (415 se não for) e respondem 400 para corpo inválido
+  (LDMF-554, `src/lib/read-json-body.ts`). Sem isso, um formulário de outro
+  site mandava `text/plain` montado como JSON e logava a vítima na conta do
+  atacante.
 - O proxy só põe o `Authorization: Bearer` quando a chamada pede, com o
   cabeçalho `X-Auth-Required: 1`. No `apiService`, isso é o parâmetro
   `requiresAuth`.
@@ -73,6 +84,20 @@ if (res.success && res.data) {
   resposta e a tela mostrava dado velho por até ~2 min depois de salvar.
   **Não volte para `public`.**
 
+### 3.1. O que o proxy repassa (LDMF-555)
+
+- Do navegador para o back, só passam `accept`, `accept-language`,
+  `content-type`, `user-agent` e `x-forwarded-for`. O back lê o
+  `user-agent` na prova de aceite dos termos e o IP pelo `x-forwarded-for`.
+  Cabeçalho novo que o back precisar tem que entrar nessa lista
+  (`FORWARDED_HEADERS` em `src/app/api/proxy/[...path]/route.ts`).
+- Cada chamada ganha um `x-request-id` novo, que vai ao back e volta na
+  resposta. O que vier do navegador é descartado.
+- Tempo limite de 90 s (folga para o back de teste acordar no Render):
+  passou disso, 504. Falha de rede vira 502.
+- Toda resposta sai com `Content-Security-Policy: default-src 'none';
+  sandbox` e `nosniff`: aberta direto na barra, não vira página com script.
+
 ### 4. Listas paginadas: use `toPaginated`
 
 Algumas rotas devolvem `{ data, meta }` e outras devolvem um array cru, às
@@ -98,6 +123,10 @@ minuto (LDMF-374). Quem não fizer isso mostra dado de até 5 min atrás.
 Ao sair ou trocar de conta, o cache é limpo (`bindQueryCacheToUser`, em
 `src/lib/query-cache-session.ts`), para a conta nova não ver dado da
 anterior.
+
+O "Sair" do menu também apaga o cookie `userLocation` (ponto da home, com
+endereço e coordenada), para a próxima pessoa no aparelho não ver o
+endereço da anterior (LDMF-556). O cookie sai com `Secure` em https.
 
 ## Zustand (estado global)
 

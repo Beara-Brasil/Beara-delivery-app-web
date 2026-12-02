@@ -43,6 +43,7 @@ Legenda da última coluna:
 | Carrinho salva só `orderId` e `ownerId` | O carrinho de verdade é o do back; o `ownerId` evita usar o carrinho de outra conta | LDMF-317 (contexto) | ✅ |
 | `/api/auth/register` não repassa o `role` do corpo | Qualquer pessoa conseguia criar conta admin pelo site | LDMF-425 | ✅ Nunca repasse `role` vindo do navegador |
 | Foto de prato baixada pelo servidor (`/api/product-image/download`) | R2 e S3 não liberam CORS | LDMF-489 | ✅ |
+| O download de foto aceita só imagem comum (sem SVG) e responde como anexo | O back grava qualquer arquivo com o tipo que o navegador informou, e a rota responde no endereço do app: um SVG com script roubava a sessão | LDMF-552 | ✅ Não volte a aceitar `image/*` inteiro |
 | "Transferência Bancária" fora das escolhas de método (Caixa e Finanças) | Decisão do responsável; não foi conferido na doc do back se ele recusa o método | LDMF-391 | ✅ |
 
 ## Telas e regras de negócio

@@ -102,3 +102,94 @@ describe("proxy - Cache-Control", () => {
     expect(res.headers.get("Cache-Control")).toBe("no-store");
   });
 });
+
+describe("proxy - cabeçalhos, id de requisição e tempo limite (LDMF-555)", () => {
+  beforeEach(() => {
+    vi.stubGlobal("fetch", vi.fn());
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  function browserRequest() {
+    return new NextRequest("http://localhost:3000/api/proxy/company/c1", {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        accept: "application/json",
+        "accept-language": "pt-BR",
+        "user-agent": "Navegador/1.0",
+        "x-forwarded-for": "203.0.113.7",
+        referer: "https://site/payment/oauth/callback?code=segredo",
+        origin: "https://site",
+        "x-request-id": "forjado",
+        "x-qualquer-coisa": "1",
+        cookie: `${SESSION_COOKIE}=token-do-usuario`,
+      },
+      body: JSON.stringify({ a: 1 }),
+    });
+  }
+
+  it("só repassa os cabeçalhos que o back usa", async () => {
+    vi.mocked(fetch).mockResolvedValue(upstream());
+
+    await GET(browserRequest(), params(["company", "c1"]));
+
+    const sent = vi.mocked(fetch).mock.calls[0][1]?.headers as Headers;
+    expect(sent.get("content-type")).toBe("application/json");
+    expect(sent.get("accept")).toBe("application/json");
+    expect(sent.get("accept-language")).toBe("pt-BR");
+    expect(sent.get("user-agent")).toBe("Navegador/1.0");
+    expect(sent.get("x-forwarded-for")).toBe("203.0.113.7");
+    expect(sent.get("referer")).toBeNull();
+    expect(sent.get("origin")).toBeNull();
+    expect(sent.get("x-qualquer-coisa")).toBeNull();
+    expect(sent.get("cookie")).toBeNull();
+  });
+
+  it("gera um x-request-id novo, manda ao back e devolve na resposta", async () => {
+    vi.mocked(fetch).mockResolvedValue(upstream());
+
+    const res = await GET(browserRequest(), params(["company", "c1"]));
+
+    const sent = vi.mocked(fetch).mock.calls[0][1]?.headers as Headers;
+    const id = sent.get("x-request-id");
+    expect(id).toMatch(/^[0-9a-f-]{36}$/);
+    expect(id).not.toBe("forjado");
+    expect(res.headers.get("x-request-id")).toBe(id);
+  });
+
+  it("resposta não vira página com script, nem quando o back devolve HTML", async () => {
+    vi.mocked(fetch).mockResolvedValue(
+      new Response("<script>alert(1)</script>", {
+        headers: { "content-type": "text/html" },
+      }),
+    );
+
+    const res = await GET(proxyRequest("GET"), params(["qualquer"]));
+
+    expect(res.headers.get("content-security-policy")).toContain("sandbox");
+    expect(res.headers.get("x-content-type-options")).toBe("nosniff");
+  });
+
+  it("tem tempo limite e responde 504 quando o back não responde", async () => {
+    vi.mocked(fetch).mockRejectedValue(
+      new DOMException("The operation timed out.", "TimeoutError"),
+    );
+
+    const res = await GET(proxyRequest("GET"), params(["company", "c1"]));
+
+    expect(vi.mocked(fetch).mock.calls[0][1]?.signal).toBeInstanceOf(AbortSignal);
+    expect(res.status).toBe(504);
+    expect(res.headers.get("cache-control")).toBe("no-store");
+  });
+
+  it("falha de rede vira 502, não 500", async () => {
+    vi.mocked(fetch).mockRejectedValue(new TypeError("fetch failed"));
+
+    const res = await GET(proxyRequest("GET"), params(["company", "c1"]));
+
+    expect(res.status).toBe(502);
+  });
+});

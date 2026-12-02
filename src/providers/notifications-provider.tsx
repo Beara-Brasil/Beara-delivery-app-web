@@ -34,9 +34,17 @@ import { useEffect, useRef, type ReactNode } from "react";
 import { io, type Socket } from "socket.io-client";
 import { toast } from "sonner";
 
+/**
+ * Sem `NEXT_PUBLIC_API_URL`, usa o padrão calculado no build pelo
+ * `next.config.mjs` (LDMF-557): back de teste fora da Vercel, banco real na
+ * Vercel. O último valor só vale se o build não tiver passado pelo
+ * `next.config` (não acontece no app; fica igual ao comportamento antigo).
+ */
 function getSocketUrl(): string {
   const base = (
-    process.env.NEXT_PUBLIC_API_URL || "https://bearsystem.tech"
+    process.env.NEXT_PUBLIC_API_URL ||
+    process.env.NEXT_PUBLIC_DEFAULT_API_URL ||
+    "https://bearsystem.tech"
   ).replace(/\/+$/, "");
   return `${base}${KITCHEN_SOCKET_NAMESPACE}`;
 }

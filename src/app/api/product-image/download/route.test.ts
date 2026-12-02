@@ -86,6 +86,51 @@ describe("download da foto do prato (LDMF-489)", () => {
     expect(res.status).toBe(502);
   });
 
+  // LDMF-552: SVG é imagem para o navegador, mas carrega script. Servido no
+  // endereço do app, o script lê o token de /api/auth/socket-token.
+  it.each([
+    ["SVG", "image/svg+xml"],
+    ["SVG com parâmetro", "image/svg+xml; charset=utf-8"],
+    ["tipo de imagem desconhecido", "image/x-qualquer"],
+    ["XML", "application/xml"],
+  ])("recusa %s com 502", async (_caso, type) => {
+    vi.mocked(fetch).mockResolvedValue(
+      imageResponse("<svg><script>alert(1)</script></svg>", {
+        "content-type": type,
+      }),
+    );
+
+    const res = await GET(downloadRequest(R2_URL));
+
+    expect(res.status).toBe(502);
+  });
+
+  it.each([
+    ["image/jpeg", "image/jpeg"],
+    ["image/webp", "image/webp"],
+    ["image/heic", "image/heic"],
+    ["image/PNG; charset=binary", "image/png"],
+  ])("aceita %s e devolve como %s", async (type, expected) => {
+    vi.mocked(fetch).mockResolvedValue(
+      imageResponse("bytes", { "content-type": type }),
+    );
+
+    const res = await GET(downloadRequest(R2_URL));
+
+    expect(res.status).toBe(200);
+    expect(res.headers.get("content-type")).toBe(expected);
+  });
+
+  it("responde como anexo, sem script e sem adivinhar o tipo (LDMF-552)", async () => {
+    vi.mocked(fetch).mockResolvedValue(imageResponse());
+
+    const res = await GET(downloadRequest(R2_URL));
+
+    expect(res.headers.get("content-disposition")).toBe("attachment");
+    expect(res.headers.get("content-security-policy")).toContain("sandbox");
+    expect(res.headers.get("x-content-type-options")).toBe("nosniff");
+  });
+
   it("recusa foto acima de 10 MB pelo content-length", async () => {
     vi.mocked(fetch).mockResolvedValue(
       imageResponse("x", {

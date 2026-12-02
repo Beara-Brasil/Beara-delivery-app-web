@@ -540,3 +540,38 @@ describe("apiService (via apiRequest)", () => {
     });
   });
 });
+
+describe("encodeOrderId - chave do carrinho (LDMF-556)", () => {
+  beforeEach(() => {
+    vi.stubGlobal("fetch", vi.fn());
+    vi.mocked(fetch).mockResolvedValue(jsonResponse({ id: "o1" }));
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  const calledUrl = () => String(vi.mocked(fetch).mock.calls[0][0]);
+
+  it("chave cart:<uuid> vai sem encode, como o back espera", async () => {
+    const key = "cart:3f1c2a9e-1b2c-4d5e-8f90-a1b2c3d4e5f6";
+
+    await apiService.orders.viewOrder("u1", key);
+
+    expect(calledUrl()).toBe(`/api/proxy/order/${key}`);
+  });
+
+  it("UUID de pedido continua codificado", async () => {
+    await apiService.orders.viewOrder("u1", "3f1c2a9e-1b2c-4d5e-8f90-a1b2c3d4e5f6");
+
+    expect(calledUrl()).toBe("/api/proxy/order/3f1c2a9e-1b2c-4d5e-8f90-a1b2c3d4e5f6");
+  });
+
+  it("cart: seguido de caminho é codificado e não sai da rota /order", async () => {
+    await apiService.orders.viewOrder("u1", "cart:x/../../financial/payment");
+
+    const url = calledUrl();
+    expect(url).toBe("/api/proxy/order/cart%3Ax%2F..%2F..%2Ffinancial%2Fpayment");
+    expect(url).not.toContain("/../");
+  });
+});
