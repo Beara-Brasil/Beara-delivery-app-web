@@ -1113,6 +1113,38 @@ export interface CompanyReview {
   created_at: string;
 }
 
+/**
+ * Retirada na loja do cliente (`GET /pickup/customer/me`, model Pickup do
+ * back). `id` é da retirada, não do pedido.
+ */
+export interface CustomerPickup {
+  id: string;
+  orderId: string;
+  status: "PENDING" | "READY" | "COMPLETED" | "CANCELED";
+}
+
+/**
+ * Corpo de `POST /reviews` (review.md do back). Só o cliente dono de um
+ * pedido COMPLETED avalia; uma avaliação por cliente e loja (repetir dá 409,
+ * e a nota muda com `PUT /reviews/:id`).
+ */
+export interface CreateReviewRequest {
+  targetType: "COMPANY";
+  /** Id da loja. */
+  targetId: string;
+  orderId: string;
+  /** 1 a 5. */
+  rating: number;
+  /** Até 500 caracteres. */
+  comment?: string;
+}
+
+/** Corpo de `PUT /reviews/:id`: só o autor muda a própria avaliação. */
+export interface UpdateReviewRequest {
+  rating?: number;
+  comment?: string;
+}
+
 /** Resposta de `GET /reviews`: média calculada na hora pelo back. */
 export interface CompanyReviewsSummary {
   data: CompanyReview[];

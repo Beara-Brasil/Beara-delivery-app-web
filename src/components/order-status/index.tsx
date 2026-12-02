@@ -24,6 +24,9 @@ import type { ReactNode } from "react";
 import { OrderStatusTracker } from "../order-status-tracker";
 import { PayOrderButton } from "@/components/payment/pay-order-button";
 import { CancelOrderButton } from "@/components/orders/cancel-order-button";
+import { ConfirmPickupButton } from "@/components/orders/confirm-pickup-button";
+import { OrderReviewCard } from "@/components/orders/order-review-card";
+import { useAuthStore } from "@/stores/auth-store";
 import { Button } from "@/components/ui/button";
 import { CheckoutSection, checkoutCardClass } from "@/components/checkout/checkout-ui";
 import { canCustomerCancelOrder, isPaidOnlineOrder } from "@/lib/order-status";
@@ -64,8 +67,11 @@ export function OrderStatus({ data, banner }: Props) {
   );
   // Retirada: a loja (nome e endereço) para mostrar onde buscar.
   const isPickup = data.order?.fulfillmentType === "PICKUP";
-  // Também no cancelado: o cliente pode precisar falar com a loja.
-  const needsStore = isPickup || Boolean(data.order?.isCanceled);
+  // Também no cancelado (o cliente pode precisar falar com a loja) e no
+  // concluído (o nome da loja na avaliação).
+  const isCompleted = data.order?.rawStatus === "COMPLETED";
+  const needsStore = isPickup || Boolean(data.order?.isCanceled) || isCompleted;
+  const userId = useAuthStore((state) => state.user?.id ?? null);
   const { data: store } = useRestaurant(needsStore ? (data.order?.companyId ?? null) : null);
   const storeLocation = getStoreLocation(store);
 
@@ -193,6 +199,8 @@ export function OrderStatus({ data, banner }: Props) {
                 )}
                 {readyForPickup && (
                   <ReadyForPickupPanel
+                    orderId={order.id}
+                    onPickedUp={data.refresh}
                     orderNumber={order.orderNumber}
                     storeName={storeName}
                     addressLine={storeLocation?.addressLine ?? null}
@@ -228,6 +236,16 @@ export function OrderStatus({ data, banner }: Props) {
               </div>
             )}
           </CheckoutSection>
+
+          {/* Pedido concluído: o cliente avalia a loja (ML-03). */}
+          {isCompleted && !order.isCanceled && (
+            <OrderReviewCard
+              orderId={order.id}
+              companyId={order.companyId}
+              userId={userId}
+              storeName={store?.tradeName ?? "loja"}
+            />
+          )}
 
           {isPickup ? (
             <CheckoutSection
@@ -303,7 +321,7 @@ export function OrderStatus({ data, banner }: Props) {
             {order.items.length > 0 ? (
               <ul className="space-y-3">
                 {order.items.map((item, index) => (
-                  <li key={`${item.name}-${index}`} className="flex items-center gap-3 text-sm">
+                  <li key={`${item.name}-${index}`} className="flex items-start gap-3 text-sm">
                     {/* Foto com a quantidade no canto, como no checkout. */}
                     <span className="relative h-14 w-14 shrink-0 overflow-hidden rounded-xl bg-muted">
                       {item.imageUrl ? (
@@ -326,12 +344,32 @@ export function OrderStatus({ data, banner }: Props) {
                         {item.quantity}x
                       </span>
                     </span>
-                    <span className="min-w-0 flex-1 font-medium leading-snug text-foreground">
-                      {item.name}
+                    <span className="min-w-0 flex-1">
+                      <span className="block font-semibold leading-snug text-foreground">
+                        {item.name}
+                      </span>
+                      {/* Cada extra com o próprio valor: nada fica escondido. */}
+                      {item.extras.length > 0 && (
+                        <ul className="mt-1 space-y-0.5">
+                          {item.extras.map((extra, extraIndex) => (
+                            <li
+                              key={`${extra.label}-${extraIndex}`}
+                              className="flex justify-between gap-2 text-xs text-muted-foreground"
+                            >
+                              <span className="min-w-0 truncate">+ {extra.label}</span>
+                              {extra.amount > 0 && (
+                                <span className="shrink-0 tabular-nums">
+                                  {formatCurrency(extra.amount)}
+                                </span>
+                              )}
+                            </li>
+                          ))}
+                        </ul>
+                      )}
                     </span>
-                    {item.price > 0 && (
-                      <span className="shrink-0 font-medium tabular-nums text-muted-foreground">
-                        {formatCurrency(item.price * item.quantity)}
+                    {item.lineTotal > 0 && (
+                      <span className="shrink-0 self-start font-semibold tabular-nums text-foreground">
+                        {formatCurrency(item.lineTotal)}
                       </span>
                     )}
                   </li>
@@ -340,6 +378,8 @@ export function OrderStatus({ data, banner }: Props) {
             ) : (
               <p className="text-sm text-muted-foreground">Itens do pedido</p>
             )}
+
+            <OrderSummaryLines summary={order.summary} isPickup={isPickup} />
 
             <div className="mt-5 flex items-center justify-between rounded-xl bg-brand-50 px-4 py-3.5 dark:bg-brand-950/40">
               <span className="text-base font-extrabold text-foreground">Total</span>
@@ -375,6 +415,67 @@ export function OrderStatus({ data, banner }: Props) {
   );
 }
 
+/**
+ * A conta do pedido por partes (ML-03): o cliente vê de onde vem cada
+ * centavo do total. "Outros valores" aparece só quando o total do pedido tem
+ * mais do que a soma detalhada (ver lib/order-breakdown).
+ */
+function OrderSummaryLines({
+  summary,
+  isPickup,
+}: {
+  summary: OrderInfo["summary"];
+  isPickup: boolean;
+}) {
+  return (
+    <dl className="mt-5 space-y-2.5 border-t border-border pt-4 text-sm">
+      <div className="flex items-center justify-between">
+        <dt className="font-medium text-muted-foreground">Subtotal</dt>
+        <dd className="font-semibold tabular-nums text-foreground">
+          {formatCurrency(summary.subtotal)}
+        </dd>
+      </div>
+      <div className="flex items-center justify-between">
+        <dt className="font-medium text-muted-foreground">
+          {isPickup ? "Retirada na loja" : "Taxa de entrega"}
+        </dt>
+        <dd
+          className={cn(
+            "font-semibold tabular-nums",
+            summary.deliveryFee === 0
+              ? "text-emerald-700 dark:text-emerald-400"
+              : "text-foreground",
+          )}
+        >
+          {summary.deliveryFee === 0 ? "Grátis" : formatCurrency(summary.deliveryFee)}
+        </dd>
+      </div>
+      {summary.discount > 0 && (
+        <div className="flex items-center justify-between">
+          <dt className="font-medium text-muted-foreground">Desconto</dt>
+          <dd className="font-semibold tabular-nums text-emerald-700 dark:text-emerald-400">
+            -{formatCurrency(summary.discount)}
+          </dd>
+        </div>
+      )}
+      {summary.other !== 0 && (
+        <div className="flex items-start justify-between gap-3">
+          <dt className="min-w-0 font-medium text-muted-foreground">
+            Outros valores do pedido
+            <span className="block text-xs font-normal">
+              Opções e adicionais escolhidos que não vieram detalhados
+            </span>
+          </dt>
+          <dd className="shrink-0 font-semibold tabular-nums text-foreground">
+            {summary.other > 0 ? "" : "-"}
+            {formatCurrency(Math.abs(summary.other))}
+          </dd>
+        </div>
+      )}
+    </dl>
+  );
+}
+
 function InfoRow({
   icon: Icon,
   label,
@@ -404,12 +505,16 @@ function InfoRow({
  * onde ir, o que falar no balcão e como chegar.
  */
 function ReadyForPickupPanel({
+  orderId,
+  onPickedUp,
   orderNumber,
   storeName,
   addressLine,
   directionsUrl,
   storePhone,
 }: {
+  orderId: string;
+  onPickedUp: () => void;
   orderNumber: string;
   storeName: string;
   addressLine: string | null;
@@ -443,6 +548,9 @@ function ReadyForPickupPanel({
           </span>
         </div>
       )}
+
+      {/* Pegou no balcão: o próprio cliente conclui o pedido (ML-03). */}
+      <ConfirmPickupButton orderId={orderId} onConfirmed={onPickedUp} className="mt-4" />
 
       {(directionsUrl || storePhone) && (
         <div className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-2">
@@ -496,6 +604,7 @@ const PAYMENT_TONES: Record<CustomerPaymentInfo["tone"], { icon: typeof Wallet; 
   pending: { icon: Clock3, className: "text-amber-600 dark:text-amber-400" },
   refunded: { icon: RotateCcw, className: "text-sky-600 dark:text-sky-400" },
   on_fulfillment: { icon: Wallet, className: "text-muted-foreground" },
+  not_charged: { icon: XCircle, className: "text-muted-foreground" },
 };
 
 /** Como o pedido foi (ou vai ser) pago, embaixo do total. */

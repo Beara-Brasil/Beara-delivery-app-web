@@ -1,7 +1,13 @@
 import { getPaymentMethodLabel } from "@/constants/order-management";
 import { formatCurrency } from "@/utils/format-currency";
 
-export type CustomerPaymentTone = "paid" | "pending" | "refunded" | "on_fulfillment";
+export type CustomerPaymentTone =
+  | "paid"
+  | "pending"
+  | "refunded"
+  | "on_fulfillment"
+  /** Pedido cancelado antes de o pagamento acontecer. */
+  | "not_charged";
 
 export type CustomerPaymentInfo = {
   tone: CustomerPaymentTone;
@@ -23,6 +29,8 @@ type OrderPaymentLike = {
   totalValue?: number | null;
   mercadoPagoOrderId?: string | null;
   fulfillmentType?: string | null;
+  /** Pedido cancelado: pagamento que não aconteceu não vai mais acontecer. */
+  isCanceled?: boolean;
 };
 
 /** O pagamento que conta para o cliente: pago, depois devolvido, depois pendente. */
@@ -65,6 +73,17 @@ export function getCustomerPaymentInfo(order: OrderPaymentLike): CustomerPayment
       tone: "refunded",
       title: "Valor devolvido",
       detail: "Para a mesma forma de pagamento",
+    };
+  }
+
+  // Cancelado sem pagamento concluído: não fica "Aguardando pagamento" nem
+  // "Pagar na entrega" num pedido que não vai mais acontecer (ML-03). Pago e
+  // cancelado segue como pago: o aviso do cancelamento cobra o reembolso.
+  if (order.isCanceled && status !== "COMPLETED") {
+    return {
+      tone: "not_charged",
+      title: isOnline ? "Pagamento online" : isPickup ? "Pagar na retirada" : "Pagar na entrega",
+      detail: "Não cobrado",
     };
   }
 
