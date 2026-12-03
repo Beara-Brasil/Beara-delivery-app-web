@@ -62,3 +62,37 @@ describe("getCustomerPaymentInfo", () => {
     ).toEqual({ tone: "refunded", title: "Valor devolvido", detail: "Para a mesma forma de pagamento" });
   });
 });
+
+describe("getCustomerPaymentInfo - pedido cancelado (ML-03)", () => {
+  it("online pendente e cancelado: não cobrado, não 'Aguardando pagamento'", () => {
+    expect(
+      getCustomerPaymentInfo({
+        payments: [{ status: "PENDING", paymentMethod: "CREDIT_CARD", paymentTiming: "IMMEDIATE" }],
+        mercadoPagoOrderId: "ORD1",
+        isCanceled: true,
+      }),
+    ).toEqual({ tone: "not_charged", title: "Pagamento online", detail: "Não cobrado" });
+  });
+
+  it("na entrega ou na retirada e cancelado: não cobrado", () => {
+    const base = { payments: [{ status: "PENDING", paymentMethod: "CASH", paymentTiming: "ON_FULFILLMENT" }], isCanceled: true };
+    expect(getCustomerPaymentInfo(base)?.title).toBe("Pagar na entrega");
+    expect(getCustomerPaymentInfo(base)?.detail).toBe("Não cobrado");
+    expect(getCustomerPaymentInfo({ ...base, fulfillmentType: "PICKUP" })?.title).toBe("Pagar na retirada");
+  });
+
+  it("pago e cancelado continua pago (o aviso cobra o reembolso); devolvido continua devolvido", () => {
+    expect(
+      getCustomerPaymentInfo({
+        payments: [{ status: "COMPLETED", paymentMethod: "PIX", paymentTiming: "IMMEDIATE" }],
+        isCanceled: true,
+      })?.tone,
+    ).toBe("paid");
+    expect(
+      getCustomerPaymentInfo({
+        payments: [{ status: "REFUNDED", paymentMethod: "PIX", paymentTiming: "IMMEDIATE" }],
+        isCanceled: true,
+      })?.tone,
+    ).toBe("refunded");
+  });
+});

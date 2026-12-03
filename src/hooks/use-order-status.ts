@@ -1,4 +1,11 @@
 import { useMyOrderUpdates } from "@/hooks/use-my-order-updates";
+import {
+  type OrderLineExtra,
+  type OrderSummary,
+  type RawOrderLine,
+  summarizeOrder,
+  toOrderLine,
+} from "@/lib/order-breakdown";
 import { getCustomerPaymentInfo, type CustomerPaymentInfo } from "@/lib/customer-payment";
 import { useSound } from "@/hooks/use-sound";
 import { apiService, type Address, type Delivery, type Order } from "@/services/api";
@@ -58,7 +65,15 @@ export interface OrderInfo {
     name: string;
     quantity: number;
     price: number;
+    /** Primeira foto do produto (GET /order/:id inclui product.imageURL). */
+    imageUrl: string | null;
+    /** Adicionais, variações e ingredientes extras, com o valor de cada um. */
+    extras: OrderLineExtra[];
+    /** Total da linha, com os extras. */
+    lineTotal: number;
   }>;
+  /** Subtotal, entrega, desconto e o que não veio detalhado (ML-03). */
+  summary: OrderSummary;
   customerInfo: {
     name: string;
     address: string;
@@ -126,6 +141,8 @@ async function fetchOrderData(
 
   const items = orderItemsData.data || [];
   const order = orderData.data as RawOrder;
+  // Linha por linha, com os extras: a mesma conta do back (order-breakdown).
+  const lines = items.map((item) => toOrderLine(item as RawOrderLine));
 
   let fullAddress = "Endereço não disponível";
 
@@ -173,15 +190,25 @@ async function fetchOrderData(
       totalValue: order.totalValue || order.total || 0,
       mercadoPagoOrderId: order.mercadoPagoOrderId,
       fulfillmentType: order.fulfillmentType,
+      isCanceled: isCanceledOrder(trackedOrder),
     }),
     estimatedTime:
       delivery?.estimatedDeliveryTime || delivery?.estimatedTime || "30-40 min",
     total: order.totalValue || order.total || 0,
-    items: items.map((item) => ({
-      name: item.product?.name || "Item",
-      quantity: item.quantity || 1,
-      price: item.unitPrice || item.product?.salePrice || 0,
+    items: lines.map((line, index) => ({
+      name: line.name,
+      quantity: line.quantity,
+      price: line.unitPrice,
+      imageUrl: items[index]?.product?.imageURL?.[0]?.url || null,
+      extras: line.extras,
+      lineTotal: line.lineTotal,
     })),
+    summary: summarizeOrder({
+      lines,
+      totalShipping: order.totalShipping,
+      discount: order.discount,
+      total: order.totalValue || order.total || 0,
+    }),
     customerInfo: {
       name: userName || "Cliente",
       address: fullAddress,

@@ -2,6 +2,9 @@
 @import "tw-animate-css";
 
 @custom-variant dark (&:is(.dark *));
+/* Menu lateral recolhido no PC (use-nav-collapsed.ts): o atributo vem do
+   script no <head>, antes da primeira pintura. */
+@custom-variant nav-collapsed (&:where([data-nav-collapsed] *));
 
 :root {
   --font-size: 16px;
@@ -129,6 +132,24 @@
   /* Largura do menu lateral da gestão. Gera w-sidebar e ml-sidebar: o menu e
      o recuo das telas leem daqui, então mudar a largura é mexer só nesta linha. */
   --spacing-sidebar: 216px;
+  /* Recolhido: só os ícones. */
+  --spacing-sidebar-collapsed: 68px;
+}
+
+/* Largura atual do menu lateral, aberto ou recolhido. Gestão (lg+) e cliente
+   (md+) leem daqui o menu e o recuo do conteúdo. */
+:root {
+  --nav-rail: var(--spacing-sidebar);
+  /* Menu do cliente: entre md e lg a tela é estreita, então fica só ícones. */
+  --app-rail: var(--spacing-sidebar-collapsed);
+}
+:root[data-nav-collapsed] {
+  --nav-rail: var(--spacing-sidebar-collapsed);
+}
+@media (min-width: 1024px) {
+  :root {
+    --app-rail: var(--nav-rail);
+  }
 }
 
 @theme inline {

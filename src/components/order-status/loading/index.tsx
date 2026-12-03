@@ -22,22 +22,22 @@ export function LoadingPage() {
         showNotifications
       />
       <main
-        className="px-3 pb-20 pt-24 sm:px-5 sm:pt-28 md:pb-10"
+        className="min-h-screen bg-gradient-to-b from-brand-50/70 via-muted to-muted px-3 pb-20 pt-24 dark:from-brand-950/20 sm:px-5 sm:pt-28 md:pb-10"
         aria-busy="true"
         aria-label="Carregando o pedido"
       >
-        <div className="mx-auto w-full max-w-[1000px]">
-          <div className="mb-5 flex items-center gap-2">
-            <Skeleton className="h-9 w-9 rounded-lg" />
+        <div className="mx-auto w-full max-w-[1120px]">
+          <div className="mb-6 flex items-center gap-3 sm:gap-4">
+            <Skeleton className="h-11 w-11 rounded-xl sm:h-12 sm:w-12" />
             <div className="space-y-1.5">
-              <Skeleton className="h-6 w-52" />
+              <Skeleton className="h-8 w-60" />
               <Skeleton className="h-4 w-24" />
             </div>
           </div>
 
-          <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_300px] lg:items-start">
-            <div className="flex flex-col gap-3">
-              <Card className="space-y-5 border-border p-4 shadow-sm sm:p-5">
+          <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-6 lg:items-start">
+            <div className="flex flex-col gap-4">
+              <Card className="space-y-5 rounded-2xl border-border/70 p-4 shadow-[0_8px_30px_rgba(16,18,22,.05)] sm:p-6">
                 <Skeleton className="h-4 w-32" />
                 <Skeleton className="h-6 w-full" />
                 <div className="grid grid-cols-4 gap-3">
@@ -50,13 +50,13 @@ export function LoadingPage() {
                   <Skeleton className="h-3 w-64 max-w-full" />
                 </div>
               </Card>
-              <Card className="space-y-3 border-border p-4 shadow-sm sm:p-5">
+              <Card className="space-y-3 rounded-2xl border-border/70 p-4 shadow-[0_8px_30px_rgba(16,18,22,.05)] sm:p-6">
                 <Skeleton className="h-4 w-20" />
                 <Skeleton className="h-10 w-full" />
                 <Skeleton className="h-10 w-2/3" />
               </Card>
             </div>
-            <Card className="space-y-3 border-border p-4 shadow-sm sm:p-5">
+            <Card className="space-y-3 rounded-2xl border-border/70 p-4 shadow-[0_8px_30px_rgba(16,18,22,.05)] sm:p-6">
               <Skeleton className="h-4 w-24" />
               <Skeleton className="h-5 w-full" />
               <Skeleton className="h-5 w-4/5" />

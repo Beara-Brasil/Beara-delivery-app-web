@@ -78,6 +78,10 @@ import type {
   StaffInvite,
   OpeningHoursResponse,
   CompanyReviewsSummary,
+  CompanyReview,
+  CustomerPickup,
+  CreateReviewRequest,
+  UpdateReviewRequest,
   UpdateOpeningHoursRequest,
   Address,
   CreateAddressRequest,
@@ -1142,6 +1146,24 @@ export const apiService = {
       ),
   },
 
+  pickups: {
+    /** Retiradas do cliente logado, com o status de cada uma (ML-03). */
+    getMine: () =>
+      apiRequest<CustomerPickup[]>("GET", "/pickup/customer/me", undefined, true),
+
+    /**
+     * Cliente confirma que retirou: READY → COMPLETED, só o dono do pedido
+     * (pickup-status.rules do back). O back conclui o pedido junto.
+     */
+    confirmPickedUp: (pickupId: string) =>
+      apiRequest<CustomerPickup>(
+        "PATCH",
+        `/pickup/${pickupId}/status`,
+        { status: "COMPLETED" },
+        true,
+      ),
+  },
+
   reviews: {
     /**
      * Avaliações aprovadas de uma loja, com média e total (rota pública).
@@ -1153,6 +1175,14 @@ export const apiService = {
         "GET",
         `/reviews?targetType=COMPANY&targetId=${encodeURIComponent(companyId)}`,
       ),
+
+    /** Avalia a loja de um pedido concluído (ML-03). */
+    create: (body: CreateReviewRequest) =>
+      apiRequest<CompanyReview>("POST", "/reviews", body, true),
+
+    /** Muda a própria avaliação (nota e comentário). */
+    update: (reviewId: string, body: UpdateReviewRequest) =>
+      apiRequest<CompanyReview>("PUT", `/reviews/${reviewId}`, body, true),
   },
 
   openingHours: {

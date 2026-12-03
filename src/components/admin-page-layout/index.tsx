@@ -83,11 +83,11 @@ export function AdminPageLayout({
       <Sidebar isOpen={sidebarOpen} onClose={() => setSidebarOpen(false)} />
 
       {/* O menu é fixed e não empurra nada: o recuo vem da mesma largura
-          (--spacing-sidebar) que o menu usa, e cada tela só cuida do
-          próprio respiro. */}
+          (--nav-rail: aberto ou recolhido) que o menu usa, e cada tela só
+          cuida do próprio respiro. */}
       <div
         className={cn(
-          "flex flex-col bg-muted text-foreground lg:ml-sidebar",
+          "flex flex-col bg-muted text-foreground transition-[margin] duration-200 ease-out lg:ml-(--nav-rail)",
           fillViewport
             ? "h-dvh overflow-hidden print:h-auto print:overflow-visible"
             : "min-h-screen",

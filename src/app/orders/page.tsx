@@ -12,6 +12,7 @@ import {
   Package,
   RefreshCw,
   RotateCcw,
+  Star,
   Navigation,
   Store,
   Wallet,
@@ -395,6 +396,9 @@ function OrderHistoryContent() {
                       router.push(`/order-status?orderId=${getOrderId(order)}`)
                     }
                     onRepeat={() => handleRepeatOrder(order)}
+                    onRate={() =>
+                      router.push(`/order-status?orderId=${getOrderId(order)}#avaliar`)
+                    }
                   />
                 ),
               )}
@@ -411,6 +415,7 @@ const PAYMENT_LINE_TONES: Record<CustomerPaymentInfo["tone"], string> = {
   pending: "text-amber-700 dark:text-amber-400",
   refunded: "text-sky-700 dark:text-sky-400",
   on_fulfillment: "text-muted-foreground",
+  not_charged: "text-muted-foreground",
 };
 
 /** "Pago online · Pix", "Pagar na entrega · Dinheiro · troco para..." */
@@ -421,6 +426,7 @@ function OrderPaymentLine({ order, className }: { order: CustomerOrder; classNam
     totalValue: getOrderTotal(order),
     mercadoPagoOrderId: order.mercadoPagoOrderId,
     fulfillmentType: order.fulfillmentType,
+    isCanceled: isCanceledOrder(order),
   });
   if (!payment) return null;
 
@@ -697,12 +703,15 @@ function CompletedOrderCard({
   isRepeating,
   onView,
   onRepeat,
+  onRate,
 }: {
   order: CustomerOrder;
   brand: RestaurantBrand;
   isRepeating: boolean;
   onView: () => void;
   onRepeat: () => void;
+  /** Pedido concluído: abre o acompanhamento na avaliação (ML-03). */
+  onRate: () => void;
 }) {
   const isCancelled = isCanceledOrder(order);
   // Carrinho e abandonado não foram concluidos - o visual verde de "pedido
@@ -751,23 +760,40 @@ function CompletedOrderCard({
               {formatCurrency(getOrderTotal(order))}
             </span>
             {!isCancelled && (
-              <Button
-                type="button"
-                onClick={(event) => {
-                  // Sem isso o clique subiria para o card e abriria o pedido.
-                  event.stopPropagation();
-                  onRepeat();
-                }}
-                disabled={isRepeating}
-                className="h-8 shrink-0 rounded-lg bg-brand-500 px-3 text-xs font-bold hover:bg-brand-600"
-              >
-                {isRepeating ? (
-                  <LoaderCircle className="mr-1.5 h-3.5 w-3.5 animate-spin" />
-                ) : (
-                  <RotateCcw className="mr-1.5 h-3.5 w-3.5" />
+              <div className="flex shrink-0 items-center gap-2">
+                {/* Concluído de verdade (não carrinho nem abandonado): avaliar. */}
+                {!isInert && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      onRate();
+                    }}
+                    className="h-8 shrink-0 rounded-lg border-border bg-card px-3 text-xs font-bold"
+                  >
+                    <Star className="mr-1.5 h-3.5 w-3.5 text-amber-500" />
+                    Avaliar
+                  </Button>
                 )}
-                Pedir novamente
-              </Button>
+                <Button
+                  type="button"
+                  onClick={(event) => {
+                    // Sem isso o clique subiria para o card e abriria o pedido.
+                    event.stopPropagation();
+                    onRepeat();
+                  }}
+                  disabled={isRepeating}
+                  className="h-8 shrink-0 rounded-lg bg-brand-500 px-3 text-xs font-bold hover:bg-brand-600"
+                >
+                  {isRepeating ? (
+                    <LoaderCircle className="mr-1.5 h-3.5 w-3.5 animate-spin" />
+                  ) : (
+                    <RotateCcw className="mr-1.5 h-3.5 w-3.5" />
+                  )}
+                  Pedir novamente
+                </Button>
+              </div>
             )}
           </div>
         </div>

@@ -11,12 +11,14 @@ import {
   Check,
   Clock,
   CreditCard,
+  Info,
   LocateFixed,
   MapPin,
   Phone,
   Plus,
   ShieldCheck,
   Store,
+  Truck,
   User,
 } from "lucide-react";
 
@@ -26,6 +28,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 
+import { CheckoutSection } from "@/components/checkout/checkout-ui";
 import { AddressCoreFields } from "@/components/profile/delivery-form/address-core-fields";
 import type { useAddressEditor } from "@/hooks/use-address-editor";
 import type { CoordinateSource } from "@/lib/address-coordinates";
@@ -73,9 +76,11 @@ type FieldProps = {
   children: ReactNode;
 };
 
-const fieldLabelClass = "text-[11px] font-bold text-foreground";
+const fieldLabelClass = "text-sm font-bold text-foreground";
 const inputClass =
-  "h-9 rounded-lg border-border bg-card text-sm shadow-none focus-visible:border-brand-400 focus-visible:ring-brand-200";
+  "h-11 rounded-xl border-border bg-card text-sm shadow-none focus-visible:border-brand-400 focus-visible:ring-brand-200 sm:text-base";
+const inputIconClass =
+  "absolute left-3.5 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-muted-foreground";
 const inputErrorClass =
   "border-red-500 focus-visible:border-red-500 focus-visible:ring-red-200 dark:border-red-500";
 
@@ -96,7 +101,7 @@ function Field({
   children,
 }: FieldProps) {
   return (
-    <div className={cn("space-y-1.5", className)}>
+    <div className={cn("space-y-2", className)}>
       <Label htmlFor={htmlFor} className={fieldLabelClass}>
         {label}{" "}
         {optional && (
@@ -107,7 +112,7 @@ function Field({
       {error && (
         <p
           id={`${htmlFor}-error`}
-          className="text-[11px] font-semibold text-red-600 dark:text-red-400"
+          className="text-xs font-semibold text-red-600 dark:text-red-400"
         >
           {error}
         </p>
@@ -186,48 +191,45 @@ export function DeliveryForm({
     missingInSavedAddress.length > 0;
 
   return (
-    <form className="space-y-3">
-      <div className="grid grid-cols-2 gap-1 rounded-lg bg-muted p-1">
-        <button
-          type="button"
-          onClick={() => setOrderType("delivery")}
-          className={cn(
-            "flex h-9 items-center justify-center rounded-md text-sm font-bold transition-colors",
-            orderType === "delivery"
-              ? "bg-card text-foreground shadow-sm"
-              : "text-muted-foreground hover:text-foreground",
-          )}
-        >
-          Entrega
-        </button>
-        <button
-          type="button"
-          onClick={() => setOrderType("pickup")}
-          className={cn(
-            "flex h-9 items-center justify-center rounded-md text-sm font-bold transition-colors",
-            orderType === "pickup"
-              ? "bg-card text-foreground shadow-sm"
-              : "text-muted-foreground hover:text-foreground",
-          )}
-        >
-          Retirar no local
-        </button>
+    <form className="space-y-4">
+      <div
+        role="group"
+        aria-label="Como receber o pedido"
+        className="grid grid-cols-2 gap-1 rounded-2xl border border-border/70 bg-card p-1.5 shadow-[0_8px_30px_rgba(16,18,22,.05)]"
+      >
+        {(
+          [
+            { value: "delivery", label: "Entrega", icon: Truck },
+            { value: "pickup", label: "Retirar no local", icon: Store },
+          ] as const
+        ).map(({ value, label, icon: Icon }) => (
+          <button
+            key={value}
+            type="button"
+            onClick={() => setOrderType(value)}
+            aria-pressed={orderType === value}
+            className={cn(
+              "flex h-11 cursor-pointer items-center justify-center gap-2 rounded-xl text-sm font-bold transition-colors",
+              orderType === value
+                ? "bg-brand-50 text-brand-700 ring-1 ring-brand-500 dark:bg-brand-950/40 dark:text-brand-300"
+                : "text-muted-foreground hover:bg-muted hover:text-foreground",
+            )}
+          >
+            <Icon className="h-4 w-4" />
+            {label}
+          </button>
+        ))}
       </div>
 
-      <section className="rounded-lg border border-border bg-card p-4 shadow-sm">
-        <div className="mb-3 flex items-center gap-2">
-          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-brand-50 dark:bg-brand-950/40 text-brand-600 dark:text-brand-400">
-            <User className="h-4 w-4" />
-          </div>
-          <h2 className="text-sm font-extrabold text-foreground">
-            Dados de {orderType === "pickup" ? "contato" : "entrega"}
-          </h2>
-        </div>
-
-        <div className="grid grid-cols-1 gap-2.5 md:grid-cols-2">
+      <CheckoutSection
+        icon={orderType === "pickup" ? User : Truck}
+        title={`Dados de ${orderType === "pickup" ? "contato" : "entrega"}`}
+        subtitle="Confirme suas informações"
+      >
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           <Field htmlFor="name" label="Nome completo" error={fieldErrors.name}>
             <div className="relative">
-              <User className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+              <User className={inputIconClass} />
               <Input
                 id="name"
                 placeholder="Seu nome completo"
@@ -235,7 +237,7 @@ export function DeliveryForm({
                 onChange={(e) => handleInputChange("name", e.target.value)}
                 className={cn(
                   inputClass,
-                  "pl-9",
+                  "pl-11",
                   fieldErrors.name && inputErrorClass,
                 )}
                 {...errorProps("name", fieldErrors.name)}
@@ -245,7 +247,7 @@ export function DeliveryForm({
 
           <Field htmlFor="phone" label="Telefone" error={fieldErrors.phone}>
             <div className="relative">
-              <Phone className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+              <Phone className={inputIconClass} />
               <Input
                 id="phone"
                 placeholder="(11) 99999-9999"
@@ -253,7 +255,7 @@ export function DeliveryForm({
                 onChange={(e) => handleInputChange("phone", e.target.value)}
                 className={cn(
                   inputClass,
-                  "pl-9",
+                  "pl-11",
                   fieldErrors.phone && inputErrorClass,
                 )}
                 {...errorProps("phone", fieldErrors.phone)}
@@ -269,7 +271,7 @@ export function DeliveryForm({
               error={fieldErrors.cpf}
             >
               <div className="relative">
-                <CreditCard className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                <CreditCard className={inputIconClass} />
                 <Input
                   id="cpf"
                   placeholder="000.000.000-00"
@@ -278,13 +280,14 @@ export function DeliveryForm({
                   maxLength={14}
                   className={cn(
                     inputClass,
-                    "pl-9",
+                    "pl-11",
                     fieldErrors.cpf && inputErrorClass,
                   )}
                   {...errorProps("cpf", fieldErrors.cpf)}
                 />
               </div>
-              <p className="text-[11px] text-muted-foreground mt-0.5">
+              <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                <Info className="h-3.5 w-3.5 shrink-0" />
                 Opcional. Se informar, ele fica salvo na sua conta.
               </p>
             </Field>
@@ -293,34 +296,27 @@ export function DeliveryForm({
           {hasCpf && (
             <p
               role="status"
-              className="md:col-span-2 flex items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-medium text-emerald-800 dark:border-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-300"
+              className="md:col-span-2 flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-xs font-medium text-emerald-800 dark:border-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-300"
             >
               <ShieldCheck className="h-4 w-4 shrink-0" />
               CPF já validado na sua conta. Pode prosseguir com o pedido.
             </p>
           )}
         </div>
-      </section>
+      </CheckoutSection>
 
       {orderType === "delivery" && (
-        <section className="rounded-lg border border-border bg-card p-4 shadow-sm">
-          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2">
-              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-brand-50 dark:bg-brand-950/40 text-brand-600 dark:text-brand-400">
-                <MapPin className="h-4 w-4" />
-              </div>
-              <h2 className="text-sm font-extrabold text-foreground">
-                Endereço de entrega
-              </h2>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-2">
+        <CheckoutSection
+          icon={MapPin}
+          title="Endereço de entrega"
+          actions={
+            <>
               <Button
                 type="button"
                 variant="ghost"
                 size="sm"
                 onClick={handleUseLocation}
-                className="h-8 px-2 text-xs font-bold text-brand-600 dark:text-brand-400 hover:bg-brand-50 dark:hover:bg-brand-950/40 hover:text-brand-700 dark:hover:text-brand-400"
+                className="h-9 rounded-xl px-2.5 text-sm font-bold text-brand-600 dark:text-brand-400 hover:bg-brand-50 dark:hover:bg-brand-950/40 hover:text-brand-700 dark:hover:text-brand-400"
               >
                 <LocateFixed className="h-4 w-4" />
                 Usar localização
@@ -332,7 +328,7 @@ export function DeliveryForm({
                   variant="outline"
                   size="sm"
                   onClick={handleNewAddress}
-                  className="h-8 rounded-lg border-border px-2 text-xs font-bold text-foreground hover:border-brand-300 dark:hover:border-brand-700 hover:bg-brand-50 dark:hover:bg-brand-950/40 hover:text-brand-700 dark:hover:text-brand-400"
+                  className="h-9 rounded-xl border-border px-3 text-sm font-bold text-foreground hover:border-brand-300 dark:hover:border-brand-700 hover:bg-brand-50 dark:hover:bg-brand-950/40 hover:text-brand-700 dark:hover:text-brand-400"
                 >
                   <Plus className="h-4 w-4" />
                   {addressMode === "select"
@@ -340,20 +336,20 @@ export function DeliveryForm({
                     : "Meus endereços"}
                 </Button>
               )}
-            </div>
-          </div>
-
+            </>
+          }
+        >
           {loadingAddresses && (
             <div className="grid gap-2">
-              <Skeleton className="h-20 w-full rounded-lg" />
-              <Skeleton className="h-20 w-full rounded-lg" />
+              <Skeleton className="h-24 w-full rounded-xl" />
+              <Skeleton className="h-24 w-full rounded-xl" />
             </div>
           )}
 
           {!loadingAddresses &&
             addressMode === "select" &&
             userAddresses.length > 0 && (
-              <div className="grid gap-2">
+              <div className="grid gap-3">
                 {userAddresses.map((address) => {
                   const isSelected = selectedAddressId === address.id;
 
@@ -362,29 +358,30 @@ export function DeliveryForm({
                       key={address.id}
                       type="button"
                       onClick={() => handleAddressSelect(address.id)}
+                      aria-pressed={isSelected}
                       className={cn(
-                        "flex w-full items-start gap-3 rounded-lg border p-3 text-left transition-colors",
+                        "flex w-full cursor-pointer items-start gap-3.5 rounded-xl border p-4 text-left transition-colors",
                         isSelected
-                          ? "border-brand-500 bg-brand-50 dark:bg-brand-950/40"
-                          : "border-border bg-muted hover:border-brand-300 dark:hover:border-brand-700 hover:bg-card",
+                          ? "border-brand-500 bg-brand-50 shadow-[0_4px_14px_var(--tw-shadow-color)] shadow-brand-500/10 dark:bg-brand-950/40"
+                          : "border-border bg-card hover:border-brand-300 dark:hover:border-brand-700 hover:bg-muted/50",
                       )}
                     >
                       <span
                         className={cn(
-                          "mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border",
+                          "mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-2 transition-colors",
                           isSelected
                             ? "border-brand-500 bg-brand-500 text-white"
                             : "border-border bg-card text-transparent",
                         )}
                       >
-                        <Check className="h-3 w-3" />
+                        <Check className="h-3.5 w-3.5" strokeWidth={3} />
                       </span>
 
                       <span className="min-w-0 flex-1">
-                        <span className="block truncate text-sm font-bold text-foreground">
+                        <span className="block truncate text-base font-bold text-foreground">
                           {address.street}, {address.number}
                         </span>
-                        <span className="mt-0.5 block text-xs font-semibold text-muted-foreground">
+                        <span className="mt-1 block text-sm font-medium text-muted-foreground">
                           {address.neighborhood} - {address.city}/
                           {address.state}
                         </span>
@@ -395,8 +392,8 @@ export function DeliveryForm({
                       </span>
 
                       {address.isDefault && (
-                        <span className="rounded-md bg-zinc-900 px-2 py-1 text-[10px] font-bold text-white">
-                          Padrao
+                        <span className="shrink-0 rounded-full bg-zinc-900 px-2.5 py-1 text-[11px] font-bold text-white dark:bg-zinc-100 dark:text-zinc-900">
+                          Padrão
                         </span>
                       )}
                     </button>
@@ -408,7 +405,7 @@ export function DeliveryForm({
           {showSavedAddressWarning && (
             <div
               role="alert"
-              className="mt-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs font-semibold text-red-700 dark:border-red-900 dark:bg-red-950/40 dark:text-red-400"
+              className="mt-3 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs font-semibold text-red-700 dark:border-red-900 dark:bg-red-950/40 dark:text-red-400"
             >
               Este endereço está incompleto (falta{" "}
               {missingInSavedAddress.join(", ")}). Escolha outro ou toque em
@@ -419,7 +416,7 @@ export function DeliveryForm({
           {shouldShowNewAddress && (
             <div className="space-y-3">
               {userAddresses.length === 0 && (
-                <div className="rounded-lg border border-blue-100 bg-blue-50 dark:bg-blue-950/40 px-3 py-2 text-xs font-semibold text-blue-700 dark:text-blue-400">
+                <div className="rounded-xl border border-blue-100 bg-blue-50 dark:bg-blue-950/40 px-3 py-2 text-xs font-semibold text-blue-700 dark:text-blue-400">
                   Preencha os dados abaixo para entregar este pedido.
                 </div>
               )}
@@ -482,21 +479,16 @@ export function DeliveryForm({
               )}
             </div>
           )}
-        </section>
+        </CheckoutSection>
       )}
 
       {orderType === "pickup" && (
-        <section className="rounded-lg border border-border bg-card p-4 shadow-sm">
-          <div className="mb-3 flex items-center gap-2">
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-brand-50 dark:bg-brand-950/40 text-brand-600 dark:text-brand-400">
-              <Store className="h-4 w-4" />
-            </div>
-            <h2 className="text-sm font-extrabold text-foreground">
-              Retirada no local
-            </h2>
-          </div>
-
-          <div className="flex items-start gap-3 rounded-lg bg-brand-50 dark:bg-brand-950/40 p-3">
+        <CheckoutSection
+          icon={Store}
+          title="Retirada no local"
+          subtitle="Você busca o pedido no restaurante"
+        >
+          <div className="flex items-start gap-3 rounded-xl bg-brand-50 dark:bg-brand-950/40 p-4">
             <Store className="mt-0.5 h-4 w-4 shrink-0 text-brand-600 dark:text-brand-400" />
             <div className="min-w-0">
               <p className="truncate text-sm font-bold text-brand-900 dark:text-brand-300">
@@ -511,7 +503,7 @@ export function DeliveryForm({
               </p>
             </div>
           </div>
-        </section>
+        </CheckoutSection>
       )}
     </form>
   );

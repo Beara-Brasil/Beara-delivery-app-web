@@ -21,6 +21,11 @@ vi.mock("@/hooks/use-restaurants", () => ({
       : undefined,
   }),
 }));
+// "Já retirei" tem teste próprio (confirm-pickup-button.test.tsx).
+vi.mock("@/hooks/use-confirm-pickup", () => ({
+  useConfirmPickup: () => ({ canConfirm: false, confirm: vi.fn(), isConfirming: false }),
+}));
+
 // O rastreio ao vivo e o mapa da entrega não importam aqui.
 vi.mock("../order-status-tracker", () => ({ OrderStatusTracker: () => null }));
 
@@ -32,6 +37,7 @@ function order(over: Partial<OrderInfo>): OrderInfo {
     estimatedTime: "",
     total: 30,
     items: [],
+    summary: { subtotal: 30, deliveryFee: 0, discount: 0, other: 0, total: 30 },
     customerInfo: { name: "Cliente", address: "Endereço não disponível", phone: "Telefone não disponível" },
     rawStatus: "READY_FOR_PICKUP",
     mercadoPagoOrderId: null,
@@ -140,5 +146,45 @@ describe("Acompanhamento - pedido cancelado", () => {
 
     expect(screen.getByText("Nada foi cobrado por este pedido.")).toBeInTheDocument();
     expect(screen.getByText("Este pedido foi cancelado.")).toBeInTheDocument();
+  });
+});
+
+describe("OrderStatus - conta do pedido transparente (ML-03)", () => {
+  it("mostra cada extra, subtotal, entrega, desconto e o que não veio detalhado", () => {
+    renderStatus(
+      order({
+        status: "preparing",
+        rawStatus: "IN_PRODUCTION",
+        fulfillmentType: "DELIVERY",
+        total: 104.7,
+        items: [
+          {
+            name: "Bear Bacon",
+            quantity: 1,
+            price: 32.9,
+            imageUrl: null,
+            extras: [{ label: "Bacon extra", amount: 4 }],
+            lineTotal: 36.9,
+          },
+        ],
+        summary: { subtotal: 36.9, deliveryFee: 5, discount: 2, other: 64.8, total: 104.7 },
+      }),
+    );
+
+    const text = (value: string) => screen.getByText((_, el) => el?.textContent?.replace(/\s/g, " ") === value);
+    expect(screen.getByText("+ Bacon extra")).toBeInTheDocument();
+    expect(screen.getByText("Subtotal")).toBeInTheDocument();
+    expect(screen.getByText("Taxa de entrega")).toBeInTheDocument();
+    expect(screen.getByText("Desconto")).toBeInTheDocument();
+    expect(screen.getByText(/Outros valores do pedido/)).toBeInTheDocument();
+    expect(text("-R$ 2,00")).toBeInTheDocument();
+  });
+
+  it("conta que fecha não mostra 'outros valores'; retirada mostra Grátis", () => {
+    renderStatus(order({ summary: { subtotal: 30, deliveryFee: 0, discount: 0, other: 0, total: 30 } }));
+
+    expect(screen.queryByText(/Outros valores do pedido/)).toBeNull();
+    expect(screen.getByText("Retirada na loja", { selector: "dt" })).toBeInTheDocument();
+    expect(screen.getByText("Grátis")).toBeInTheDocument();
   });
 });
