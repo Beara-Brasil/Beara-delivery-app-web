@@ -5,6 +5,8 @@ import { SESSION_COOKIE } from "@/lib/session";
 
 const R2_URL =
   "https://pub-e75b88e293b14bb3978db5a6fe91a9bd.r2.dev/like-delivery/product/foto.png";
+const R2_BEARA_URL =
+  "https://pub-e7fb37dd522a4cd297fc910dc5e66b96.r2.dev/beara-delivery/product/foto.png";
 
 function downloadRequest(url: string | null, { cookie = true } = {}) {
   const search = url === null ? "" : `?url=${encodeURIComponent(url)}`;
@@ -44,6 +46,15 @@ describe("download da foto do prato (LDMF-489)", () => {
     expect(vi.mocked(fetch).mock.calls[0][1]).toMatchObject({
       redirect: "error",
     });
+  });
+
+  it("aceita o bucket R2 do Beara Delivery", async () => {
+    vi.mocked(fetch).mockResolvedValue(imageResponse());
+
+    const res = await GET(downloadRequest(R2_BEARA_URL));
+
+    expect(res.status).toBe(200);
+    expect(vi.mocked(fetch).mock.calls[0][0]).toBe(R2_BEARA_URL);
   });
 
   it("sem sessão responde 401 e não baixa nada", async () => {

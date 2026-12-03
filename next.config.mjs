@@ -85,6 +85,7 @@ export function buildContentSecurityPolicy({
     'https://*.s3.us-east-2.amazonaws.com',
     'https://*.s3.amazonaws.com',
     'https://pub-e75b88e293b14bb3978db5a6fe91a9bd.r2.dev',
+    'https://pub-e7fb37dd522a4cd297fc910dc5e66b96.r2.dev',
     'https://*.r2.dev',
     'https://tile.openstreetmap.org',
     'https://*.tile.openstreetmap.org',
@@ -209,7 +210,11 @@ const nextConfig = {
       {
         protocol: 'https',
         hostname: 'pub-e75b88e293b14bb3978db5a6fe91a9bd.r2.dev',
-      }
+      },
+      {
+        protocol: 'https',
+        hostname: 'pub-e7fb37dd522a4cd297fc910dc5e66b96.r2.dev',
+      },
     ],
   },
   async headers() {

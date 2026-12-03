@@ -17,6 +17,7 @@ export const dynamic = "force-dynamic";
  */
 const ALLOWED_HOST_S3 = "like-delivery.s3.us-east-2.amazonaws.com";
 const ALLOWED_HOST_R2 = "pub-e75b88e293b14bb3978db5a6fe91a9bd.r2.dev";
+const ALLOWED_HOST_R2_BEARA = "pub-e7fb37dd522a4cd297fc910dc5e66b96.r2.dev";
 
 /** Teto de tamanho da foto baixada (10 MB). */
 const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
@@ -75,6 +76,8 @@ export async function GET(request: NextRequest) {
     safeOrigin = `https://${ALLOWED_HOST_S3}`;
   } else if (target.hostname === ALLOWED_HOST_R2) {
     safeOrigin = `https://${ALLOWED_HOST_R2}`;
+  } else if (target.hostname === ALLOWED_HOST_R2_BEARA) {
+    safeOrigin = `https://${ALLOWED_HOST_R2_BEARA}`;
   } else {
     return errorResponse(400, "Endereço da foto não permitido");
   }
