@@ -115,6 +115,21 @@ export function getOrderStep(order: OrderLike) {
   return step;
 }
 
+/**
+ * O cliente pode cancelar o próprio pedido só antes de a loja aceitar:
+ * ORDERED ou AWAITING_PAYMENT (regra do PATCH /order/:id/cancel no back).
+ */
+const CUSTOMER_CANCELABLE_STATUSES = ["ORDERED", "AWAITING_PAYMENT"];
+
+export function canCustomerCancelOrder(order: OrderLike) {
+  return CUSTOMER_CANCELABLE_STATUSES.includes(getOrderStatus(order));
+}
+
+/** Já pago online: cancelar devolve o valor pelo Mercado Pago. */
+export function isPaidOnlineOrder(order: OrderLike) {
+  return Boolean(order?.mercadoPagoOrderId) && getOrderStatus(order) !== "AWAITING_PAYMENT";
+}
+
 /** O cliente escolheu "Pagar agora" (Mercado Pago). */
 export function isOnlinePaymentOrder(order: OrderLike) {
   return (

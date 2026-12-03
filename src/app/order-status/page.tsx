@@ -23,6 +23,7 @@ export default function OrderStatusPage() {
     loading,
     error,
     isRefreshing,
+    isLive,
     secondsUntilRefresh,
     refresh,
     getStatusMessage,
@@ -32,6 +33,7 @@ export default function OrderStatusPage() {
   const data = {
     order,
     isRefreshing,
+    isLive,
     secondsUntilRefresh,
     refresh,
     getStatusMessage,
@@ -71,7 +73,7 @@ export default function OrderStatusPage() {
   }
 
   return (
-    <AnimatedBackground showBlobs={true} blobCount={2}>
+    <AnimatedBackground showBlobs={false} className="min-h-screen bg-muted py-0">
       <MainHeader
         cartItems={totalItems}
         onCartClick={() => router.push("/cart")}
@@ -81,20 +83,22 @@ export default function OrderStatusPage() {
         showOrders
         showNotifications
       />
-      <div className="min-h-screen">
-        <main className="pt-28 pb-8">
-          <div className="mx-auto w-full max-w-[800px] px-5">
-            {/* Volta do pagamento aprovado no Mercado Pago (?payment=success), ML-01. */}
-            <Suspense fallback={null}>
-              <PaymentReturnBanner
-                findOrderStatus={(id) => (id === order.id ? order.rawStatus : null)}
-                onRefresh={refresh}
-              />
-            </Suspense>
-            <OrderStatus data={data} />
-          </div>
-        </main>
-      </div>
+      <main className="px-3 pb-20 pt-24 sm:px-5 sm:pt-28 md:pb-10">
+        <div className="mx-auto w-full max-w-[1000px]">
+          <OrderStatus
+            data={data}
+            banner={
+              // Volta do pagamento no Mercado Pago (?payment=), ML-01.
+              <Suspense fallback={null}>
+                <PaymentReturnBanner
+                  findOrderStatus={(id) => (id === order.id ? order.rawStatus : null)}
+                  onRefresh={refresh}
+                />
+              </Suspense>
+            }
+          />
+        </div>
+      </main>
     </AnimatedBackground>
   );
 }
