@@ -31,6 +31,8 @@ src/
 e2e/                Testes Playwright
 scripts/            Back de teste das notificações e geração dos sons
 docs/               Esta documentação
+.claude/            Travas e skills do Claude Code (explicadas em docs/claude/)
+.github/            Modelo de PR
 ```
 
 ### Onde colocar código novo
@@ -82,7 +84,11 @@ O acesso vem de `src/middleware.ts`. "Visitante" é quem não fez login.
 
 As telas de gestão usam a casca `AdminPageLayout`
 (`src/components/admin-page-layout`) com o menu lateral
-`sidebar-menu-management`.
+`sidebar-menu-management`, que no PC recolhe para só ícones.
+
+As telas do cliente com o cabeçalho fixo (`MainHeader`) ganham no PC o menu
+lateral `app-nav-rail`, com os mesmos destinos da barra de baixo do celular
+(`useAppNavItems`). A lista de telas está em `src/constants/app-rail-routes.ts`.
 
 ### Entregador
 

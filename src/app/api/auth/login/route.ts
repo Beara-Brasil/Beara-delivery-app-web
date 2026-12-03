@@ -3,11 +3,14 @@ import { API_BASE_URL } from "@/lib/api-config";
 import { decodeJwt } from "@/lib/jwt";
 import { SESSION_COOKIE, sessionCookieOptions } from "@/lib/session";
 import { noStore } from "@/lib/no-store";
+import { readJsonBody } from "@/lib/read-json-body";
 
 export const dynamic = "force-dynamic";
 
 export async function POST(request: Request) {
-  const body = await request.json();
+  const parsed = await readJsonBody(request);
+  if (!parsed.ok) return parsed.response;
+  const { body } = parsed;
 
   const upstream = await fetch(`${API_BASE_URL}/auth/login`, {
     method: "POST",

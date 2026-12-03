@@ -57,3 +57,39 @@ describe("POST /api/auth/login - Cache-Control", () => {
     expect(res.headers.get("Cache-Control")).toBe("no-store");
   });
 });
+
+describe("POST /api/auth/login - só JSON (LDMF-554)", () => {
+  beforeEach(() => {
+    vi.stubGlobal("fetch", vi.fn());
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("recusa text/plain vindo de outro site sem chamar o back (login CSRF)", async () => {
+    const forged = new Request("http://localhost:3000/api/auth/login", {
+      method: "POST",
+      headers: { "Content-Type": "text/plain", Origin: "https://evil.example" },
+      body: '{"email":"atacante@x.com","password":"p","x":"=1"}',
+    });
+
+    const res = await POST(forged);
+
+    expect(res.status).toBe(415);
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it("JSON quebrado responde 400, não 500", async () => {
+    const broken = new Request("http://localhost:3000/api/auth/login", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: "{nao-e-json",
+    });
+
+    const res = await POST(broken);
+
+    expect(res.status).toBe(400);
+    expect(fetch).not.toHaveBeenCalled();
+  });
+});

@@ -62,22 +62,23 @@ describe("PaymentMethod", () => {
     expect(screen.getByRole("button", { name: "Pix ou cartão online" })).toBeInTheDocument();
   });
 
-  it("o botão online não leva o logo do Mercado Pago e explica antes do clique que não precisa de conta (LDMF-545)", () => {
+  it("o card online não leva o logo do Mercado Pago e explica antes do clique que não precisa de conta (LDMF-545)", () => {
     render(<Checkout availableMethods={["cash", ONLINE_PAYMENT_OPTION]} />);
 
+    const online = screen.getByRole("button", { name: "Pix ou cartão online" });
+    expect(online).toHaveAccessibleDescription(/sem precisar\s+de conta/);
     expect(screen.queryByAltText("Mercado Pago")).not.toBeInTheDocument();
-    expect(screen.getByText(/sem precisar\s+de conta/)).toBeInTheDocument();
   });
 
-  it("no pagamento online, avisa que pode falhar e onde tentar de novo (LDMF-545)", async () => {
+  it("no pagamento online, diz onde pagar depois sem falar em falha (ML-03; antes LDMF-545)", async () => {
     const user = userEvent.setup();
     render(<Checkout availableMethods={["cash", ONLINE_PAYMENT_OPTION]} />);
 
-    expect(screen.queryByText(/pode falhar/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/paga depois em Meus pedidos/)).not.toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Pix ou cartão online" }));
 
-    expect(screen.getByText(/O pagamento online pode falhar/)).toBeInTheDocument();
-    expect(screen.getByText(/tenta de novo em Meus pedidos/)).toBeInTheDocument();
+    expect(screen.getByText(/paga depois em\s+Meus pedidos/)).toBeInTheDocument();
+    expect(screen.queryByText(/falha/i)).not.toBeInTheDocument();
   });
 
   it("sem a opção online, não fala do Mercado Pago (LDMF-545)", () => {

@@ -3,6 +3,7 @@ import { API_BASE_URL } from "@/lib/api-config";
 import { decodeJwt } from "@/lib/jwt";
 import { SESSION_COOKIE, sessionCookieOptions } from "@/lib/session";
 import { noStore } from "@/lib/no-store";
+import { readJsonBody } from "@/lib/read-json-body";
 
 export const dynamic = "force-dynamic";
 
@@ -13,7 +14,9 @@ export const dynamic = "force-dynamic";
  * proxy genérico: só aqui o token vira cookie httpOnly de sessão.
  */
 export async function POST(request: Request) {
-  const body = await request.json();
+  const parsed = await readJsonBody(request);
+  if (!parsed.ok) return parsed.response;
+  const { body } = parsed;
 
   const upstream = await fetch(`${API_BASE_URL}/auth/reset-password`, {
     method: "POST",

@@ -665,6 +665,11 @@ export interface Order {
   statusChangedAt: string;
   /** Fonte da verdade para entrega vs. retirada — não deduzir pela relação `delivery`. */
   fulfillmentType: "DELIVERY" | "PICKUP";
+  /**
+   * Número do pedido na loja (o que o cliente fala no balcão). Coluna
+   * `orderNumber` do pedido no back; nulo em carrinho.
+   */
+  orderNumber?: number | null;
   cancelReason?: string | null;
   companyId: string;
   /**
@@ -718,6 +723,12 @@ export interface FinishOrderRequest {
    * troco.
    */
   changeFor?: number;
+  /**
+   * Pagar agora (Mercado Pago). Com true, o back cria o pedido já em
+   * AWAITING_PAYMENT e só o manda para a cozinha quando o pagamento é
+   * aprovado (ver order.md do back).
+   */
+  onlinePayment?: boolean;
 }
 
 export interface CreateOrderRequest {
@@ -853,6 +864,29 @@ export interface MercadoPagoCheckoutRequest {
 export interface MercadoPagoCheckoutResponse {
   checkoutUrl: string;
   mercadoPagoOrderId: string;
+}
+
+/**
+ * Situação do pagamento online do pedido, para o cliente
+ * (GET /payment/checkout/:orderId/status; ver payment.md do back).
+ */
+export type CheckoutPaymentState =
+  | "not_started"
+  | "waiting_payment"
+  | "waiting_pix"
+  | "processing"
+  | "retrying"
+  | "paid"
+  | "failed"
+  | "expired"
+  | "canceled"
+  | "refunded"
+  | "unknown";
+
+export interface CheckoutPaymentStatusResponse {
+  state: CheckoutPaymentState;
+  /** Pode abrir o pagamento de novo pelo POST /payment/checkout. */
+  canPay: boolean;
 }
 
 export interface MercadoPagoOauthConnectResponse {
@@ -1077,6 +1111,38 @@ export interface CompanyReview {
   comment?: string | null;
   author?: { id: string; name: string; photoUrl?: string | null } | null;
   created_at: string;
+}
+
+/**
+ * Retirada na loja do cliente (`GET /pickup/customer/me`, model Pickup do
+ * back). `id` é da retirada, não do pedido.
+ */
+export interface CustomerPickup {
+  id: string;
+  orderId: string;
+  status: "PENDING" | "READY" | "COMPLETED" | "CANCELED";
+}
+
+/**
+ * Corpo de `POST /reviews` (review.md do back). Só o cliente dono de um
+ * pedido COMPLETED avalia; uma avaliação por cliente e loja (repetir dá 409,
+ * e a nota muda com `PUT /reviews/:id`).
+ */
+export interface CreateReviewRequest {
+  targetType: "COMPANY";
+  /** Id da loja. */
+  targetId: string;
+  orderId: string;
+  /** 1 a 5. */
+  rating: number;
+  /** Até 500 caracteres. */
+  comment?: string;
+}
+
+/** Corpo de `PUT /reviews/:id`: só o autor muda a própria avaliação. */
+export interface UpdateReviewRequest {
+  rating?: number;
+  comment?: string;
 }
 
 /** Resposta de `GET /reviews`: média calculada na hora pelo back. */

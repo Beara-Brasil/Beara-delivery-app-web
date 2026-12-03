@@ -53,5 +53,6 @@ like-delivery-backend-dev
 # intern docs
 /DOCS
 
-#Claude docs
-.claude
+# Claude Code: as travas e as skills de .claude/ ficam no repositório;
+# só o arquivo pessoal de cada pessoa fica de fora
+.claude/settings.local.json

@@ -24,7 +24,15 @@ const ORDER_B = {
   orderedItems: [],
 } as unknown as CustomerOrder;
 const ORDERS = [ORDER_B];
-const RESTAURANTS = [{ id: "rB", tradeName: "Loja B", logo_url: "" }];
+const RESTAURANTS: Array<Record<string, unknown>> = [{ id: "rB", tradeName: "Loja B", logo_url: "" }];
+// O que useOrderHistory devolve; os testes das abas trocam os campos.
+const HISTORY = {
+  orders: ORDERS as CustomerOrder[],
+  allOrders: ORDERS as CustomerOrder[],
+  counts: { all: 1, active: 0, completed: 1 },
+  filter: "all" as "all" | "active" | "completed",
+  setFilter: vi.fn(),
+};
 
 // Sem parâmetros de volta do Mercado Pago: o aviso de pagamento não aparece.
 const emptySearchParams = new URLSearchParams();
@@ -60,9 +68,12 @@ vi.mock("@/components/ui/animated-background", () => ({
 vi.mock("@/hooks/use-cart-actions", () => ({
   useCartActions: () => ({ totalItems: 0, handleAddToCart }),
 }))
+vi.mock("@/hooks/use-checkout-status", () => ({
+  useCheckoutStatus: () => ({ data: undefined }),
+}));
 vi.mock("@/hooks/use-order-history", () => ({
   useOrderHistory: () => ({
-    orders: ORDERS,
+    ...HISTORY,
     loading: false,
     error: null,
     refreshHistory,
@@ -199,5 +210,84 @@ describe("Meus pedidos - Pedir novamente (LDMF-317)", () => {
     await waitFor(() => expect(toast.error).toHaveBeenCalledTimes(1));
     expect(toast.error).toHaveBeenCalledWith("Itens indisponíveis para repetir");
     expect(handleAddToCart).not.toHaveBeenCalled();
+  });
+});
+
+describe("Meus pedidos - abas para separar os pedidos", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    HISTORY.orders = ORDERS;
+    HISTORY.allOrders = ORDERS;
+    HISTORY.counts = { all: 1, active: 0, completed: 1 };
+    HISTORY.filter = "all";
+  });
+
+  it("mostra as três abas com a contagem e troca o filtro", async () => {
+    render(<OrderHistoryPage />);
+
+    const tabs = screen.getAllByRole("tab");
+    expect(tabs.map((tab) => tab.textContent)).toEqual(["Todos1", "Em andamento0", "Finalizados1"]);
+    expect(screen.getByRole("tab", { name: /Todos/ })).toHaveAttribute("aria-selected", "true");
+
+    await userEvent.click(screen.getByRole("tab", { name: /Em andamento/ }));
+    expect(HISTORY.setFilter).toHaveBeenCalledWith("active");
+  });
+
+  it("aba sem pedidos explica, sem mandar o cliente explorar lojas", () => {
+    HISTORY.orders = [];
+    HISTORY.filter = "active";
+    render(<OrderHistoryPage />);
+
+    expect(screen.getByText("Nenhum pedido em andamento agora.")).toBeInTheDocument();
+  });
+});
+
+describe("Meus pedidos - retirada pronta", () => {
+  const PICKUP_READY = {
+    id: "pedido-r",
+    companyId: "rR",
+    orderNumber: 12,
+    status: "READY_FOR_PICKUP",
+    fulfillmentType: "PICKUP",
+    changeFor: 50,
+    payments: [{ status: "PENDING", paymentMethod: "CASH", paymentTiming: "ON_FULFILLMENT" }],
+    totalValue: 30,
+    created_at: "2026-12-02T12:00:00.000Z",
+    orderedItems: [],
+  } as unknown as CustomerOrder;
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    HISTORY.orders = [PICKUP_READY];
+    HISTORY.allOrders = [PICKUP_READY];
+    HISTORY.counts = { all: 1, active: 1, completed: 0 };
+    HISTORY.filter = "all";
+    RESTAURANTS.push({
+      id: "rR",
+      tradeName: "Pizzaria R",
+      logo_url: "",
+      Address: [
+        { id: "a1", street: "Rua A", number: "10", neighborhood: "Centro", city: "Curitiba", state: "PR", latitude: null, longitude: null },
+      ],
+    });
+  });
+
+  it("diz que está pronto para retirada, o número do balcão e oferece o caminho", () => {
+    render(<OrderHistoryPage />);
+
+    expect(screen.getByText(/Pedido nº 12/)).toBeInTheDocument();
+    expect(screen.getAllByText("Pronto para retirada").length).toBeGreaterThan(0);
+    expect(screen.getByText("nº 12")).toBeInTheDocument();
+    expect(screen.getByText("Rua A, 10, Centro, Curitiba, PR")).toBeInTheDocument();
+    const route = screen.getByRole("link", { name: /Como chegar/ });
+    expect(route).toHaveAttribute("href", expect.stringContaining("google.com/maps/dir/"));
+    expect(route).toHaveAttribute("target", "_blank");
+  });
+
+  it("mostra como pagar, com o troco", () => {
+    render(<OrderHistoryPage />);
+
+    expect(screen.getByText("Pagar na retirada")).toBeInTheDocument();
+    expect(screen.getByText(/troco para R\$\s50,00 \(R\$\s20,00 de troco\)/)).toBeInTheDocument();
   });
 });

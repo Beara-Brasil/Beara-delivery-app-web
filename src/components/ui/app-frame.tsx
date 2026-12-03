@@ -3,7 +3,9 @@
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 
+import { AppNavRail } from "@/components/app-nav-rail";
 import { BottomBar } from "@/components/ui/bottom-bar";
+import { hasAppRail } from "@/constants/app-rail-routes";
 import { isBottomBarHidden } from "@/constants/bottom-bar-routes";
 import { cn } from "@/lib/utils";
 
@@ -18,16 +20,19 @@ import { cn } from "@/lib/utils";
 export function AppFrame({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const hasBottomBar = !isBottomBarHidden(pathname);
+  const hasRail = hasAppRail(pathname);
 
   return (
     <>
       <div
         className={cn(
           hasBottomBar && "pb-[calc(4rem+env(safe-area-inset-bottom))] md:pb-0",
+          hasRail && "transition-[padding] duration-200 ease-out md:pl-(--app-rail)",
         )}
       >
         {children}
       </div>
+      {hasRail && <AppNavRail />}
       <BottomBar />
     </>
   );

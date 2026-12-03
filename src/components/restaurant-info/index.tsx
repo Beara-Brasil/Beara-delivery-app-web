@@ -422,7 +422,7 @@ export default function RestaurantPage() {
       )}
 
       {totalItems > 0 && (
-        <div className="fixed bottom-[calc(4.75rem+env(safe-area-inset-bottom))] left-3 right-3 z-40 sm:left-4 sm:right-4 md:bottom-4">
+        <div className="fixed bottom-[calc(4.75rem+env(safe-area-inset-bottom))] left-3 right-3 z-40 sm:left-4 sm:right-4 md:bottom-4 md:left-[calc(var(--app-rail)+1rem)]">
           <div className="mx-auto max-w-[1160px] rounded-xl border border-border bg-card px-3 py-3 text-foreground shadow-lg sm:px-4">
             <div className="flex items-center justify-between gap-3">
               <div className="flex min-w-0 items-center gap-2">

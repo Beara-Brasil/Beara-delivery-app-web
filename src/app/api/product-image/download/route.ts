@@ -21,6 +21,35 @@ const ALLOWED_HOST_R2 = "pub-e75b88e293b14bb3978db5a6fe91a9bd.r2.dev";
 /** Teto de tamanho da foto baixada (10 MB). */
 const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
 
+/**
+ * Só imagem comum, que o navegador não executa (LDMF-552). SVG fica de fora:
+ * é XML com script, e esta rota responde no endereço do próprio app. O back
+ * grava a foto com o tipo que o navegador informou no upload, sem filtro,
+ * então não dá para confiar no `image/*` que vem do armazenamento.
+ */
+const ALLOWED_IMAGE_TYPES = new Set([
+  "image/jpeg",
+  "image/png",
+  "image/webp",
+  "image/gif",
+  "image/avif",
+  "image/heic",
+  "image/heif",
+  "image/bmp",
+]);
+
+/**
+ * Cabeçalhos que impedem a resposta de virar página no endereço do app, se
+ * alguém abrir o link direto na barra: baixa como arquivo, sem script e sem
+ * o navegador adivinhar outro tipo. O "Duplicar prato" lê por fetch e não é
+ * afetado.
+ */
+const NOT_A_PAGE_HEADERS = {
+  "Content-Disposition": "attachment",
+  "Content-Security-Policy": "default-src 'none'; sandbox",
+  "X-Content-Type-Options": "nosniff",
+};
+
 function errorResponse(status: number, message: string) {
   return NextResponse.json(
     { message },
@@ -80,8 +109,12 @@ export async function GET(request: NextRequest) {
     return errorResponse(502, `Erro ${upstream.status} ao baixar a foto`);
   }
 
-  const contentType = upstream.headers.get("content-type") ?? "";
-  if (!contentType.startsWith("image/")) {
+  // Tipo sem parâmetros e em minúsculas: "image/PNG; charset=x" vira "image/png".
+  const contentType = (upstream.headers.get("content-type") ?? "")
+    .split(";")[0]
+    .trim()
+    .toLowerCase();
+  if (!ALLOWED_IMAGE_TYPES.has(contentType)) {
     return errorResponse(502, "O arquivo baixado não é uma imagem");
   }
 
@@ -97,6 +130,10 @@ export async function GET(request: NextRequest) {
 
   return new NextResponse(body, {
     status: 200,
-    headers: { "Content-Type": contentType, "Cache-Control": "no-store" },
+    headers: {
+      "Content-Type": contentType,
+      "Cache-Control": "no-store",
+      ...NOT_A_PAGE_HEADERS,
+    },
   });
 }

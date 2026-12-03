@@ -18,8 +18,15 @@ import type {
  * Enquanto o ambiente não tem pedidos de verdade, ligue
  * `NEXT_PUBLIC_KITCHEN_MOCK=true`. O switch vive aqui de propósito: nem o hook
  * nem os componentes precisam saber que existe mock.
+ *
+ * Nunca liga na produção da Vercel (LDMF-556): a variável esquecida ligada
+ * mostrava pedidos falsos para a loja de verdade. Fica escrito por extenso,
+ * sem função, para o build continuar tirando o mock do bundle quando a
+ * variável não existe.
  */
-const USE_MOCK = process.env.NEXT_PUBLIC_KITCHEN_MOCK === "true";
+const USE_MOCK =
+  process.env.NEXT_PUBLIC_KITCHEN_MOCK === "true" &&
+  process.env.NEXT_PUBLIC_VERCEL_ENV !== "production";
 
 export class KitchenApiError extends Error {
   status?: number;

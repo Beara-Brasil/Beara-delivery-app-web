@@ -78,6 +78,10 @@ import type {
   StaffInvite,
   OpeningHoursResponse,
   CompanyReviewsSummary,
+  CompanyReview,
+  CustomerPickup,
+  CreateReviewRequest,
+  UpdateReviewRequest,
   UpdateOpeningHoursRequest,
   Address,
   CreateAddressRequest,
@@ -106,6 +110,7 @@ import type {
   Delivery,
   CreateDeliveryRequest,
   MercadoPagoCheckoutResponse,
+  CheckoutPaymentStatusResponse,
   MercadoPagoOauthConnectResponse,
   MercadoPagoOauthCallbackResponse,
   MercadoPagoOauthStatusResponse,
@@ -143,17 +148,22 @@ const getAuthUser = (): AuthUser | null => {
   }
 };
 
+/** Chave do carrinho no Redis: `cart:` + id do cliente (UUID no back). */
+const CART_KEY_PATTERN = /^cart:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 /**
- * Helper para encode de orderId na URL
- * Não faz encode de chaves Redis (que começam com 'cart:')
- * pois o backend precisa reconhecer o prefixo
+ * Helper para encode de orderId na URL.
+ *
+ * A chave do carrinho (`cart:<uuid>`) vai sem encode, porque o backend
+ * precisa reconhecer o prefixo. Só passa crua quando é exatamente esse
+ * formato (LDMF-556): antes, qualquer coisa começando com `cart:` passava, e
+ * um link `?orderId=cart:x/../../<rota>` fazia o navegador chamar outra rota
+ * do back com a sessão de quem abriu.
  */
 const encodeOrderId = (orderId: string): string => {
-  // Se é uma chave Redis, não fazer encode
-  if (orderId.startsWith("cart:")) {
+  if (CART_KEY_PATTERN.test(orderId)) {
     return orderId;
   }
-  // Para UUIDs normais, fazer encode
   return encodeURIComponent(orderId);
 };
 
@@ -1136,6 +1146,24 @@ export const apiService = {
       ),
   },
 
+  pickups: {
+    /** Retiradas do cliente logado, com o status de cada uma (ML-03). */
+    getMine: () =>
+      apiRequest<CustomerPickup[]>("GET", "/pickup/customer/me", undefined, true),
+
+    /**
+     * Cliente confirma que retirou: READY → COMPLETED, só o dono do pedido
+     * (pickup-status.rules do back). O back conclui o pedido junto.
+     */
+    confirmPickedUp: (pickupId: string) =>
+      apiRequest<CustomerPickup>(
+        "PATCH",
+        `/pickup/${pickupId}/status`,
+        { status: "COMPLETED" },
+        true,
+      ),
+  },
+
   reviews: {
     /**
      * Avaliações aprovadas de uma loja, com média e total (rota pública).
@@ -1147,6 +1175,14 @@ export const apiService = {
         "GET",
         `/reviews?targetType=COMPANY&targetId=${encodeURIComponent(companyId)}`,
       ),
+
+    /** Avalia a loja de um pedido concluído (ML-03). */
+    create: (body: CreateReviewRequest) =>
+      apiRequest<CompanyReview>("POST", "/reviews", body, true),
+
+    /** Muda a própria avaliação (nota e comentário). */
+    update: (reviewId: string, body: UpdateReviewRequest) =>
+      apiRequest<CompanyReview>("PUT", `/reviews/${reviewId}`, body, true),
   },
 
   openingHours: {
@@ -1751,6 +1787,14 @@ export const apiService = {
         "POST",
         "/payment/checkout",
         { orderId },
+        true,
+      ),
+
+    checkoutStatus: (orderId: string) =>
+      apiRequest<CheckoutPaymentStatusResponse>(
+        "GET",
+        `/payment/checkout/${encodeURIComponent(orderId)}/status`,
+        undefined,
         true,
       ),
 

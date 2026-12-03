@@ -868,6 +868,9 @@ export const useCheckoutProcess = () => {
         {
           fulfillmentType: orderType === "delivery" ? "DELIVERY" : "PICKUP",
           ...(changeFor !== undefined ? { changeFor } : {}),
+          // Pagar agora: o pedido nasce esperando o pagamento e só vai para a
+          // cozinha quando o Mercado Pago aprovar.
+          ...(paymentMethod === ONLINE_PAYMENT_OPTION ? { onlinePayment: true } : {}),
         },
       );
 

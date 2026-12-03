@@ -5,8 +5,8 @@ para quem chegou agora. Ela explica **como o código funciona**, **por que
 algumas coisas são do jeito que são** e **o que pode ou não mudar**.
 
 Regras de trabalho (branch, commit, PR, Jira) não estão aqui: estão no
-[`CLAUDE.md`](../CLAUDE.md), na raiz. As duas coisas se completam: o
-`CLAUDE.md` diz *como trabalhar*, e estas docs dizem *como o código é*.
+[`AGENTS.md`](../AGENTS.md), na raiz (o `CLAUDE.md` só aponta para ele). As
+duas coisas se completam: o `AGENTS.md` diz *como trabalhar*, e estas docs dizem *como o código é*.
 
 ## Ordem de leitura
 
@@ -20,6 +20,8 @@ Quem começou em React há pouco tempo pode ler nesta ordem:
 | 4 | [dados-e-backend.md](./dados-e-backend.md) | Como um dado sai do back e chega na tela (proxy, `apiService`, TanStack Query, Zustand, socket) |
 | 5 | [decisoes.md](./decisoes.md) | Por que algumas coisas são assim, e se devem continuar |
 | 6 | [testes-e-qualidade.md](./testes-e-qualidade.md) | Lint, build, testes, E2E, mock de notificações e armadilhas |
+| — | [regras-de-codigo.md](./regras-de-codigo.md) | Regras para escrever código: campos vazios, desempenho, imagens, componentes e armadilhas |
+| — | [claude/](./claude/README.md) | Como o time usa o Claude (ou outra IA): os dois jeitos de trabalhar, as travas e as skills |
 | — | [mapa-do-endereco.md](./mapa-do-endereco.md) | Mapa do formulário de endereço: câmera por etapa e campos que acompanham o pino |
 | 7 | [levantamento-do-codigo.md](./levantamento-do-codigo.md) | Estado do código em 09/11/2026: o que está bom, o que precisa de atenção |
 | 8 | [estado-da-passagem.md](./estado-da-passagem.md) | Retrato do trabalho em aberto na passagem (cards, branches, divergências) |

@@ -38,8 +38,10 @@ describe("OrderSummary", () => {
       "R$ 5,00",
     );
     expect(
-      normalize(screen.getByRole("button", { name: /Pagar/ }).textContent),
-    ).toBe("Pagar R$ 125,00");
+      normalize(screen.getByRole("button", { name: "Fazer pedido" }).textContent),
+    ).toBe("Fazer pedido");
+    // O total, com o frete, fica à esquerda da barra.
+    expect(normalize(screen.getByText(/R\$\s*125,00/).textContent)).toBe("R$ 125,00");
     expect(screen.queryByText(/Grátis|Gratis/i)).not.toBeInTheDocument();
   });
 
@@ -83,6 +85,25 @@ describe("OrderSummary", () => {
     );
 
     expect(screen.getByText("Grátis")).toBeInTheDocument();
+  });
+
+  it("no pagamento online o botão final diz Pagar agora (ML-03)", () => {
+    render(
+      <OrderSummary
+        handleSubmitOrder={vi.fn()}
+        cartItems={[]}
+        subtotal={10}
+        deliveryFee={0}
+        total={10}
+        isProcessing={false}
+        step={2}
+        detailsOpen={false}
+        onToggleDetails={vi.fn()}
+        onContinue={vi.fn()}
+        isOnlinePayment
+      />,
+    );
+    expect(screen.getByRole("button", { name: "Pagar agora" })).toBeInTheDocument();
   });
 
   it("desabilita o botão e exibe aviso quando o restaurante está fechado", () => {

@@ -26,11 +26,11 @@ afterEach(() => {
 });
 
 describe("PayOrderButton (ML-01)", () => {
-  it("mostra o logo do Mercado Pago e leva ao checkout do pedido", async () => {
+  it("leva ao checkout do pedido, sem o logo do Mercado Pago", async () => {
     checkout.mockResolvedValue({ success: true, data: { checkoutUrl: "https://mp.test/1" } });
     render(<PayOrderButton orderId="o1" />);
 
-    expect(screen.getByAltText("Mercado Pago")).toBeInTheDocument();
+    expect(screen.queryByAltText("Mercado Pago")).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: /Pagar agora/ }));
 
     await waitFor(() => expect(assign).toHaveBeenCalledWith("https://mp.test/1"));
