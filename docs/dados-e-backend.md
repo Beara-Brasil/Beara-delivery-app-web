@@ -84,8 +84,17 @@ if (res.success && res.data) {
 
 ### 3. Cache do proxy
 
-- GET **sem** auth sai com `private, max-age=20`: o navegador guarda por 20
-  segundos.
+- GET **sem** auth sai com `private, max-age=20, stale-while-revalidate=100`:
+  o navegador usa a resposta guardada por 20 segundos e, até 2 min, ainda
+  entrega a guardada enquanto busca outra por trás.
+- O navegador só descarta essa resposta depois de um POST/PUT/PATCH **na
+  mesma URL**. Quando a tela muda o dado por outra URL e depois lê uma rota
+  pública, a leitura volta com o dado de antes. Exemplo: `POST /reviews` e
+  `GET /reviews?targetType=COMPANY&targetId=...` (LDMF-597). Nesses casos,
+  leia de novo com `cache: "reload"` (parâmetro `cache` do `apiRequest`;
+  nas avaliações, `getByCompany(id, { fresh: true })`). O `invalidateQueries`
+  sozinho não resolve: ele refaz a chamada, e o navegador devolve a resposta
+  guardada.
 - Todo o resto sai com `no-store`.
 - Era `public` até o LDMF-348. Com `public`, o CDN da Vercel guardava a
   resposta e a tela mostrava dado velho por até ~2 min depois de salvar.

@@ -5,10 +5,12 @@ import { apiService, type CompanyReviewsSummary } from "@/services/api";
 export const companyReviewsKey = (companyId?: string | null) =>
   ["company-reviews", companyId] as const;
 
-async function fetchCompanyReviews(
+/** `fresh`: ignora a resposta guardada pelo navegador (LDMF-597). */
+export async function fetchCompanyReviews(
   companyId: string,
+  options?: { fresh?: boolean },
 ): Promise<CompanyReviewsSummary> {
-  const response = await apiService.reviews.getByCompany(companyId);
+  const response = await apiService.reviews.getByCompany(companyId, options);
   if (!response.success || !response.data) {
     throw new Error(response.message || "Falha ao carregar avaliações");
   }
