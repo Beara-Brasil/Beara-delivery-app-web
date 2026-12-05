@@ -7,6 +7,7 @@ import { expect, test } from "@playwright/test";
  * - Preencher dados do proprietário (E-mail, Telefone, Senha e Nascimento)
  * - Aceitar termos de parceria
  * - Submeter cadastro
+ * - Ver a etapa do código do e-mail (LDMF-570): a conta nasce pendente no back
  */
 test.describe("Criação de Conta - Restaurante & Proprietário", () => {
   test("cadastro completo de novo restaurante parceiro", async ({ page }) => {
@@ -51,7 +52,9 @@ test.describe("Criação de Conta - Restaurante & Proprietário", () => {
     await expect(termsCheckbox).toBeVisible();
     await termsCheckbox.click();
 
-    // Intercepta a chamada de registro para não abortar o request no meio nem poluir o banco
+    // Intercepta a chamada de registro para não abortar o request no meio nem poluir o banco.
+    // Formato do /api/auth/register com a conta pendente: o back cria a conta
+    // `pending` e recusa o login até o código do e-mail, então não há sessão.
     await page.route("**/api/auth/register", async (route) => {
       await route.fulfill({
         status: 200,
@@ -64,9 +67,10 @@ test.describe("Criação de Conta - Restaurante & Proprietário", () => {
                 id: `e2e-owner-${uniqueId}`,
                 name: `Restaurante Urso ${uniqueId}`,
                 email: storeEmail,
-                role: "owner",
+                role: "client",
               },
             },
+            sessionCreated: false,
           },
         }),
       });
@@ -78,5 +82,10 @@ test.describe("Criação de Conta - Restaurante & Proprietário", () => {
     await expect(submitBtn).toBeEnabled();
 
     await submitBtn.click();
+
+    // 5. Etapa do código: sem sessão, a empresa não é criada antes do código.
+    await expect(page.locator("#verificationCode")).toBeVisible();
+    await expect(page.getByText(storeEmail)).toBeVisible();
+    await expect(page.getByRole("button", { name: "Confirmar e cadastrar restaurante" })).toBeDisabled();
   });
 });

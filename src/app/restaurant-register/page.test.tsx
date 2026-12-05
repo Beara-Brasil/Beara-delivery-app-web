@@ -24,6 +24,8 @@ const registerData = {
   birthDate: "",
 };
 const noErrors: string[] = [];
+const handleVerificationCodeChange = vi.fn();
+const handleCodeSubmit = vi.fn((event: { preventDefault: () => void }) => event.preventDefault());
 
 let hookState = {
   isLoggedIn: false,
@@ -37,6 +39,10 @@ let hookState = {
   isLoading: false,
   submitMessage: null as null | { type: "success" | "error"; text: string },
   handleSubmit,
+  step: "form" as "form" | "code",
+  verificationCode: "",
+  handleVerificationCodeChange,
+  handleCodeSubmit,
 };
 
 vi.mock("@/hooks/use-restaurant-registration", () => ({
@@ -47,7 +53,69 @@ describe("RestaurantRegisterPage", () => {
   beforeEach(() => {
     handleInputChange.mockClear();
     handleSubmit.mockClear();
-    hookState = { ...hookState, isLoggedIn: false, canRegisterOnAccount: false, isFormValid: true };
+    handleVerificationCodeChange.mockClear();
+    handleCodeSubmit.mockClear();
+    hookState = {
+      ...hookState,
+      isLoggedIn: false,
+      canRegisterOnAccount: false,
+      isFormValid: true,
+      step: "form",
+      verificationCode: "",
+      submitMessage: null,
+    };
+  });
+
+  // A conta nova nasce pendente no back: a tela pede o código do e-mail
+  // antes de criar a empresa (LDMF-570).
+  describe("etapa do código", () => {
+    const codeState = (verificationCode: string) => {
+      hookState = {
+        ...hookState,
+        step: "code",
+        verificationCode,
+        registerData: { ...registerData, email: "loja@bear.com" },
+      };
+    };
+
+    it("troca o formulário pelo campo do código e mostra o e-mail", () => {
+      codeState("");
+      render(<RestaurantRegisterPage />);
+
+      expect(document.getElementById("verificationCode")).not.toBeNull();
+      expect(document.getElementById("tradeName")).toBeNull();
+      expect(screen.getByText("loja@bear.com")).toBeTruthy();
+      expect(screen.getByRole("button", { name: "Confirmar e cadastrar restaurante" })).toHaveProperty("disabled", true);
+    });
+
+    it("manda o que foi digitado ao hook", () => {
+      codeState("");
+      render(<RestaurantRegisterPage />);
+
+      fireEvent.change(document.getElementById("verificationCode")!, { target: { value: "123456" } });
+
+      expect(handleVerificationCodeChange).toHaveBeenCalledWith("123456");
+    });
+
+    it("com 6 dígitos, envia o código", () => {
+      codeState("123456");
+      render(<RestaurantRegisterPage />);
+
+      const button = screen.getByRole("button", { name: "Confirmar e cadastrar restaurante" });
+      expect(button).toHaveProperty("disabled", false);
+      fireEvent.click(button);
+
+      expect(handleCodeSubmit).toHaveBeenCalledTimes(1);
+      expect(handleSubmit).not.toHaveBeenCalled();
+    });
+
+    it("mostra a mensagem do hook", () => {
+      codeState("");
+      hookState = { ...hookState, submitMessage: { type: "error", text: "Código inválido ou expirado." } };
+      render(<RestaurantRegisterPage />);
+
+      expect(screen.getByRole("alert").textContent).toBe("Código inválido ou expirado.");
+    });
   });
 
   it("mantém os campos com os mesmos ids (usados pelo e2e) e manda o que foi digitado ao hook", () => {

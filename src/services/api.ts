@@ -992,7 +992,8 @@ export const apiService = {
 
   // Company endpoints
   companies: {
-    // O cookie de sessão já foi setado pelo /api/auth/register - o proxy
+    // O cookie de sessão vem do /api/auth/register ou, com a conta pendente,
+    // do login depois do código do e-mail (LDMF-570) - o proxy
     // injeta o Bearer sozinho, não precisa mais de token explícito aqui.
     // POST /company exige multipart/form-data (ver company.md) - mandar
     // JSON aqui fazia o cadastro de empresa falhar silenciosamente logo

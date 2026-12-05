@@ -74,6 +74,13 @@ if (res.success && res.data) {
   client, e a pessoa entrava como cliente comum mesmo já sendo dona.
   Sem login, sai também quando a empresa é recusada: a mensagem pede login,
   e um timeout do `POST /company` pode ter gravado a empresa mesmo assim.
+- **O cadastro de restaurante sem login pede o código do e-mail**
+  (LDMF-570). O back cria toda conta nova como `pending` e recusa o login
+  até o `POST /user/complet`. O `/api/auth/register` avisa com
+  `sessionCreated: false` quando o login logo depois do cadastro não
+  aconteceu; aí a tela pede o código, confirma a conta, faz o login e só
+  então chama o `POST /company`. Sem isso, o `POST /company` saía sem token
+  ("Token inválido ou ausente") e a conta ficava de cliente, sem empresa.
 
 ### 3. Cache do proxy
 
