@@ -71,6 +71,10 @@ export async function POST(request: Request) {
   const loginResult = await loginRes.json().catch(() => null);
   const token: string | undefined = loginResult?.data?.token;
 
+  // Conta criada sem sessão: o back cria a conta `pending` e só deixa entrar
+  // depois do código do e-mail (POST /user/complet), então este login falha
+  // com "Conta inativa". Avisa com `sessionCreated: false` para a tela pedir
+  // o código, em vez de seguir como se houvesse sessão (LDMF-570).
   if (!loginRes.ok || !token) {
     return noStore(NextResponse.json({
       success: true,
@@ -78,6 +82,7 @@ export async function POST(request: Request) {
         data: {
           user: result,
         },
+        sessionCreated: false,
       },
     }));
   }
@@ -93,6 +98,7 @@ export async function POST(request: Request) {
           companyId: payload?.companyId ?? null,
         },
       },
+      sessionCreated: true,
     },
   });
 
