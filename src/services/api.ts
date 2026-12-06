@@ -114,6 +114,9 @@ import type {
   MercadoPagoOauthConnectResponse,
   MercadoPagoOauthCallbackResponse,
   MercadoPagoOauthStatusResponse,
+  SupportConversation,
+  SupportConversationStatus,
+  SupportMessage,
 } from "./api-types";
 
 /**
@@ -524,6 +527,56 @@ async function apiRequest<T>(
 }
 
 export const apiService = {
+  // Chat de suporte (back: docs/support-chat.md)
+  support: {
+    /** Abre conversa ou devolve a aberta no contexto atual (cliente ou empresa). */
+    openConversation: (orderId?: string, signal?: AbortSignal) =>
+      apiRequest<SupportConversation>(
+        "POST",
+        "/support/conversations",
+        orderId ? { orderId } : {},
+        true,
+        false,
+        signal,
+      ),
+    getMyConversations: () =>
+      apiRequest<SupportConversation[]>("GET", "/support/conversations/me", undefined, true),
+    /** Mensagens mais recentes primeiro; passe por `toPaginated`. */
+    getMessages: (conversationId: string, params?: PaginationParams, signal?: AbortSignal) =>
+      apiRequest<PaginatedResponse<SupportMessage>>(
+        "GET",
+        withPagination(`/support/conversations/${encodeURIComponent(conversationId)}/messages`, params),
+        undefined,
+        true,
+        false,
+        signal,
+      ),
+    /** Só atendente. Sem dono primeiro, depois as mais antigas. */
+    getQueue: (params?: PaginationParams & { status?: SupportConversationStatus }) => {
+      const query = params?.status ? `?status=${params.status}` : "";
+      return apiRequest<PaginatedResponse<SupportConversation>>(
+        "GET",
+        withPagination(`/support/queue${query}`, params),
+        undefined,
+        true,
+      );
+    },
+    assign: (conversationId: string) =>
+      apiRequest<SupportConversation>(
+        "POST",
+        `/support/conversations/${encodeURIComponent(conversationId)}/assign`,
+        undefined,
+        true,
+      ),
+    close: (conversationId: string) =>
+      apiRequest<SupportConversation>(
+        "POST",
+        `/support/conversations/${encodeURIComponent(conversationId)}/close`,
+        undefined,
+        true,
+      ),
+  },
+
   // User endpoints
   createUser: (userData: CreateUserRequest) => {
     const { cpf, ...rest } = userData;
