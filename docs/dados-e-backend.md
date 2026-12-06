@@ -156,6 +156,7 @@ Os sockets conectam **direto** do navegador ao back
 | Cozinha | `/orders`, com polling de reserva se o socket cair | `src/hooks/use-kitchen-orders.ts` |
 | Entregador | rastreio da entrega | `src/features/courier/hooks/use-delivery-driver.ts` |
 | Cliente acompanhando o pedido | rastreio da entrega | `src/components/order-status-tracker` |
+| Chat de suporte (botão flutuante, logado, exceto atendente) | `/support`; histórico e abertura pelo `apiService.support` (contrato em `docs/support-chat.md` do back) | `src/hooks/use-chat.ts`, `src/components/chat-widget` |
 
 Na cozinha abrem duas conexões (a das notificações e a da cozinha). Custo
 pequeno, medido no LDMF-479.

@@ -52,7 +52,10 @@ export function getActiveNavId(pathname: string): string {
     return "profile";
   }
 
-  if (managementRoutes.some((route) => pathname.startsWith(route))) {
+  if (
+    pathname.startsWith("/support") ||
+    managementRoutes.some((route) => pathname.startsWith(route))
+  ) {
     return "management";
   }
 
@@ -81,7 +84,8 @@ export function useAppNavItems({ allWorkspaces = false }: Options = {}) {
   // Pedidos em andamento no ícone de Pedidos (ML-03). Mesma consulta e
   // mesma regra de "em andamento" das abas de Meus pedidos; a consulta se
   // repete sozinha enquanto houver pedido em andamento (useUserOrders).
-  const isClient = isAuthenticated && !isStaff;
+  // Atendente do suporte não é cliente: o back nega os pedidos para ele.
+  const isClient = isAuthenticated && !isStaff && user?.role !== "support";
   const { data: myOrders } = useUserOrders({ enabled: isClient });
   const activeOrdersCount = isClient
     ? (myOrders ?? []).filter(isActiveOrder).length
@@ -172,7 +176,24 @@ export function useAppNavItems({ allWorkspaces = false }: Options = {}) {
         : item,
     );
 
-  const items = isStaff ? staffItems : isAuthenticated ? clientItems : guestItems;
+  // Atendente do suporte: só o atendimento. As abas de cliente (carrinho,
+  // pedidos, perfil) levam a rotas que o back nega para esse papel.
+  const supportItems: AppNavItem[] = workspaces.map((area) => ({
+    id: "management",
+    label: area.label,
+    icon: area.icon,
+    href: area.href,
+    protected: true,
+  }));
+
+  const items =
+    user?.role === "support"
+      ? supportItems
+      : isStaff
+        ? staffItems
+        : isAuthenticated
+          ? clientItems
+          : guestItems;
 
   const navigate = (item: AppNavItem) => {
     if (item.onSelect) {

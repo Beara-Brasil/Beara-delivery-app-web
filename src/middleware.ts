@@ -28,6 +28,8 @@ const PROTECTED: { prefix: string; roles?: string[]; guestAllowed?: boolean }[] 
   { prefix: "/team-management", roles: ["owner", "admin", "manager"] },
   // So o entregador (LDMF-324): a gerencia nao pega entrega por esta tela.
   { prefix: "/delivery-dashboard", roles: ["delivery"] },
+  // Atendimento do chat de suporte: só o atendente da plataforma.
+  { prefix: "/support", roles: ["support"] },
 ];
 
 export function middleware(request: NextRequest) {
@@ -88,5 +90,6 @@ export const config = {
     "/reports/:path*",
     "/team-management/:path*",
     "/delivery-dashboard/:path*",
+    "/support/:path*",
   ],
 };
