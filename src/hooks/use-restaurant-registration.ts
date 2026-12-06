@@ -9,6 +9,8 @@ interface SubmitMessage {
   text: string
 }
 
+type RegistrationStep = 'form' | 'code'
+
 interface RestaurantFormData {
   tradeName: string
   legalName: string
@@ -57,6 +59,10 @@ export const useRestaurantRegistration = () => {
     birthDate: '',
   })
 
+  // Etapa do código (LDMF-570): a conta nova nasce `pending` no back e só
+  // entra depois do código enviado por e-mail (POST /user/complet).
+  const [step, setStep] = useState<RegistrationStep>('form')
+  const [verificationCode, setVerificationCode] = useState('')
   const [passwordErrors, setPasswordErrors] = useState<string[]>([])
   const [passwordMatch, setPasswordMatch] = useState(true)
   const [submitMessage, setSubmitMessage] = useState<SubmitMessage | null>(null)
@@ -268,42 +274,114 @@ export const useRestaurantRegistration = () => {
         return
       }
 
-      // Step 2: Create company via POST /company. A sessão já foi criada
-      // como cookie httpOnly pelo /api/auth/register - o proxy injeta o
-      // Bearer sozinho na próxima chamada.
-      const companyPayload = buildCompanyPayload()
-
-      const companyResponse = await apiService.companies.create(companyPayload)
-
-      if (companyResponse.success) {
-        // Mesmo motivo do createCompanyOnAccount: o cookie do passo 1 tem
-        // token de client, e o POST /company não renova. Sem sair, o
-        // próximo F5 entrava como cliente comum, com a conta já owner no
-        // banco. O login de novo traz o token de owner.
-        storeLogout()
-        void apiService.logout()
+      // Conta nova sem sessão: o back cria a conta `pending`, e o login
+      // dentro do /api/auth/register é recusado até a confirmação do código.
+      // Sem sessão, o POST /company voltava "Token inválido ou ausente" e a
+      // conta ficava de cliente, sem empresa (LDMF-570).
+      if (registerResponse.data.sessionCreated !== true) {
+        setVerificationCode('')
+        setStep('code')
         setSubmitMessage({
           type: 'success',
-          text: 'Conta de restaurante criada com sucesso! Redirecionando para login...',
+          text: 'Conta criada! Enviamos um código de 6 dígitos para o seu e-mail. Digite-o abaixo para cadastrar o restaurante.',
         })
+        return
+      }
 
-        setTimeout(() => {
-          router.push('/?openAuth=true')
-        }, 2000)
-      } else {
-        // Conta criada e empresa recusada: sai da sessão também. A mensagem
-        // manda fazer login, e com o cookie de client a pessoa já estaria
-        // logada. Se o POST /company falhou por timeout depois de gravar, a
-        // conta já é owner, e o cookie de client traria o bug de volta.
-        storeLogout()
-        void apiService.logout()
-        const errorMessage = parseErrorMessage(companyResponse.message)
+      await createCompanyForNewAccount()
+    } catch (error) {
+      const errorMessage = error instanceof Error ? error.message : 'Erro ao cadastrar restaurante. Tente novamente.'
+      setSubmitMessage({ type: 'error', text: errorMessage })
+    } finally {
+      setIsLoading(false)
+    }
+  }
+
+  /**
+   * Cria a empresa na conta recém-criada, com a sessão dela já no cookie.
+   */
+  const createCompanyForNewAccount = async () => {
+    // A sessão está no cookie httpOnly (do /api/auth/register ou do login
+    // depois do código): o proxy injeta o Bearer sozinho.
+    const companyResponse = await apiService.companies.create(buildCompanyPayload())
+
+    // Nos dois casos sai da sessão. O cookie tem token de client, e o POST
+    // /company não renova (LDMF-543): sem sair, o próximo F5 entrava como
+    // cliente comum, com a conta já owner no banco. Na recusa, um timeout do
+    // POST /company pode ter gravado a empresa mesmo assim.
+    storeLogout()
+    void apiService.logout()
+
+    if (companyResponse.success) {
+      setStep('form')
+      setSubmitMessage({
+        type: 'success',
+        text: 'Conta de restaurante criada com sucesso! Redirecionando para login...',
+      })
+
+      setTimeout(() => {
+        router.push('/?openAuth=true')
+      }, 2000)
+      return
+    }
+
+    // Sem trocar de página: a mensagem tem que ficar na tela para ser lida
+    // (antes sumia em 3s). Cliente não tem painel: o caminho é entrar e
+    // voltar aqui logado, que cria só a empresa (LDMF-295).
+    const errorMessage = parseErrorMessage(companyResponse.message)
+    setStep('form')
+    setSubmitMessage({
+      type: 'error',
+      text: `Conta criada, mas houve um erro ao cadastrar a empresa: ${errorMessage}. Entre com sua conta e abra esta página de novo para cadastrar o restaurante.`,
+    })
+  }
+
+  const handleVerificationCodeChange = (value: string) => {
+    setVerificationCode(onlyNumbers(value).slice(0, 6))
+  }
+
+  /**
+   * Confirma o código do e-mail, entra na conta e cria a empresa (LDMF-570).
+   */
+  const handleCodeSubmit = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (verificationCode.length !== 6) return
+    setSubmitMessage(null)
+    setIsLoading(true)
+
+    try {
+      // POST /user/complet identifica a conta pelo e-mail do cadastro.
+      const verifyResponse = await apiService.verifyOtp({
+        email: registerData.email,
+        code: verificationCode,
+      })
+
+      if (!verifyResponse.success) {
+        setVerificationCode('')
         setSubmitMessage({
           type: 'error',
-          text: `Conta criada, mas houve um erro ao cadastrar a empresa: ${errorMessage}. Faça login e tente novamente pelo painel.`,
+          text: verifyResponse.message ? parseErrorMessage(verifyResponse.message) : 'Código inválido. Tente novamente.',
         })
-        setTimeout(() => router.push('/?openAuth=true'), 3000)
+        return
       }
+
+      // Conta ativa: o login grava o cookie de sessão da conta nova, que o
+      // POST /company precisa.
+      const loginResponse = await apiService.login({
+        email: registerData.email,
+        password: registerData.password,
+      })
+
+      if (!loginResponse.success) {
+        setStep('form')
+        setSubmitMessage({
+          type: 'error',
+          text: 'Conta confirmada, mas não foi possível entrar nela agora. Entre com sua conta e abra esta página de novo para cadastrar o restaurante.',
+        })
+        return
+      }
+
+      await createCompanyForNewAccount()
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : 'Erro ao cadastrar restaurante. Tente novamente.'
       setSubmitMessage({ type: 'error', text: errorMessage })
@@ -353,5 +431,11 @@ export const useRestaurantRegistration = () => {
     isLoading,
     submitMessage,
     handleSubmit,
+
+    // Etapa do código do e-mail (LDMF-570)
+    step,
+    verificationCode,
+    handleVerificationCodeChange,
+    handleCodeSubmit,
   }
 }

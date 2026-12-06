@@ -8,7 +8,7 @@ import { useRestaurantRegistration } from "@/hooks/use-restaurant-registration";
 import { formatCnpj, formatPhoneDisplay, getBirthDateError } from "@/utils";
 import { CheckCircle, Loader2 } from "lucide-react";
 import Link from "next/link";
-import { useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 
 // Campos no tom da identidade Beara Delivery (variáveis --bd-* do theme.css).
 const fieldClass =
@@ -49,12 +49,101 @@ export function RegisterForm() {
     isLoading,
     submitMessage,
     handleSubmit,
+    step,
+    verificationCode,
+    handleVerificationCodeChange,
+    handleCodeSubmit,
   } = useRestaurantRegistration();
 
   // Aceite dos termos e da política (LDMF-281). Só trava o envio na tela: o
   // backend não tem campo pra guardar o aceite, então não vai no corpo.
   const [acceptedTerms, setAcceptedTerms] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
+
+  // O formulário é longo e o cartão do código é curto: sem rolar, a tela
+  // ficava no fim da página, com o título escondido atrás do cabeçalho.
+  const codeCardRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (step === "code") codeCardRef.current?.scrollIntoView?.({ block: "start" });
+  }, [step]);
+
+  const messageBox = submitMessage && (
+    <div
+      role={submitMessage.type === "error" ? "alert" : "status"}
+      className={`rounded-xl border-2 p-4 text-sm ${
+        submitMessage.type === "success"
+          ? "border-(--bd-ready-line) bg-(--bd-ready-bg) text-(--bd-ready-text)"
+          : "border-red-200 bg-red-50 text-red-800 dark:border-red-800 dark:bg-red-950/40 dark:text-red-300"
+      }`}
+    >
+      {submitMessage.text}
+    </div>
+  );
+
+  // Etapa do código (LDMF-570): a conta nova nasce pendente no back e só
+  // entra depois do código enviado por e-mail.
+  if (step === "code") {
+    return (
+      <div
+        ref={codeCardRef}
+        className="flex scroll-mt-24 flex-col gap-6 rounded-[24px] border border-(--bd-line) bg-(--bd-surface) p-5 shadow-[0_40px_80px_-40px_var(--bd-shadow)] sm:p-8"
+      >
+        <div className="flex flex-col gap-2">
+          <h2 className="bd-display m-0 text-[28px] leading-tight font-extrabold tracking-[-.02em]">
+            Confirme seu e-mail
+          </h2>
+          <p className="m-0 text-[15px] leading-normal text-(--bd-muted)">
+            Enviamos um código de 6 dígitos para{" "}
+            <strong className="break-all text-(--bd-ink)">{registerData.email}</strong>. Digite-o
+            para terminar o cadastro do restaurante.
+          </p>
+        </div>
+
+        <form onSubmit={(event) => void handleCodeSubmit(event)} className="flex flex-col gap-6">
+          <Field>
+            <Label htmlFor="verificationCode" className={labelClass}>
+              Código de verificação
+            </Label>
+            <Input
+              id="verificationCode"
+              type="text"
+              inputMode="numeric"
+              autoComplete="one-time-code"
+              placeholder="000000"
+              value={verificationCode}
+              onChange={(e) => handleVerificationCodeChange(e.target.value)}
+              maxLength={6}
+              aria-describedby="verificationCode-hint"
+              className={`${fieldClass} bd-mono text-center text-lg tracking-[.4em]`}
+              required
+            />
+            <p id="verificationCode-hint" className={hintClass}>
+              Não achou? Confira a caixa de spam. Se sair desta página, entre com
+              seu e-mail e senha: o login pede o código, e depois é só voltar
+              aqui para cadastrar o restaurante.
+            </p>
+          </Field>
+
+          {messageBox}
+
+          <button
+            type="submit"
+            disabled={verificationCode.length !== 6 || isLoading}
+            className="inline-flex min-h-14 w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-(--bd-cta-bg) px-6 text-lg font-semibold text-(--bd-cta-fg) transition-colors hover:bg-(--bd-cta-hover) disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            {isLoading ? (
+              <>
+                <Loader2 className="size-5 animate-spin" aria-hidden />
+                Confirmando...
+              </>
+            ) : (
+              "Confirmar e cadastrar restaurante"
+            )}
+          </button>
+        </form>
+      </div>
+    );
+  }
 
   return (
     <div className="flex flex-col gap-6 rounded-[24px] border border-(--bd-line) bg-(--bd-surface) p-5 shadow-[0_40px_80px_-40px_var(--bd-shadow)] sm:p-8">
@@ -322,18 +411,7 @@ export function RegisterForm() {
           </Label>
         </div>
 
-        {submitMessage && (
-          <div
-            role={submitMessage.type === "error" ? "alert" : "status"}
-            className={`rounded-xl border-2 p-4 text-sm ${
-              submitMessage.type === "success"
-                ? "border-(--bd-ready-line) bg-(--bd-ready-bg) text-(--bd-ready-text)"
-                : "border-red-200 bg-red-50 text-red-800 dark:border-red-800 dark:bg-red-950/40 dark:text-red-300"
-            }`}
-          >
-            {submitMessage.text}
-          </div>
-        )}
+        {messageBox}
 
         <button
           type="submit"

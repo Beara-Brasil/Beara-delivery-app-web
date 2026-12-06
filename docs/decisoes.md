@@ -35,6 +35,7 @@ Legenda da última coluna:
 | Token só em cookie `httpOnly`; tudo passa por `/api/proxy` | O JavaScript da página não consegue ler o token | — | ✅ |
 | Proxy só autentica quando a chamada pede (`X-Auth-Required`) | Algumas rotas públicas respondem diferente com token | — | ✅ |
 | Cache do proxy `private`, nunca `public` | Com `public`, o CDN da Vercel mostrava dado velho por até 2 min | LDMF-348 | ✅ |
+| Depois de criar ou editar avaliação, a lista da loja é lida com `cache: "reload"`, e o card usa a avaliação devolvida pelo envio até a lista chegar | O `GET /reviews` é público e fica guardado no navegador; o envio vai para outra URL e não o descarta. Com a lista velha, o card voltava a pedir avaliação e o segundo envio dava 409 | LDMF-597 | ✅ Não troque por só `invalidateQueries` |
 | Loja aberta/fechada calculada no front pelo horário | O `isOpen` guardado no back fica desatualizado | LDMF-469 | 🔁 Quando o back calcular na hora, o front pode voltar a confiar nele |
 | Horário sempre de Brasília (`America/Sao_Paulo`), sem fuso por loja | Decisão do responsável; o `timeZone` por empresa do back não é usado | LDMF-480 | ✅ Até existir loja fora do fuso |
 | Loja ligada ao caixa usa o `isOpen` do back | Nenhuma loja usa isso hoje | LDMF-469, LDMF-480 | 🔁 Rever quando alguma loja usar |

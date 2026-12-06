@@ -15,6 +15,8 @@ vi.mock("@/services/api", async (importOriginal) => {
     ...actual,
     apiService: {
       register: vi.fn(),
+      verifyOtp: vi.fn(),
+      login: vi.fn(),
       logout: vi.fn(),
       companies: { create: vi.fn() },
     },
@@ -57,8 +59,15 @@ describe("useRestaurantRegistration", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     vi.useFakeTimers();
-    api.register.mockResolvedValue({ success: true, data: { data: { user: { id: "u1" } } } } as never);
+    // Padrão: o login dentro do /api/auth/register deu certo e criou a
+    // sessão. A conta pendente, que pede o código, tem bloco próprio.
+    api.register.mockResolvedValue({
+      success: true,
+      data: { data: { user: { id: "u1" } }, sessionCreated: true },
+    } as never);
     api.companies.create.mockResolvedValue({ success: true, data: { id: "c1" } } as never);
+    api.verifyOtp.mockResolvedValue({ success: true, data: "ok" } as never);
+    api.login.mockResolvedValue({ success: true, data: { data: { user: { id: "u1" } } } } as never);
   });
 
   afterEach(() => {
@@ -298,7 +307,7 @@ describe("useRestaurantRegistration", () => {
       expect(result.current.submitMessage?.text).toBe("Erro ao cadastrar restaurante. Tente novamente.");
     });
 
-    it("conta criada e empresa recusada avisa e leva ao login depois de 3s", async () => {
+    it("conta criada e empresa recusada avisa sem trocar de página (LDMF-570)", async () => {
       api.companies.create.mockResolvedValue({ success: false, message: "Razão social obrigatória" } as never);
       const { result } = renderHook(() => useRestaurantRegistration());
       type(result, valid);
@@ -307,14 +316,13 @@ describe("useRestaurantRegistration", () => {
 
       expect(result.current.submitMessage).toEqual({
         type: "error",
-        text: "Conta criada, mas houve um erro ao cadastrar a empresa: Razão social obrigatória. Faça login e tente novamente pelo painel.",
+        text: "Conta criada, mas houve um erro ao cadastrar a empresa: Razão social obrigatória. Entre com sua conta e abra esta página de novo para cadastrar o restaurante.",
       });
       // A mensagem pede login: sai do cookie de client criado no passo 1.
       expect(api.logout).toHaveBeenCalledTimes(1);
-      act(() => vi.advanceTimersByTime(2999));
+      // A página trocava em 3s e a mensagem sumia antes de ser lida.
+      act(() => vi.advanceTimersByTime(10_000));
       expect(router.push).not.toHaveBeenCalled();
-      act(() => vi.advanceTimersByTime(1));
-      expect(router.push).toHaveBeenCalledWith("/?openAuth=true");
     });
 
     it("exceção de rede mostra a mensagem da exceção", async () => {
@@ -326,6 +334,124 @@ describe("useRestaurantRegistration", () => {
 
       expect(result.current.submitMessage).toEqual({ type: "error", text: "Failed to fetch" });
       expect(result.current.isLoading).toBe(false);
+    });
+  });
+
+  // O back cria a conta `pending` e só deixa entrar depois do código do
+  // e-mail. Sem sessão, o POST /company voltava "Token inválido ou ausente"
+  // e a conta ficava de cliente, sem empresa.
+  describe("conta pendente pede o código do e-mail (LDMF-570)", () => {
+    beforeEach(() => {
+      api.register.mockResolvedValue({
+        success: true,
+        data: { data: { user: { id: "u1" } }, sessionCreated: false },
+      } as never);
+    });
+
+    async function submitCode(result: Hook, code = "123456") {
+      act(() => result.current.handleVerificationCodeChange(code));
+      const e = event();
+      await act(async () => {
+        await result.current.handleCodeSubmit(e);
+      });
+      return e;
+    }
+
+    it("sem sessão, pede o código e não tenta criar a empresa", async () => {
+      const { result } = renderHook(() => useRestaurantRegistration());
+      type(result, valid);
+
+      await submit(result);
+
+      expect(api.companies.create).not.toHaveBeenCalled();
+      expect(api.logout).not.toHaveBeenCalled();
+      expect(result.current.step).toBe("code");
+      expect(result.current.submitMessage?.type).toBe("success");
+      expect(result.current.submitMessage?.text).toMatch(/código de 6 dígitos/);
+    });
+
+    it("código certo confirma a conta, entra nela e cria a empresa", async () => {
+      const { result } = renderHook(() => useRestaurantRegistration());
+      type(result, valid);
+      await submit(result);
+
+      const e = await submitCode(result);
+
+      expect(e.preventDefault).toHaveBeenCalled();
+      expect(api.verifyOtp).toHaveBeenCalledWith({ email: "loja@bear.com", code: "123456" });
+      expect(api.login).toHaveBeenCalledWith({ email: "loja@bear.com", password: "Senha@123" });
+      expect(api.companies.create).toHaveBeenCalledWith(
+        expect.objectContaining({ cnpj: "12345678000190", email: "loja@bear.com" }),
+      );
+      expect(api.verifyOtp.mock.invocationCallOrder[0]).toBeLessThan(api.login.mock.invocationCallOrder[0]);
+      expect(api.login.mock.invocationCallOrder[0]).toBeLessThan(
+        api.companies.create.mock.invocationCallOrder[0],
+      );
+      // O token do login é de client: sai e manda pro login, como no LDMF-543.
+      expect(api.logout).toHaveBeenCalledTimes(1);
+      expect(result.current.submitMessage?.type).toBe("success");
+      act(() => vi.advanceTimersByTime(2000));
+      expect(router.push).toHaveBeenCalledWith("/?openAuth=true");
+      expect(result.current.isLoading).toBe(false);
+    });
+
+    it("código errado avisa, limpa o campo e não entra nem cria a empresa", async () => {
+      api.verifyOtp.mockResolvedValue({ success: false, message: ["Código inválido ou expirado."] } as never);
+      const { result } = renderHook(() => useRestaurantRegistration());
+      type(result, valid);
+      await submit(result);
+
+      await submitCode(result);
+
+      expect(api.login).not.toHaveBeenCalled();
+      expect(api.companies.create).not.toHaveBeenCalled();
+      expect(result.current.step).toBe("code");
+      expect(result.current.verificationCode).toBe("");
+      expect(result.current.submitMessage).toEqual({ type: "error", text: "Código inválido ou expirado." });
+    });
+
+    it("login recusado depois do código não cria a empresa e explica o caminho", async () => {
+      api.login.mockResolvedValue({ success: false, message: "Email e ou senha inválido(s)." } as never);
+      const { result } = renderHook(() => useRestaurantRegistration());
+      type(result, valid);
+      await submit(result);
+
+      await submitCode(result);
+
+      expect(api.companies.create).not.toHaveBeenCalled();
+      expect(result.current.submitMessage?.type).toBe("error");
+      expect(result.current.submitMessage?.text).toMatch(/abra esta página de novo/);
+      act(() => vi.advanceTimersByTime(10_000));
+      expect(router.push).not.toHaveBeenCalled();
+    });
+
+    it("empresa recusada depois do código avisa e sai da sessão, sem trocar de página", async () => {
+      api.companies.create.mockResolvedValue({ success: false, message: "Razão social obrigatória" } as never);
+      const { result } = renderHook(() => useRestaurantRegistration());
+      type(result, valid);
+      await submit(result);
+
+      await submitCode(result);
+
+      expect(result.current.submitMessage?.text).toBe(
+        "Conta criada, mas houve um erro ao cadastrar a empresa: Razão social obrigatória. Entre com sua conta e abra esta página de novo para cadastrar o restaurante.",
+      );
+      expect(api.logout).toHaveBeenCalledTimes(1);
+      act(() => vi.advanceTimersByTime(10_000));
+      expect(router.push).not.toHaveBeenCalled();
+    });
+
+    it("campo do código guarda só 6 dígitos e não envia incompleto", async () => {
+      const { result } = renderHook(() => useRestaurantRegistration());
+      type(result, valid);
+      await submit(result);
+
+      act(() => result.current.handleVerificationCodeChange("12a-34 5678"));
+      expect(result.current.verificationCode).toBe("123456");
+
+      await submitCode(result, "12345");
+
+      expect(api.verifyOtp).not.toHaveBeenCalled();
     });
   });
 

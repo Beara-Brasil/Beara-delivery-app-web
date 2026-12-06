@@ -325,12 +325,19 @@ async function apiRequest<T>(
   // dispara o popup global de login nem o toast de sessão nesses casos.
   silentUnauthorized: boolean = false,
   signal?: AbortSignal,
+  // GET público sai do proxy com `private, max-age=20,
+  // stale-while-revalidate=100`, e o navegador só descarta essa resposta
+  // depois de um POST/PUT na mesma URL. Quando o dado muda por outra URL
+  // (ex.: POST /reviews e GET /reviews?targetId=...), use `"reload"`: vai à
+  // rede e troca a resposta guardada (LDMF-597).
+  cache?: RequestCache,
 ): Promise<ApiResponse<T>> {
   try {
     const config: RequestInit = {
       method,
       headers: { "Content-Type": "application/json" },
       signal,
+      ...(cache ? { cache } : {}),
     };
 
     // Add body for POST, PUT, PATCH requests
@@ -992,7 +999,8 @@ export const apiService = {
 
   // Company endpoints
   companies: {
-    // O cookie de sessão já foi setado pelo /api/auth/register - o proxy
+    // O cookie de sessão vem do /api/auth/register ou, com a conta pendente,
+    // do login depois do código do e-mail (LDMF-570) - o proxy
     // injeta o Bearer sozinho, não precisa mais de token explícito aqui.
     // POST /company exige multipart/form-data (ver company.md) - mandar
     // JSON aqui fazia o cadastro de empresa falhar silenciosamente logo
@@ -1169,11 +1177,19 @@ export const apiService = {
      * Avaliações aprovadas de uma loja, com média e total (rota pública).
      * Os campos `rating`/`totalReviews` da loja não são atualizados pelo
      * back quando entra avaliação - a nota certa vem daqui (LDMF-498).
+     *
+     * `fresh`: ignora a resposta guardada pelo navegador. Use depois de
+     * criar ou editar uma avaliação (LDMF-597).
      */
-    getByCompany: (companyId: string) =>
+    getByCompany: (companyId: string, options?: { fresh?: boolean }) =>
       apiRequest<CompanyReviewsSummary>(
         "GET",
         `/reviews?targetType=COMPANY&targetId=${encodeURIComponent(companyId)}`,
+        undefined,
+        false,
+        false,
+        undefined,
+        options?.fresh ? "reload" : undefined,
       ),
 
     /** Avalia a loja de um pedido concluído (ML-03). */
