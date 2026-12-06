@@ -72,6 +72,22 @@ describe("apiService (via apiRequest)", () => {
     expect(fetch).toHaveBeenCalledWith("/api/proxy/categories", expect.anything());
   });
 
+  it("reviews.getByCompany com `fresh` ignora a resposta guardada pelo navegador (LDMF-597)", async () => {
+    vi.mocked(fetch).mockResolvedValue(jsonResponse({ data: [], average: 0, total: 0 }));
+
+    await apiService.reviews.getByCompany("c1");
+    const [url, cachedConfig] = vi.mocked(fetch).mock.calls[0];
+    expect(url).toBe("/api/proxy/reviews?targetType=COMPANY&targetId=c1");
+    expect(cachedConfig).not.toHaveProperty("cache");
+    expect((cachedConfig?.headers as Record<string, string>)["X-Auth-Required"]).toBeUndefined();
+
+    await apiService.reviews.getByCompany("c1", { fresh: true });
+    const [freshUrl, freshConfig] = vi.mocked(fetch).mock.calls[1];
+    expect(freshUrl).toBe(url);
+    expect(freshConfig).toMatchObject({ method: "GET", cache: "reload" });
+    expect((freshConfig?.headers as Record<string, string>)["X-Auth-Required"]).toBeUndefined();
+  });
+
   describe("401 em rota que exige autenticação", () => {
     it("dispara 'auth:unauthorized' e devolve a mensagem de sessão expirada", async () => {
       vi.mocked(fetch).mockResolvedValue(jsonResponse({ message: "unauthorized" }, { status: 401 }));
