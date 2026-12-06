@@ -74,11 +74,27 @@ if (res.success && res.data) {
   client, e a pessoa entrava como cliente comum mesmo já sendo dona.
   Sem login, sai também quando a empresa é recusada: a mensagem pede login,
   e um timeout do `POST /company` pode ter gravado a empresa mesmo assim.
+- **O cadastro de restaurante sem login pede o código do e-mail**
+  (LDMF-570). O back cria toda conta nova como `pending` e recusa o login
+  até o `POST /user/complet`. O `/api/auth/register` avisa com
+  `sessionCreated: false` quando o login logo depois do cadastro não
+  aconteceu; aí a tela pede o código, confirma a conta, faz o login e só
+  então chama o `POST /company`. Sem isso, o `POST /company` saía sem token
+  ("Token inválido ou ausente") e a conta ficava de cliente, sem empresa.
 
 ### 3. Cache do proxy
 
-- GET **sem** auth sai com `private, max-age=20`: o navegador guarda por 20
-  segundos.
+- GET **sem** auth sai com `private, max-age=20, stale-while-revalidate=100`:
+  o navegador usa a resposta guardada por 20 segundos e, até 2 min, ainda
+  entrega a guardada enquanto busca outra por trás.
+- O navegador só descarta essa resposta depois de um POST/PUT/PATCH **na
+  mesma URL**. Quando a tela muda o dado por outra URL e depois lê uma rota
+  pública, a leitura volta com o dado de antes. Exemplo: `POST /reviews` e
+  `GET /reviews?targetType=COMPANY&targetId=...` (LDMF-597). Nesses casos,
+  leia de novo com `cache: "reload"` (parâmetro `cache` do `apiRequest`;
+  nas avaliações, `getByCompany(id, { fresh: true })`). O `invalidateQueries`
+  sozinho não resolve: ele refaz a chamada, e o navegador devolve a resposta
+  guardada.
 - Todo o resto sai com `no-store`.
 - Era `public` até o LDMF-348. Com `public`, o CDN da Vercel guardava a
   resposta e a tela mostrava dado velho por até ~2 min depois de salvar.

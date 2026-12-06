@@ -96,6 +96,43 @@ describe("POST /api/auth/register", () => {
     // Cookie de sessão deve estar presente
     const setCookie = res.cookies.get(SESSION_COOKIE);
     expect(setCookie?.value).toBe(dummyToken);
+    expect(data.data.sessionCreated).toBe(true);
+  });
+
+  // O back cria a conta `pending` e recusa o login até o código do e-mail.
+  // Antes a rota respondia sucesso sem sessão e sem avisar, e o cadastro de
+  // restaurante chamava o POST /company sem token (LDMF-570).
+  it("conta criada com login recusado avisa que não há sessão (LDMF-570)", async () => {
+    vi.mocked(fetch).mockResolvedValueOnce({
+      ok: true,
+      status: 201,
+      json: () => Promise.resolve({ id: "u1", name: "Restaurante Teste", email: "rest@teste.com" }),
+    } as Response);
+    vi.mocked(fetch).mockResolvedValueOnce({
+      ok: false,
+      status: 401,
+      json: () => Promise.resolve({ message: ["Conta inativa. Precisa fazer verificação de registro."] }),
+    } as Response);
+
+    const res = await POST(
+      new Request("http://localhost:3000/api/auth/register", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: "Restaurante Teste",
+          email: "rest@teste.com",
+          phone: "11999999999",
+          password: "Password1!",
+          birthDate: "01/01/1990",
+        }),
+      }),
+    );
+    const data = await res.json();
+
+    expect(res.status).toBe(200);
+    expect(data.success).toBe(true);
+    expect(data.data.sessionCreated).toBe(false);
+    expect(res.cookies.get(SESSION_COOKIE)).toBeUndefined();
   });
 
   it("ignora o role do corpo e sempre envia client (LDMF-425)", async () => {

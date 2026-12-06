@@ -237,6 +237,12 @@ export interface AuthBffResponse {
   data: {
     user: RawAuthUser;
   };
+  /**
+   * Só no /api/auth/register: se o login logo depois do cadastro criou o
+   * cookie de sessão. `false` quando a conta nasceu `pending` e precisa do
+   * código do e-mail antes de entrar (LDMF-570).
+   */
+  sessionCreated?: boolean;
 }
 
 export interface ReportsParams {
