@@ -705,16 +705,16 @@ function CategoryManagementContent() {
               Atenção!
             </AlertDialogTitle>
             <AlertDialogDescription className="space-y-2 text-sm text-muted-foreground">
-              <p>
+              <span className="block">
                 Você está prestes a remover{" "}
                 <strong className="text-foreground">
                   &quot;{deleteTarget?.name}&quot;
                 </strong>{" "}
                 das categorias.
-              </p>
-              <p className="font-medium text-red-600 dark:text-red-400">
+              </span>
+              <span className="block font-medium text-red-600 dark:text-red-400">
                 Esta ação não poderá ser desfeita.
-              </p>
+              </span>
             </AlertDialogDescription>
           </AlertDialogHeader>
 
