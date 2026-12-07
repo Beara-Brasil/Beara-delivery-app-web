@@ -1,6 +1,7 @@
 import {
   Bike,
   ChefHat,
+  Headset,
   Store,
   Wallet,
   type LucideIcon,
@@ -51,6 +52,12 @@ const DELIVERIES: WorkspaceLink = {
   icon: Bike,
 };
 
+const SUPPORT: WorkspaceLink = {
+  label: "Atendimento",
+  href: "/support",
+  icon: Headset,
+};
+
 const FINANCIAL: WorkspaceLink = {
   label: "Financeiro",
   href: "/financial-management/dashboard",
@@ -71,6 +78,8 @@ export const WORKSPACE_LINKS_BY_ROLE: Record<string, WorkspaceLink[]> = {
   cook: [KITCHEN],
   delivery: [DELIVERIES],
   financial: [FINANCIAL],
+  // Atendente do chat de suporte: só a tela de atendimento.
+  support: [SUPPORT],
 };
 
 /**

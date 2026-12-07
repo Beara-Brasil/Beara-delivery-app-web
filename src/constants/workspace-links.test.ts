@@ -90,3 +90,18 @@ describe("menu e permissao nao divergem", () => {
     }
   });
 });
+
+describe("atendente do suporte", () => {
+  it("vê só o Atendimento, que a role alcança", () => {
+    expect(labels("support")).toEqual(["Atendimento"]);
+    expect(getPrimaryWorkspaceLink("support")?.href).toBe("/support");
+    expect(hasRoutePermission("/support", "support")).toBe(true);
+  });
+
+  it("nenhuma outra role vê o Atendimento nem acessa /support", () => {
+    for (const role of ["client", "owner", "admin", "manager", "financial", "cook", "delivery"]) {
+      expect(labels(role)).not.toContain("Atendimento");
+      expect(hasRoutePermission("/support", role)).toBe(false);
+    }
+  });
+});

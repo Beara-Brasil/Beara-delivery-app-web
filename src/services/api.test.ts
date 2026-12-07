@@ -590,4 +590,42 @@ describe("encodeOrderId - chave do carrinho (LDMF-556)", () => {
     expect(url).toBe("/api/proxy/order/cart%3Ax%2F..%2F..%2Ffinancial%2Fpayment");
     expect(url).not.toContain("/../");
   });
+
+  describe("chat de suporte", () => {
+    it("abre conversa autenticada, com pedido só quando informado", async () => {
+      vi.mocked(fetch).mockResolvedValue(jsonResponse({ id: "conv-1" }));
+      await apiService.support.openConversation();
+      await apiService.support.openConversation("pedido-1");
+
+      const [first, second] = vi.mocked(fetch).mock.calls;
+      expect(first[0]).toBe("/api/proxy/support/conversations");
+      expect(first[1]).toMatchObject({ method: "POST", body: "{}" });
+      expect((first[1]?.headers as Record<string, string>)["X-Auth-Required"]).toBe("1");
+      expect(second[1]).toMatchObject({ body: JSON.stringify({ orderId: "pedido-1" }) });
+    });
+
+    it("histórico e fila usam paginação e status na query", async () => {
+      vi.mocked(fetch).mockResolvedValue(jsonResponse({ data: [], meta: {} }));
+      await apiService.support.getMessages("conv-1", { page: 2, limit: 50 });
+      await apiService.support.getQueue({ status: "closed", page: 1, limit: 20 });
+
+      const urls = vi.mocked(fetch).mock.calls.map(([url]) => url);
+      expect(urls).toEqual([
+        "/api/proxy/support/conversations/conv-1/messages?page=2&limit=50",
+        "/api/proxy/support/queue?status=closed&page=1&limit=20",
+      ]);
+    });
+
+    it("assumir e encerrar são POST na conversa", async () => {
+      vi.mocked(fetch).mockResolvedValue(jsonResponse({ id: "conv-1" }));
+      await apiService.support.assign("conv-1");
+      await apiService.support.close("conv-1");
+
+      const calls = vi.mocked(fetch).mock.calls.map(([url, init]) => [url, init?.method]);
+      expect(calls).toEqual([
+        ["/api/proxy/support/conversations/conv-1/assign", "POST"],
+        ["/api/proxy/support/conversations/conv-1/close", "POST"],
+      ]);
+    });
+  });
 });
