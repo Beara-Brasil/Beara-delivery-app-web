@@ -72,7 +72,8 @@ export function Providers({ children }: ProvidersProps) {
           closeButton
           duration={4000}
         />
-        <ReactQueryDevtools initialIsOpen={false} />
+        {/* Canto esquerdo: o direito é do botão do chat de suporte. */}
+        <ReactQueryDevtools initialIsOpen={false} buttonPosition="bottom-left" />
       </ConfirmProvider>
     </QueryClientProvider>
   )

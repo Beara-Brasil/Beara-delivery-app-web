@@ -1440,7 +1440,8 @@ export const useCartActions = () => {
   syncCartFromBackendRef.current = syncCartFromBackend;
 
   useEffect(() => {
-    if (!user?.id) return;
+    // Atendente do suporte não compra: o back nega o carrinho para esse papel.
+    if (!user?.id || user.role === "support") return;
 
     const now = Date.now();
     if (now - lastSyncAttempt < SYNC_THROTTLE_MS) return;
@@ -1452,7 +1453,7 @@ export const useCartActions = () => {
     syncCartFromBackendRef.current().catch(() => {
       // Ignore errors - doesn't block UX
     });
-  }, [user?.id]);
+  }, [user?.id, user?.role]);
 
   // CLEANUP: ao desmontar, envia na hora as rajadas que ainda estavam no
   // debounce - descartar o timer perdia o clique feito logo antes de sair

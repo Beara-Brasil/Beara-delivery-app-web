@@ -1,4 +1,5 @@
 import { ErrorBoundary } from "@/components/error-boundary";
+import { ChatWidget } from "@/components/chat-widget";
 import { ThemeProvider } from "@/components/theme-provider";
 import { AppFrame } from "@/components/ui/app-frame";
 import { AuthProvider } from "@/contexts/auth-provider";
@@ -22,6 +23,9 @@ const figtree = Figtree({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(
+    process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000",
+  ),
   title: {
     default: "Beara Delivery",
     template: "%s | Beara Delivery",
@@ -101,6 +105,7 @@ export default function RootLayout({
                 <NotificationsProvider>
                   <AppFrame>
                     <Suspense fallback={null}>{children}</Suspense>
+                    <ChatWidget />
                   </AppFrame>
                 </NotificationsProvider>
               </AuthProvider>

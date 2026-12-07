@@ -73,6 +73,7 @@ O acesso vem de `src/middleware.ts`. "Visitante" é quem não fez login.
 | `/menu-management` | Cardápio (pratos, tamanhos, complementos, duplicar) | owner, admin, manager |
 | `/category-management` | Categorias (ordenar, desativar, prévia) | owner, admin, manager |
 | `/kitchen` | Cozinha (KDS) e comanda impressa | owner, admin, manager, cook |
+| `/support` | Atendimento do chat de suporte: fila, assumir, responder, encerrar | support (atendente da plataforma) |
 | `/team-management` | Equipe | owner, admin, manager |
 | `/company-profile` | Perfil da empresa, horários, endereço | owner, admin |
 | `/financial-management/dashboard` | Dashboard financeiro | owner, admin, manager, financial |

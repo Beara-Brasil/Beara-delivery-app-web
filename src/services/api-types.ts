@@ -82,6 +82,42 @@ export interface PaginationParams {
   limit?: number;
 }
 
+/** Chat de suporte (back: docs/support-chat.md). */
+export type SupportConversationStatus = "open" | "closed";
+
+export interface SupportPerson {
+  id: string;
+  name: string;
+  photoUrl: string | null;
+}
+
+export interface SupportMessage {
+  id: string;
+  conversationId: string;
+  authorId: string;
+  body: string;
+  created_at: string;
+  read_at: string | null;
+}
+
+export interface SupportConversation {
+  id: string;
+  requesterId: string;
+  companyId: string | null;
+  orderId: string | null;
+  assignedToId: string | null;
+  status: SupportConversationStatus;
+  lastMessageAt: string;
+  created_at: string;
+  closed_at: string | null;
+  requester?: SupportPerson;
+  assignedTo?: SupportPerson | null;
+  company?: { id: string; tradeName: string } | null;
+  order?: { id: string; orderNumber: number | null } | null;
+  /** Só a última mensagem. */
+  messages?: SupportMessage[];
+}
+
 /** `getCompanyOrders` / `getCompanyOrdersByStatus` — filtro de intervalo (ISO 8601, inclusivo). */
 export interface OrderDateRangeParams extends PaginationParams {
   startDate?: string;

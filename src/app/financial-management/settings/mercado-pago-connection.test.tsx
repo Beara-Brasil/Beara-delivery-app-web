@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { MercadoPagoConnection } from "./mercado-pago-connection";
 
@@ -42,7 +42,7 @@ describe("Conexão com o Mercado Pago (LDMF-516)", () => {
     renderComponent();
 
     expect(
-      await screen.findByText("Conectar Conta Mercado Pago"),
+      await screen.findByText("Receba pagamentos online"),
     ).toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: "Conectar Mercado Pago" }),
@@ -67,7 +67,7 @@ describe("Conexão com o Mercado Pago (LDMF-516)", () => {
     ).toBeInTheDocument();
     expect(
       screen.getByText(
-        "Conta 485859278, conectada em 25/11/2026, autorização válida até 24/05/2027.",
+        "Conta 485859278 · válida até 24/05/2027",
       ),
     ).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Reconectar" })).toBeEnabled();
@@ -90,7 +90,7 @@ describe("Conexão com o Mercado Pago (LDMF-516)", () => {
     renderComponent();
 
     expect(
-      await screen.findByText("Conexão com o Mercado Pago expirada"),
+      await screen.findByText("Conexão expirada"),
     ).toBeInTheDocument();
     expect(screen.getByText(/venceu em 10\/01\/2026/)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Reconectar" })).toBeEnabled();
@@ -108,5 +108,14 @@ describe("Conexão com o Mercado Pago (LDMF-516)", () => {
     expect(
       screen.getByRole("button", { name: "Conectar Mercado Pago" }),
     ).toBeEnabled();
+  });
+
+  it("o botão Como funciona? explica a conexão sob demanda", async () => {
+    oauthStatus.mockResolvedValue({ success: true, data: disconnected });
+    renderComponent();
+    fireEvent.click(await screen.findByRole("button", { name: "Como funciona?" }));
+    expect(
+      await screen.findByText("Você entra no Mercado Pago e autoriza a Beara."),
+    ).toBeInTheDocument();
   });
 });
