@@ -4,10 +4,15 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 // replayIntegration para ver o que ele recebe, sem subir o SDK de verdade.
 const init = vi.fn();
 const replayIntegration = vi.fn(() => ({ name: "Replay" }));
+const captureRouterTransitionStart = vi.fn();
 
-vi.mock("@sentry/nextjs", () => ({ init, replayIntegration }));
+vi.mock("@sentry/nextjs", () => ({
+  init,
+  replayIntegration,
+  captureRouterTransitionStart,
+}));
 
-describe("sentry.client.config", () => {
+describe("instrumentation-client (Sentry cliente)", () => {
   beforeEach(() => {
     vi.resetModules();
     init.mockClear();
@@ -15,9 +20,10 @@ describe("sentry.client.config", () => {
   });
 
   it("nao liga o Session Replay (gravava a tela o tempo todo; LDMF-477)", async () => {
-    await import("../../sentry.client.config");
+    const mod = await import("../instrumentation-client");
 
     expect(init).toHaveBeenCalledTimes(1);
+    expect(mod.onRouterTransitionStart).toBe(captureRouterTransitionStart);
     const opcoes = init.mock.calls[0][0];
 
     expect(replayIntegration).not.toHaveBeenCalled();
@@ -29,7 +35,7 @@ describe("sentry.client.config", () => {
 
   it("continua capturando erro: liga o SDK quando ha DSN", async () => {
     vi.stubEnv("NEXT_PUBLIC_SENTRY_DSN", "https://chave@o0.ingest.sentry.io/0");
-    await import("../../sentry.client.config");
+    await import("../instrumentation-client");
 
     expect(init.mock.calls[0][0].enabled).toBe(true);
     vi.unstubAllEnvs();

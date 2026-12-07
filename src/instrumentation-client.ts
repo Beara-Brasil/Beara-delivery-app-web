@@ -1,10 +1,8 @@
-// Sentry no navegador do cliente. O withSentryConfig injeta este arquivo no
-// bundle do cliente (build com webpack). Desde o Next 15.3 o caminho
-// recomendado e o instrumentation-client.ts: o build do Sentry avisa, e com
-// Turbopack este arquivo deixa de funcionar. Migrar fica para card proprio
-// (LDMF-558).
+// Sentry no navegador do cliente (Next 15.3+). Carregado automaticamente pelo
+// Next tanto no build webpack quanto no Turbopack, substituindo o legado
+// sentry.client.config.ts.
 import * as Sentry from "@sentry/nextjs";
-import { SENTRY_DATA_COLLECTION } from "./src/lib/monitoring";
+import { SENTRY_DATA_COLLECTION } from "./lib/monitoring";
 
 const dsn = process.env.NEXT_PUBLIC_SENTRY_DSN;
 
@@ -23,3 +21,5 @@ Sentry.init({
   // ~1,4 s para ~4 s e somava 3-4 MB por aba. A captura de erro (stack,
   // navegador, URL) continua igual; so o video sai.
 });
+
+export const onRouterTransitionStart = Sentry.captureRouterTransitionStart;
