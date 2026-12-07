@@ -1,7 +1,9 @@
 import { ErrorBoundary } from "@/components/error-boundary";
+import { ChatWidget } from "@/components/chat-widget";
 import { ThemeProvider } from "@/components/theme-provider";
 import { AppFrame } from "@/components/ui/app-frame";
 import { AuthProvider } from "@/contexts/auth-provider";
+import { NAV_COLLAPSE_SCRIPT } from "@/lib/nav-collapse";
 import { Providers } from "@/providers";
 import { NotificationsProvider } from "@/providers/notifications-provider";
 import { GeistMono } from "geist/font/mono";
@@ -21,6 +23,9 @@ const figtree = Figtree({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(
+    process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000",
+  ),
   title: {
     default: "Beara Delivery",
     template: "%s | Beara Delivery",
@@ -84,6 +89,12 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="pt-BR" suppressHydrationWarning>
+      <head>
+        {/* Menu lateral recolhido: aplica antes da primeira pintura, senão
+            ele abre largo e encolhe na hidratação. Texto fixo, sem dado de
+            fora. */}
+        <script dangerouslySetInnerHTML={{ __html: NAV_COLLAPSE_SCRIPT }} />
+      </head>
       <body
         className={`font-sans ${figtree.variable} ${GeistMono.variable} antialiased`}
       >
@@ -94,6 +105,7 @@ export default function RootLayout({
                 <NotificationsProvider>
                   <AppFrame>
                     <Suspense fallback={null}>{children}</Suspense>
+                    <ChatWidget />
                   </AppFrame>
                 </NotificationsProvider>
               </AuthProvider>

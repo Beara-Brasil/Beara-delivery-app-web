@@ -2,7 +2,7 @@
 
 O back é um NestJS em repositório separado (`like-delivery-backend`). A
 documentação dos contratos fica lá, na pasta `docs/`. **Não invente
-contrato:** se a doc do back não cobre, pergunte (regra do `CLAUDE.md`).
+contrato:** se a doc do back não cobre, pergunte (regra do `AGENTS.md`).
 
 ## O caminho de um dado
 
@@ -43,6 +43,17 @@ if (res.success && res.data) {
 - O login passa pelas rotas do próprio Next (`/api/auth/login`, `register`,
   `session`, `logout`, `reset-password`). O token do back fica no cookie
   `like_session`, `httpOnly`: o JavaScript da página **não consegue ler**.
+- **O "Sair" invalida o token no back** (LDMF-553). O `/api/auth/logout`
+  chama `POST /auth/logout` do back com o token e só depois apaga o cookie.
+  O back grava o `jti` do token como revogado até ele expirar e recusa token
+  revogado em toda requisição. Se o back falhar ou passar de 3 s, o cookie
+  sai do mesmo jeito. A rota foi conferida no código do back
+  (`auth.controller.ts`); a doc do back ainda não citava.
+- `login`, `register` e `reset-password` aceitam só `Content-Type:
+  application/json` (415 se não for) e respondem 400 para corpo inválido
+  (LDMF-554, `src/lib/read-json-body.ts`). Sem isso, um formulário de outro
+  site mandava `text/plain` montado como JSON e logava a vítima na conta do
+  atacante.
 - O proxy só põe o `Authorization: Bearer` quando a chamada pede, com o
   cabeçalho `X-Auth-Required: 1`. No `apiService`, isso é o parâmetro
   `requiresAuth`.
@@ -63,15 +74,45 @@ if (res.success && res.data) {
   client, e a pessoa entrava como cliente comum mesmo já sendo dona.
   Sem login, sai também quando a empresa é recusada: a mensagem pede login,
   e um timeout do `POST /company` pode ter gravado a empresa mesmo assim.
+- **O cadastro de restaurante sem login pede o código do e-mail**
+  (LDMF-570). O back cria toda conta nova como `pending` e recusa o login
+  até o `POST /user/complet`. O `/api/auth/register` avisa com
+  `sessionCreated: false` quando o login logo depois do cadastro não
+  aconteceu; aí a tela pede o código, confirma a conta, faz o login e só
+  então chama o `POST /company`. Sem isso, o `POST /company` saía sem token
+  ("Token inválido ou ausente") e a conta ficava de cliente, sem empresa.
 
 ### 3. Cache do proxy
 
-- GET **sem** auth sai com `private, max-age=20`: o navegador guarda por 20
-  segundos.
+- GET **sem** auth sai com `private, max-age=20, stale-while-revalidate=100`:
+  o navegador usa a resposta guardada por 20 segundos e, até 2 min, ainda
+  entrega a guardada enquanto busca outra por trás.
+- O navegador só descarta essa resposta depois de um POST/PUT/PATCH **na
+  mesma URL**. Quando a tela muda o dado por outra URL e depois lê uma rota
+  pública, a leitura volta com o dado de antes. Exemplo: `POST /reviews` e
+  `GET /reviews?targetType=COMPANY&targetId=...` (LDMF-597). Nesses casos,
+  leia de novo com `cache: "reload"` (parâmetro `cache` do `apiRequest`;
+  nas avaliações, `getByCompany(id, { fresh: true })`). O `invalidateQueries`
+  sozinho não resolve: ele refaz a chamada, e o navegador devolve a resposta
+  guardada.
 - Todo o resto sai com `no-store`.
 - Era `public` até o LDMF-348. Com `public`, o CDN da Vercel guardava a
   resposta e a tela mostrava dado velho por até ~2 min depois de salvar.
   **Não volte para `public`.**
+
+### 3.1. O que o proxy repassa (LDMF-555)
+
+- Do navegador para o back, só passam `accept`, `accept-language`,
+  `content-type`, `user-agent` e `x-forwarded-for`. O back lê o
+  `user-agent` na prova de aceite dos termos e o IP pelo `x-forwarded-for`.
+  Cabeçalho novo que o back precisar tem que entrar nessa lista
+  (`FORWARDED_HEADERS` em `src/app/api/proxy/[...path]/route.ts`).
+- Cada chamada ganha um `x-request-id` novo, que vai ao back e volta na
+  resposta. O que vier do navegador é descartado.
+- Tempo limite de 90 s (folga para o back de teste acordar no Render):
+  passou disso, 504. Falha de rede vira 502.
+- Toda resposta sai com `Content-Security-Policy: default-src 'none';
+  sandbox` e `nosniff`: aberta direto na barra, não vira página com script.
 
 ### 4. Listas paginadas: use `toPaginated`
 
@@ -98,6 +139,10 @@ minuto (LDMF-374). Quem não fizer isso mostra dado de até 5 min atrás.
 Ao sair ou trocar de conta, o cache é limpo (`bindQueryCacheToUser`, em
 `src/lib/query-cache-session.ts`), para a conta nova não ver dado da
 anterior.
+
+O "Sair" do menu também apaga o cookie `userLocation` (ponto da home, com
+endereço e coordenada), para a próxima pessoa no aparelho não ver o
+endereço da anterior (LDMF-556). O cookie sai com `Secure` em https.
 
 ## Zustand (estado global)
 
@@ -127,6 +172,7 @@ Os sockets conectam **direto** do navegador ao back
 | Cozinha | `/orders`, com polling de reserva se o socket cair | `src/hooks/use-kitchen-orders.ts` |
 | Entregador | rastreio da entrega | `src/features/courier/hooks/use-delivery-driver.ts` |
 | Cliente acompanhando o pedido | rastreio da entrega | `src/components/order-status-tracker` |
+| Chat de suporte (botão flutuante, logado, exceto atendente) | `/support`; histórico e abertura pelo `apiService.support` (contrato em `docs/support-chat.md` do back) | `src/hooks/use-chat.ts`, `src/components/chat-widget` |
 
 Na cozinha abrem duas conexões (a das notificações e a da cozinha). Custo
 pequeno, medido no LDMF-479.

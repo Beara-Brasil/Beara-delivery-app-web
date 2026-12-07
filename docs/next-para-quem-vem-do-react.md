@@ -36,7 +36,7 @@ arquivo precisa começar com `"use client"`.
 
 Este app é quase todo client-side, então você vai ver `"use client"` na
 maioria das telas e componentes. **Isso é o correto aqui, não é um erro.**
-A regra do `CLAUDE.md` é só não colocar `"use client"` em componente que
+A regra de [`regras-de-codigo.md`](./regras-de-codigo.md) é só não colocar `"use client"` em componente que
 não precisa.
 
 ## 3. O servidor do Next também é um "back"
@@ -69,7 +69,7 @@ verdade é o back.
 O `<Image>` do Next otimiza a imagem, mas **exige o host declarado** em
 `images.remotePatterns` no `next.config.mjs`. Host não declarado derruba a
 tela inteira (tela branca). Algumas imagens continuam `<img>` de propósito.
-As regras estão no `CLAUDE.md`, seção "Imagens".
+As regras estão em [`regras-de-codigo.md`](./regras-de-codigo.md), seção "Imagens".
 
 ## 6. Variáveis de ambiente
 

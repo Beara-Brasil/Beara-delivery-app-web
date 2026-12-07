@@ -9,9 +9,9 @@
  * botão "+" some (usado na prévia do admin). Itens indisponíveis sempre
  * aparecem esmaecidos com o selo "Indisponível".
  */
-import Image from "next/image";
 import { Plus } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import { GlassPhoto } from "@/components/ui/glass-photo";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { getImageUrl, slugify } from "@/lib/menu-grouping";
@@ -135,13 +135,15 @@ export function MenuItemsList({
                       </div>
 
                       <div className="relative h-[92px] w-[92px] shrink-0">
-                        <Image
+                        {/* Vidro fosco nas sobras da foto, como no modal do
+                            produto, em vez de faixas cinza (ML-03). */}
+                        <GlassPhoto
                           width={184}
                           height={184}
                           src={getImageUrl(item)}
                           alt={item.name}
                           className={cn(
-                            "h-full w-full rounded-[10px] bg-muted object-contain",
+                            "rounded-[10px] bg-muted",
                             !isAvailable && "opacity-60",
                           )}
                         />

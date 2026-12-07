@@ -1,4 +1,5 @@
 import { Button } from "@/components/ui/button";
+import { GlassPhoto } from "@/components/ui/glass-photo";
 import {
   Carousel,
   CarouselContent,
@@ -26,7 +27,6 @@ import { Minus, Plus, X } from "lucide-react";
 import type { Category, Product } from "@/services/api";
 import type { ProductCategory } from "@/types/restaurant";
 
-import Image from "next/image";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { SelectOptions } from "../select-options";
@@ -469,35 +469,37 @@ export function CustomizeOrder({
         className="flex w-[calc(100%-2rem)] max-h-[86dvh] max-w-[440px] flex-col gap-0 overflow-hidden rounded-2xl border-0 p-0 shadow-2xl sm:w-full sm:rounded-2xl"
       >
         {/* Header image. object-contain + altura maior pra não cortar/dar
-            zoom na foto do prato; o bg-muted preenche as sobras (LDMF-454). */}
-        <div className="relative h-[160px] shrink-0 bg-muted">
+            zoom na foto do prato (LDMF-454); 220/280 px para a foto ter
+            destaque (ML-03). As sobras dos lados mostram a
+            própria foto atrás de um vidro fosco, em vez de faixas cinza (ML-03). */}
+        <div className="relative h-[220px] shrink-0 overflow-hidden bg-muted sm:h-[280px]">
           {images.length > 1 ? (
             <Carousel setApi={setImageApi} className="h-full" opts={{ loop: true }}>
-              <CarouselContent className="ml-0 h-[160px]">
+              <CarouselContent className="ml-0 h-[220px] sm:h-[280px]">
                 {images.map((image, index) => (
                   <CarouselItem key={index} className="h-full pl-0">
-                    <Image
-                      width={440}
-                      height={160}
+                    <GlassPhoto
+                      inset
+                      width={880}
+                      height={560}
                       src={image.url || "/placeholder.svg"}
                       alt={`${productData.name} - foto ${index + 1}`}
-                      className="h-full w-full object-contain"
                     />
                   </CarouselItem>
                 ))}
               </CarouselContent>
             </Carousel>
           ) : (
-            <Image
-              width={440}
-              height={160}
+            <GlassPhoto
+              inset
+              width={880}
+              height={560}
               src={images[0].url || "/placeholder.svg"}
               alt={productData.name}
-              className="absolute inset-0 h-full w-full object-contain"
             />
           )}
 
-          <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/45 to-transparent" />
+          <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/30 to-transparent" />
 
           {images.length > 1 && (
             <div className="pointer-events-none absolute bottom-2 left-1/2 z-20 flex -translate-x-1/2 items-center gap-1.5">

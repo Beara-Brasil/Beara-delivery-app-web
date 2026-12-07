@@ -1,4 +1,5 @@
 import { withSentryConfig } from '@sentry/nextjs/config';
+import { defaultApiUrl } from './src/lib/api-defaults.mjs';
 
 /**
  * Constrói as origens de API e WebSocket para a CSP a partir da URL base.
@@ -49,7 +50,8 @@ export function getApiAndSocketOrigins(apiUrl) {
  */
 export function buildContentSecurityPolicy({
   isDev = process.env.NODE_ENV === 'development',
-  apiUrl = process.env.NEXT_PUBLIC_API_URL,
+  // Sem variável, o back padrão (LDMF-557) também entra no connect-src.
+  apiUrl = process.env.NEXT_PUBLIC_API_URL || defaultApiUrl(),
   reportUri = process.env.CSP_REPORT_URI,
 } = {}) {
   const apiOrigins = getApiAndSocketOrigins(apiUrl);
@@ -83,6 +85,7 @@ export function buildContentSecurityPolicy({
     'https://*.s3.us-east-2.amazonaws.com',
     'https://*.s3.amazonaws.com',
     'https://pub-e75b88e293b14bb3978db5a6fe91a9bd.r2.dev',
+    'https://pub-e7fb37dd522a4cd297fc910dc5e66b96.r2.dev',
     'https://*.r2.dev',
     'https://tile.openstreetmap.org',
     'https://*.tile.openstreetmap.org',
@@ -175,6 +178,14 @@ export function getCspHeader() {
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
+  // Não anuncia "X-Powered-By: Next.js" (LDMF-554).
+  poweredByHeader: false,
+  // Back padrão quando não há API_URL/NEXT_PUBLIC_API_URL (LDMF-557): back de
+  // teste fora da Vercel, banco real na Vercel. Calculado no build e
+  // embutido no servidor e no navegador.
+  env: {
+    NEXT_PUBLIC_DEFAULT_API_URL: defaultApiUrl(),
+  },
   typescript: {
     ignoreBuildErrors: false,
   },
@@ -199,7 +210,11 @@ const nextConfig = {
       {
         protocol: 'https',
         hostname: 'pub-e75b88e293b14bb3978db5a6fe91a9bd.r2.dev',
-      }
+      },
+      {
+        protocol: 'https',
+        hostname: 'pub-e7fb37dd522a4cd297fc910dc5e66b96.r2.dev',
+      },
     ],
   },
   async headers() {
@@ -211,6 +226,14 @@ const nextConfig = {
           {
             key: 'X-Frame-Options',
             value: 'DENY',
+          },
+          {
+            // HSTS próprio (LDMF-554): não depende de a Vercel mandar no
+            // domínio. Sem includeSubDomains para não forçar https em outros
+            // subdomínios de quem hospeda. O navegador ignora em http, então
+            // o localhost não é afetado.
+            key: 'Strict-Transport-Security',
+            value: 'max-age=63072000',
           },
           {
             key: 'X-Content-Type-Options',

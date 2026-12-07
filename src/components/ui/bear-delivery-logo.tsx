@@ -28,11 +28,14 @@ export function BearDeliveryLogo({
   iconOnlyBelow,
   dark = false,
   className = "",
+  wordmarkClassName = "",
 }: {
   small?: boolean;
   iconOnlyBelow?: keyof typeof HIDE_WORDMARK_BELOW;
   dark?: boolean;
   className?: string;
+  /** Classes extras do nome ao lado do ícone (ex.: esconder no menu recolhido). */
+  wordmarkClassName?: string;
 }) {
   return (
     <div
@@ -54,7 +57,7 @@ export function BearDeliveryLogo({
       <div
         className={`leading-none tracking-tight ${
           iconOnlyBelow ? HIDE_WORDMARK_BELOW[iconOnlyBelow] : ""
-        } ${dark ? "text-white" : "text-foreground"}`}
+        } ${dark ? "text-white" : "text-foreground"} ${wordmarkClassName}`}
       >
         <span className={`font-black ${small ? "text-[13px]" : "text-[17px]"}`}>
           BEARA

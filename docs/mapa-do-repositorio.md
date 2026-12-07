@@ -31,6 +31,8 @@ src/
 e2e/                Testes Playwright
 scripts/            Back de teste das notificações e geração dos sons
 docs/               Esta documentação
+.claude/            Travas e skills do Claude Code (explicadas em docs/claude/)
+.github/            Modelo de PR
 ```
 
 ### Onde colocar código novo
@@ -71,6 +73,7 @@ O acesso vem de `src/middleware.ts`. "Visitante" é quem não fez login.
 | `/menu-management` | Cardápio (pratos, tamanhos, complementos, duplicar) | owner, admin, manager |
 | `/category-management` | Categorias (ordenar, desativar, prévia) | owner, admin, manager |
 | `/kitchen` | Cozinha (KDS) e comanda impressa | owner, admin, manager, cook |
+| `/support` | Atendimento do chat de suporte: fila, assumir, responder, encerrar | support (atendente da plataforma) |
 | `/team-management` | Equipe | owner, admin, manager |
 | `/company-profile` | Perfil da empresa, horários, endereço | owner, admin |
 | `/financial-management/dashboard` | Dashboard financeiro | owner, admin, manager, financial |
@@ -82,7 +85,11 @@ O acesso vem de `src/middleware.ts`. "Visitante" é quem não fez login.
 
 As telas de gestão usam a casca `AdminPageLayout`
 (`src/components/admin-page-layout`) com o menu lateral
-`sidebar-menu-management`.
+`sidebar-menu-management`, que no PC recolhe para só ícones.
+
+As telas do cliente com o cabeçalho fixo (`MainHeader`) ganham no PC o menu
+lateral `app-nav-rail`, com os mesmos destinos da barra de baixo do celular
+(`useAppNavItems`). A lista de telas está em `src/constants/app-rail-routes.ts`.
 
 ### Entregador
 

@@ -36,7 +36,11 @@ const ACTIVE_ORDERS_POLL_MS = 30 * 1000
  * O endpoint devolve todos os pedidos sem filtro de status - o rótulo de cada
  * status cuida de diferenciá-los na tela.
  */
-export const useUserOrders = () => {
+/**
+ * `enabled`: o contador do ícone de Pedidos (useAppNavItems) só consulta
+ * para conta de cliente; o padrão continua consultando para qualquer logado.
+ */
+export const useUserOrders = ({ enabled = true }: { enabled?: boolean } = {}) => {
   const { user, isAuthenticated } = useAuthStore()
 
   return useQuery({
@@ -63,7 +67,7 @@ export const useUserOrders = () => {
           new Date(first.created_at).getTime(),
       )
     },
-    enabled: !!isAuthenticated,
+    enabled: !!isAuthenticated && enabled,
     // O padrao global do app e cache agressivo com `refetchOnMount: false`.
     // Para pedidos isso congela a tela: a loja avanca o status e o cliente
     // continua vendo o anterior mesmo entrando de novo em "Meus pedidos".

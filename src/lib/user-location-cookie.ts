@@ -1,4 +1,9 @@
 import { parseCoords } from "@/lib/geocode";
+import {
+  LOCATION_CHANGED_EVENT,
+  secureCookieAttribute,
+  USER_LOCATION_COOKIE,
+} from "@/lib/user-location-cookie-base";
 import type { UserLocation } from "@/types/restaurant";
 
 /**
@@ -6,10 +11,11 @@ import type { UserLocation } from "@/types/restaurant";
  * entregam (a busca de lojas vai sem token, então vale também para quem está
  * logado). Todo mundo que grava ou lê o cookie passa por aqui (LDMF-260).
  */
-export const USER_LOCATION_COOKIE = "userLocation";
-
-/** Evento que o header e a home escutam para reler o cookie. */
-export const LOCATION_CHANGED_EVENT = "locationChanged";
+export {
+  clearUserLocation,
+  LOCATION_CHANGED_EVENT,
+  USER_LOCATION_COOKIE,
+} from "@/lib/user-location-cookie-base";
 
 const MAX_AGE_SECONDS = 86400;
 
@@ -50,13 +56,16 @@ export function readUserLocation(): StoredUserLocation | null {
   }
 }
 
-/** Grava o cookie com a origem do ponto e avisa quem escuta. */
+/**
+ * Grava o cookie com a origem do ponto e avisa quem escuta. Sai com `Secure`
+ * em https (LDMF-556).
+ */
 export function writeUserLocation(
   location: Omit<StoredUserLocation, "source">,
   source: LocationSource,
 ) {
   const value = encodeURIComponent(JSON.stringify({ ...location, source }));
-  document.cookie = `${USER_LOCATION_COOKIE}=${value}; path=/; max-age=${MAX_AGE_SECONDS}; SameSite=Lax`;
+  document.cookie = `${USER_LOCATION_COOKIE}=${value}; path=/; max-age=${MAX_AGE_SECONDS}; SameSite=Lax${secureCookieAttribute()}`;
   window.dispatchEvent(new Event(LOCATION_CHANGED_EVENT));
 }
 

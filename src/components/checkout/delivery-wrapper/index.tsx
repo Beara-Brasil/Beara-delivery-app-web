@@ -14,6 +14,8 @@ import { useAuthStore } from "@/stores/auth-store";
 
 import { ArrowLeft, ShieldCheck, Store, ThumbsUp } from "lucide-react";
 
+import { ONLINE_PAYMENT_OPTION } from "@/lib/online-payment";
+
 import {
   CHECKOUT_ADDRESS_FIELDS,
   CHECKOUT_FIELD_LABELS,
@@ -21,11 +23,13 @@ import {
   type CheckoutField,
   type CheckoutFieldErrors,
 } from "@/lib/checkout-validation";
-import { cn } from "@/lib/utils";
 
 import { AnimatedBackground } from "@/components/ui/animated-background";
+import { BearMascot } from "@/components/ui/bear-delivery-logo";
 import { GradientButton } from "@/components/ui/gradient-button";
 
+import { CheckoutStepper } from "@/components/checkout/checkout-ui";
+import { CheckoutSummaryCard } from "@/components/checkout/checkout-summary-card";
 import { DeliveryForm } from "@/components/checkout/delivery-form";
 import { OrderSummary } from "@/components/checkout/order-sumary";
 import { PaymentMethod } from "@/components/checkout/payment-method";
@@ -126,9 +130,7 @@ export function DeliveryWrapper() {
   const handleContinue = () => {
     if (!isStoreOpen) {
       toast.dismiss?.();
-      toast.error(
-        closedReason || "Este restaurante está fechado no momento.",
-      );
+      toast.error(closedReason || "Este restaurante está fechado no momento.");
       return;
     }
 
@@ -163,7 +165,9 @@ export function DeliveryWrapper() {
       if (isNewAddress) void addressEditor.addressForm.trigger();
 
       toast.error(describeMissingFields(errors));
-      document.getElementById(fieldElementId(missing[0], isNewAddress))?.focus();
+      document
+        .getElementById(fieldElementId(missing[0], isNewAddress))
+        ?.focus();
       return;
     }
 
@@ -182,9 +186,7 @@ export function DeliveryWrapper() {
 
     if (!isStoreOpen) {
       toast.dismiss?.();
-      toast.error(
-        closedReason || "Este restaurante está fechado no momento.",
-      );
+      toast.error(closedReason || "Este restaurante está fechado no momento.");
       return;
     }
 
@@ -303,97 +305,106 @@ export function DeliveryWrapper() {
         showNotifications={false}
         showMenu={false}
         showStoreCta={false}
+        trailing={
+          <span className="inline-flex h-9 items-center gap-1.5 rounded-full px-2 text-xs font-bold text-emerald-700 dark:text-emerald-400 sm:text-sm">
+            <ShieldCheck className="h-4 w-4" />
+            Pagamento seguro
+          </span>
+        }
       />
 
-      <main className="min-h-screen bg-muted px-3 pb-40 pt-20 sm:px-5">
-        <div className="mx-auto max-w-[640px]">
-          <div className="mb-3 flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              aria-label="Voltar"
-              onClick={handleBack}
-              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-border bg-card text-foreground shadow-sm transition-colors hover:border-brand-300 dark:hover:border-brand-700 hover:text-brand-600 dark:hover:text-brand-400"
-            >
-              <ArrowLeft className="h-4 w-4" />
-            </button>
+      <main className="relative min-h-screen overflow-hidden bg-gradient-to-b from-brand-50/70 via-muted to-muted px-3 pb-44 pt-20 sm:px-5 sm:pt-24 dark:from-brand-950/20">
+        {/* Urso de fundo, só enfeite, no canto do PC. */}
+        <div
+          aria-hidden
+          className="pointer-events-none absolute -right-16 top-16 hidden opacity-[0.05] lg:block"
+        >
+          <BearMascot className="h-[360px] w-[360px] grayscale-[30%]" />
+        </div>
 
-            <div className="min-w-0 flex-1">
-              <h1 className="text-xl font-extrabold text-foreground">
-                Checkout
-              </h1>
-              {restaurant?.name && (
-                <p className="truncate text-xs font-semibold text-muted-foreground">
-                  {restaurant.name}
-                </p>
-              )}
+        <div className="relative mx-auto max-w-[1120px]">
+          <div className="mb-6 flex flex-wrap items-center gap-x-6 gap-y-4">
+            <div className="flex min-w-0 flex-1 items-center gap-3 sm:gap-4">
+              <button
+                type="button"
+                aria-label="Voltar"
+                onClick={handleBack}
+                className="flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-border/70 bg-card text-foreground shadow-[0_4px_14px_rgba(16,18,22,.08)] transition-all hover:-translate-x-0.5 hover:border-brand-300 hover:text-brand-600 dark:hover:border-brand-700 dark:hover:text-brand-400 sm:h-12 sm:w-12"
+              >
+                <ArrowLeft className="h-5 w-5" />
+              </button>
+
+              <div className="min-w-0">
+                <h1 className="text-2xl font-extrabold tracking-tight text-foreground sm:text-3xl">
+                  Checkout
+                </h1>
+                {restaurant?.name && (
+                  <p className="truncate text-sm font-medium text-muted-foreground sm:text-base">
+                    {restaurant.name}
+                  </p>
+                )}
+              </div>
             </div>
 
-            <span className="inline-flex h-7 shrink-0 items-center gap-1 rounded-md bg-emerald-50 dark:bg-emerald-950/40 px-2 text-[11px] font-bold text-emerald-700 dark:text-emerald-400">
-              <ShieldCheck className="h-3.5 w-3.5" />
-              Pagamento seguro
-            </span>
-          </div>
-
-          <div className="mb-4 flex items-center justify-center gap-2">
-            <button
-              type="button"
-              onClick={() => setStep(1)}
-              className={cn(
-                "flex h-7 items-center rounded-full px-3 text-[11px] font-extrabold transition-colors",
-                step === 1
-                  ? "bg-selected text-selected-foreground"
-                  : "bg-muted text-muted-foreground hover:bg-muted",
-              )}
-            >
-              1 Entrega
-            </button>
-            <span className="h-px w-3 shrink-0 bg-muted" />
-            <div
-              className={cn(
-                "flex h-7 items-center rounded-full px-3 text-[11px] font-extrabold",
-                step === 2
-                  ? "bg-selected text-selected-foreground"
-                  : "bg-muted text-muted-foreground",
-              )}
-            >
-              2 Pagamento
+            <div className="flex w-full justify-center sm:w-auto lg:flex-1 lg:justify-start">
+              <CheckoutStepper
+                step={step}
+                onGoToDelivery={() => {
+                  setStep(1);
+                  setDetailsOpen(false);
+                }}
+              />
             </div>
           </div>
 
-          {step === 1 ? (
-            <DeliveryForm
-              setSelectedAddressId={setSelectedAddressId}
-              handleAddressSelect={handleAddressSelect}
-              handleInputChange={handleInputChange}
-              applyCoords={applyCoords}
-              setAddressMode={setAddressMode}
-              setSaveAddress={setSaveAddress}
-              selectedAddressId={selectedAddressId}
-              loadingAddresses={loadingAddresses}
-              userAddresses={userAddresses}
-              deliveryInfo={deliveryInfo}
-              addressEditor={addressEditor}
-              addressMode={addressMode}
-              saveAddress={saveAddress}
-              newAddressBecomesDefault={newAddressBecomesDefault}
-              orderType={orderType}
-              setOrderType={setOrderType}
-              restaurant={restaurant}
-              hasCpf={hasCpf}
-              fieldErrors={fieldErrors}
-            />
-          ) : (
-            <PaymentMethod
-              setPaymentMethod={setPaymentMethod}
-              setNeedsChange={setNeedsChange}
-              setChangeAmount={setChangeAmount}
-              paymentMethod={paymentMethod}
-              availableMethods={availablePaymentMethods}
-              changeAmount={changeAmount}
-              needsChange={needsChange}
+          <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
+            <div className="min-w-0">
+              {step === 1 ? (
+                <DeliveryForm
+                  setSelectedAddressId={setSelectedAddressId}
+                  handleAddressSelect={handleAddressSelect}
+                  handleInputChange={handleInputChange}
+                  applyCoords={applyCoords}
+                  setAddressMode={setAddressMode}
+                  setSaveAddress={setSaveAddress}
+                  selectedAddressId={selectedAddressId}
+                  loadingAddresses={loadingAddresses}
+                  userAddresses={userAddresses}
+                  deliveryInfo={deliveryInfo}
+                  addressEditor={addressEditor}
+                  addressMode={addressMode}
+                  saveAddress={saveAddress}
+                  newAddressBecomesDefault={newAddressBecomesDefault}
+                  orderType={orderType}
+                  setOrderType={setOrderType}
+                  restaurant={restaurant}
+                  hasCpf={hasCpf}
+                  fieldErrors={fieldErrors}
+                />
+              ) : (
+                <PaymentMethod
+                  setPaymentMethod={setPaymentMethod}
+                  setNeedsChange={setNeedsChange}
+                  setChangeAmount={setChangeAmount}
+                  paymentMethod={paymentMethod}
+                  availableMethods={availablePaymentMethods}
+                  changeAmount={changeAmount}
+                  needsChange={needsChange}
+                  total={total}
+                />
+              )}
+            </div>
+
+            <CheckoutSummaryCard
+              className="sticky top-24 hidden lg:block"
+              cartItems={cartItems}
+              subtotal={subtotal}
+              deliveryFee={deliveryFee}
+              isDeliveryFeeKnown={isDeliveryFeeKnown}
+              discount={discount}
               total={total}
             />
-          )}
+          </div>
         </div>
       </main>
 
@@ -412,6 +423,7 @@ export function DeliveryWrapper() {
         detailsOpen={detailsOpen}
         onToggleDetails={() => setDetailsOpen((v) => !v)}
         onContinue={handleContinue}
+        isOnlinePayment={paymentMethod === ONLINE_PAYMENT_OPTION}
       />
     </AnimatedBackground>
   );

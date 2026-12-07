@@ -255,13 +255,14 @@ test.describe("Jornada do cliente", () => {
 
       await page.goto(`/order-status?orderId=${mockOrderId}`);
       await expect(
-        page.getByRole("heading", { name: "Acompanhe seu Pedido" }),
+        page.getByRole("heading", { name: "Acompanhe seu pedido" }),
       ).toBeVisible({ timeout: 15_000 });
-      await expect(page.getByText("Status do Pedido")).toBeVisible();
-      await expect(page.getByText("Informações de Entrega")).toBeVisible();
-      await expect(page.getByText("Resumo do Pedido")).toBeVisible();
+      await expect(page.getByText("Status do pedido")).toBeVisible();
+      await expect(page.getByRole("heading", { name: "Entrega", exact: true })).toBeVisible();
+      await expect(page.getByRole("heading", { name: "Seu pedido", exact: true })).toBeVisible();
+      await expect(page.getByRole("button", { name: "Voltar para Meus pedidos" })).toBeVisible();
       await expect(
-        page.getByRole("button", { name: "Ver Meus Pedidos" }),
+        page.getByRole("button", { name: "Ver meus pedidos" }),
       ).toBeVisible();
     });
   });

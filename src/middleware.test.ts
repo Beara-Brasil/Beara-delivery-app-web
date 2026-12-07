@@ -59,3 +59,17 @@ describe("middleware: área do entregador (LDMF-539)", () => {
     );
   });
 });
+
+describe("middleware: atendimento do suporte", () => {
+  it("só o atendente entra em /support; outros papéis vão para /unauthorized e visitante para o login", () => {
+    expect(middleware(request("/support", "support")).headers.get("location")).toBeNull();
+    for (const role of ["client", "owner", "manager", "admin"]) {
+      expect(middleware(request("/support", role)).headers.get("location")).toBe(
+        "http://localhost/unauthorized",
+      );
+    }
+    expect(middleware(request("/support")).headers.get("location")).toBe(
+      "http://localhost/?openAuth=true",
+    );
+  });
+});

@@ -78,6 +78,10 @@ import type {
   StaffInvite,
   OpeningHoursResponse,
   CompanyReviewsSummary,
+  CompanyReview,
+  CustomerPickup,
+  CreateReviewRequest,
+  UpdateReviewRequest,
   UpdateOpeningHoursRequest,
   Address,
   CreateAddressRequest,
@@ -106,9 +110,13 @@ import type {
   Delivery,
   CreateDeliveryRequest,
   MercadoPagoCheckoutResponse,
+  CheckoutPaymentStatusResponse,
   MercadoPagoOauthConnectResponse,
   MercadoPagoOauthCallbackResponse,
   MercadoPagoOauthStatusResponse,
+  SupportConversation,
+  SupportConversationStatus,
+  SupportMessage,
 } from "./api-types";
 
 /**
@@ -143,17 +151,22 @@ const getAuthUser = (): AuthUser | null => {
   }
 };
 
+/** Chave do carrinho no Redis: `cart:` + id do cliente (UUID no back). */
+const CART_KEY_PATTERN = /^cart:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 /**
- * Helper para encode de orderId na URL
- * Não faz encode de chaves Redis (que começam com 'cart:')
- * pois o backend precisa reconhecer o prefixo
+ * Helper para encode de orderId na URL.
+ *
+ * A chave do carrinho (`cart:<uuid>`) vai sem encode, porque o backend
+ * precisa reconhecer o prefixo. Só passa crua quando é exatamente esse
+ * formato (LDMF-556): antes, qualquer coisa começando com `cart:` passava, e
+ * um link `?orderId=cart:x/../../<rota>` fazia o navegador chamar outra rota
+ * do back com a sessão de quem abriu.
  */
 const encodeOrderId = (orderId: string): string => {
-  // Se é uma chave Redis, não fazer encode
-  if (orderId.startsWith("cart:")) {
+  if (CART_KEY_PATTERN.test(orderId)) {
     return orderId;
   }
-  // Para UUIDs normais, fazer encode
   return encodeURIComponent(orderId);
 };
 
@@ -315,12 +328,19 @@ async function apiRequest<T>(
   // dispara o popup global de login nem o toast de sessão nesses casos.
   silentUnauthorized: boolean = false,
   signal?: AbortSignal,
+  // GET público sai do proxy com `private, max-age=20,
+  // stale-while-revalidate=100`, e o navegador só descarta essa resposta
+  // depois de um POST/PUT na mesma URL. Quando o dado muda por outra URL
+  // (ex.: POST /reviews e GET /reviews?targetId=...), use `"reload"`: vai à
+  // rede e troca a resposta guardada (LDMF-597).
+  cache?: RequestCache,
 ): Promise<ApiResponse<T>> {
   try {
     const config: RequestInit = {
       method,
       headers: { "Content-Type": "application/json" },
       signal,
+      ...(cache ? { cache } : {}),
     };
 
     // Add body for POST, PUT, PATCH requests
@@ -514,6 +534,56 @@ async function apiRequest<T>(
 }
 
 export const apiService = {
+  // Chat de suporte (back: docs/support-chat.md)
+  support: {
+    /** Abre conversa ou devolve a aberta no contexto atual (cliente ou empresa). */
+    openConversation: (orderId?: string, signal?: AbortSignal) =>
+      apiRequest<SupportConversation>(
+        "POST",
+        "/support/conversations",
+        orderId ? { orderId } : {},
+        true,
+        false,
+        signal,
+      ),
+    getMyConversations: () =>
+      apiRequest<SupportConversation[]>("GET", "/support/conversations/me", undefined, true),
+    /** Mensagens mais recentes primeiro; passe por `toPaginated`. */
+    getMessages: (conversationId: string, params?: PaginationParams, signal?: AbortSignal) =>
+      apiRequest<PaginatedResponse<SupportMessage>>(
+        "GET",
+        withPagination(`/support/conversations/${encodeURIComponent(conversationId)}/messages`, params),
+        undefined,
+        true,
+        false,
+        signal,
+      ),
+    /** Só atendente. Sem dono primeiro, depois as mais antigas. */
+    getQueue: (params?: PaginationParams & { status?: SupportConversationStatus }) => {
+      const query = params?.status ? `?status=${params.status}` : "";
+      return apiRequest<PaginatedResponse<SupportConversation>>(
+        "GET",
+        withPagination(`/support/queue${query}`, params),
+        undefined,
+        true,
+      );
+    },
+    assign: (conversationId: string) =>
+      apiRequest<SupportConversation>(
+        "POST",
+        `/support/conversations/${encodeURIComponent(conversationId)}/assign`,
+        undefined,
+        true,
+      ),
+    close: (conversationId: string) =>
+      apiRequest<SupportConversation>(
+        "POST",
+        `/support/conversations/${encodeURIComponent(conversationId)}/close`,
+        undefined,
+        true,
+      ),
+  },
+
   // User endpoints
   createUser: (userData: CreateUserRequest) => {
     const { cpf, ...rest } = userData;
@@ -982,7 +1052,8 @@ export const apiService = {
 
   // Company endpoints
   companies: {
-    // O cookie de sessão já foi setado pelo /api/auth/register - o proxy
+    // O cookie de sessão vem do /api/auth/register ou, com a conta pendente,
+    // do login depois do código do e-mail (LDMF-570) - o proxy
     // injeta o Bearer sozinho, não precisa mais de token explícito aqui.
     // POST /company exige multipart/form-data (ver company.md) - mandar
     // JSON aqui fazia o cadastro de empresa falhar silenciosamente logo
@@ -1136,17 +1207,51 @@ export const apiService = {
       ),
   },
 
+  pickups: {
+    /** Retiradas do cliente logado, com o status de cada uma (ML-03). */
+    getMine: () =>
+      apiRequest<CustomerPickup[]>("GET", "/pickup/customer/me", undefined, true),
+
+    /**
+     * Cliente confirma que retirou: READY → COMPLETED, só o dono do pedido
+     * (pickup-status.rules do back). O back conclui o pedido junto.
+     */
+    confirmPickedUp: (pickupId: string) =>
+      apiRequest<CustomerPickup>(
+        "PATCH",
+        `/pickup/${pickupId}/status`,
+        { status: "COMPLETED" },
+        true,
+      ),
+  },
+
   reviews: {
     /**
      * Avaliações aprovadas de uma loja, com média e total (rota pública).
      * Os campos `rating`/`totalReviews` da loja não são atualizados pelo
      * back quando entra avaliação - a nota certa vem daqui (LDMF-498).
+     *
+     * `fresh`: ignora a resposta guardada pelo navegador. Use depois de
+     * criar ou editar uma avaliação (LDMF-597).
      */
-    getByCompany: (companyId: string) =>
+    getByCompany: (companyId: string, options?: { fresh?: boolean }) =>
       apiRequest<CompanyReviewsSummary>(
         "GET",
         `/reviews?targetType=COMPANY&targetId=${encodeURIComponent(companyId)}`,
+        undefined,
+        false,
+        false,
+        undefined,
+        options?.fresh ? "reload" : undefined,
       ),
+
+    /** Avalia a loja de um pedido concluído (ML-03). */
+    create: (body: CreateReviewRequest) =>
+      apiRequest<CompanyReview>("POST", "/reviews", body, true),
+
+    /** Muda a própria avaliação (nota e comentário). */
+    update: (reviewId: string, body: UpdateReviewRequest) =>
+      apiRequest<CompanyReview>("PUT", `/reviews/${reviewId}`, body, true),
   },
 
   openingHours: {
@@ -1751,6 +1856,14 @@ export const apiService = {
         "POST",
         "/payment/checkout",
         { orderId },
+        true,
+      ),
+
+    checkoutStatus: (orderId: string) =>
+      apiRequest<CheckoutPaymentStatusResponse>(
+        "GET",
+        `/payment/checkout/${encodeURIComponent(orderId)}/status`,
+        undefined,
         true,
       ),
 

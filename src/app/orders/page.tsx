@@ -6,34 +6,35 @@ import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import {
   ArrowLeft,
-  Check,
   ChevronRight,
   Clock3,
   LoaderCircle,
   Package,
   RefreshCw,
   RotateCcw,
+  Star,
+  Navigation,
+  Store,
+  Wallet,
 } from "lucide-react";
 
 import { MainHeader } from "@/components/main-header";
 import { PaymentReturnBanner } from "@/components/orders/payment-return-banner";
+import { CancelOrderButton } from "@/components/orders/cancel-order-button";
 import { PayOrderButton } from "@/components/payment/pay-order-button";
+import { useCheckoutStatus } from "@/hooks/use-checkout-status";
+import { getCheckoutStateCopy } from "@/lib/checkout-payment-state";
+import { getStoreLocation, type StoreLocation } from "@/lib/store-location";
+import { getCustomerPaymentInfo, type CustomerPaymentInfo } from "@/lib/customer-payment";
 import ProtectedRoute from "@/components/protected-route";
 import { CLIENT_ROLES } from "@/utils/role-helpers";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { cn } from "@/lib/utils";
 import { AnimatedBackground } from "@/components/ui/animated-background";
-import {
-  Stepper,
-  StepperIndicator,
-  StepperItem,
-  StepperNav,
-  StepperSeparator,
-  StepperTitle,
-  StepperTrigger,
-} from "@/components/reui/stepper";
+import { OrderProgress } from "@/components/order-status-tracker/order-progress";
 import { useCartActions } from "@/hooks/use-cart-actions";
-import { useOrderHistory } from "@/hooks/use-order-history";
+import { useOrderHistory, type OrderHistoryFilter } from "@/hooks/use-order-history";
 import { useRestaurants } from "@/hooks/use-restaurants";
 import { useAuthStore } from "@/stores/auth-store";
 import { useCartStore } from "@/stores/cart-store";
@@ -45,15 +46,25 @@ import {
   getOrderStatusLabel,
   getOrderStatus,
   getOrderTimeline,
+  getOrderTrackingStatus,
+  canCustomerCancelOrder,
   isActiveOrder,
   isCanceledOrder,
   isInertOrder,
+  isPaidOnlineOrder,
 } from "@/lib/order-status";
 import { formatCurrency } from "@/utils/format-currency";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
 
-type RestaurantBrand = { name: string; logo?: string };
+type RestaurantBrand = { name: string; logo?: string; location?: StoreLocation | null };
+
+/** "Pedido nº 12" quando o back manda o número; senão, o começo do id. */
+function getOrderLabel(order: CustomerOrder) {
+  return order.orderNumber
+    ? `Pedido nº ${order.orderNumber}`
+    : `Pedido ${String(getOrderId(order)).slice(0, 8)}`;
+}
 
 function getCompanyId(order: CustomerOrder) {
   return order.companyId || order.company?.id || null;
@@ -73,6 +84,7 @@ function getRestaurantBrand(
   return {
     name: order.company?.tradeName || fromCatalog?.name || "Restaurante",
     logo: order.company?.logo_url || fromCatalog?.logo,
+    location: fromCatalog?.location ?? null,
   };
 }
 
@@ -168,10 +180,12 @@ export default function OrderHistoryPage() {
 function OrderHistoryContent() {
   const router = useRouter();
   const { user } = useAuthStore();
-  const { orders, loading, error, refreshHistory } = useOrderHistory();
-  // Status de um pedido da lista, para o aviso de volta do Mercado Pago.
+  const { orders, allOrders, counts, filter, setFilter, loading, error, refreshHistory } =
+    useOrderHistory();
+  // Status de um pedido da lista, para o aviso de volta do Mercado Pago. Olha
+  // todos os pedidos, não só os da aba aberta.
   const findOrderStatus = (orderId: string) =>
-    orders.find((order) => getOrderId(order) === orderId)?.status ?? null;
+    allOrders.find((order) => getOrderId(order) === orderId)?.status ?? null;
   const { totalItems, handleAddToCart } = useCartActions();
   const [repeatingOrderId, setRepeatingOrderId] = useState<string | null>(null);
 
@@ -184,7 +198,11 @@ function OrderHistoryContent() {
       new Map<string, RestaurantBrand>(
         restaurants.map((restaurant) => [
           restaurant.id,
-          { name: restaurant.tradeName, logo: restaurant.logo_url },
+          {
+            name: restaurant.tradeName,
+            logo: restaurant.logo_url,
+            location: getStoreLocation(restaurant),
+          },
         ]),
       ),
     [restaurants],
@@ -343,8 +361,18 @@ function OrderHistoryContent() {
             />
           </Suspense>
 
-          {orders.length === 0 ? (
+          {allOrders.length > 0 && (
+            <OrderFilterTabs value={filter} counts={counts} onChange={setFilter} />
+          )}
+
+          {allOrders.length === 0 ? (
             <EmptyOrdersState onExplore={() => router.push("/")} />
+          ) : orders.length === 0 ? (
+            <p className="rounded-xl border border-dashed border-border bg-card px-4 py-10 text-center text-sm font-medium text-muted-foreground">
+              {filter === "active"
+                ? "Nenhum pedido em andamento agora."
+                : "Nenhum pedido finalizado ainda."}
+            </p>
           ) : (
             <div className="space-y-3">
               {orders.map((order) =>
@@ -356,6 +384,7 @@ function OrderHistoryContent() {
                     onTrack={() =>
                       router.push(`/order-status?orderId=${getOrderId(order)}`)
                     }
+                    onCancelled={refreshHistory}
                   />
                 ) : (
                   <CompletedOrderCard
@@ -367,6 +396,9 @@ function OrderHistoryContent() {
                       router.push(`/order-status?orderId=${getOrderId(order)}`)
                     }
                     onRepeat={() => handleRepeatOrder(order)}
+                    onRate={() =>
+                      router.push(`/order-status?orderId=${getOrderId(order)}#avaliar`)
+                    }
                   />
                 ),
               )}
@@ -375,6 +407,96 @@ function OrderHistoryContent() {
         </div>
       </main>
     </OrdersShell>
+  );
+}
+
+const PAYMENT_LINE_TONES: Record<CustomerPaymentInfo["tone"], string> = {
+  paid: "text-emerald-700 dark:text-emerald-400",
+  pending: "text-amber-700 dark:text-amber-400",
+  refunded: "text-sky-700 dark:text-sky-400",
+  on_fulfillment: "text-muted-foreground",
+  not_charged: "text-muted-foreground",
+};
+
+/** "Pago online · Pix", "Pagar na entrega · Dinheiro · troco para..." */
+function OrderPaymentLine({ order, className }: { order: CustomerOrder; className?: string }) {
+  const payment = getCustomerPaymentInfo({
+    payments: order.payments,
+    changeFor: order.changeFor,
+    totalValue: getOrderTotal(order),
+    mercadoPagoOrderId: order.mercadoPagoOrderId,
+    fulfillmentType: order.fulfillmentType,
+    isCanceled: isCanceledOrder(order),
+  });
+  if (!payment) return null;
+
+  return (
+    <p className={cn("flex items-center gap-1.5 text-xs font-semibold", PAYMENT_LINE_TONES[payment.tone], className)}>
+      <Wallet className="h-3.5 w-3.5 shrink-0" aria-hidden />
+      <span className="min-w-0">
+        {payment.title}
+        {payment.detail ? <span className="font-medium"> · {payment.detail}</span> : null}
+      </span>
+    </p>
+  );
+}
+
+const FILTER_TABS: Array<{ value: OrderHistoryFilter; label: string }> = [
+  { value: "all", label: "Todos" },
+  { value: "active", label: "Em andamento" },
+  { value: "completed", label: "Finalizados" },
+];
+
+/**
+ * Separa os pedidos por situação. "Finalizados" junta entregues, retirados e
+ * cancelados: tudo o que não anda mais. O número de cada aba aparece antes
+ * de trocar, para o cliente saber se vale abrir.
+ */
+function OrderFilterTabs({
+  value,
+  counts,
+  onChange,
+}: {
+  value: OrderHistoryFilter;
+  counts: Record<OrderHistoryFilter, number>;
+  onChange: (value: OrderHistoryFilter) => void;
+}) {
+  return (
+    <div
+      role="tablist"
+      aria-label="Filtrar pedidos"
+      className="mb-4 grid grid-cols-3 gap-1 rounded-xl border border-border bg-card p-1 shadow-sm sm:inline-grid sm:w-auto"
+    >
+      {FILTER_TABS.map((tab) => {
+        const selected = tab.value === value;
+        return (
+          <button
+            key={tab.value}
+            type="button"
+            role="tab"
+            aria-selected={selected}
+            onClick={() => onChange(tab.value)}
+            className={cn(
+              "flex h-9 items-center justify-center gap-1.5 rounded-lg px-3 text-xs font-bold transition-colors sm:text-sm",
+              "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/40",
+              selected
+                ? "bg-brand-500 text-white shadow-sm"
+                : "text-muted-foreground hover:bg-muted hover:text-foreground",
+            )}
+          >
+            {tab.label}
+            <span
+              className={cn(
+                "min-w-5 rounded-full px-1.5 text-[11px] tabular-nums",
+                selected ? "bg-white/25 text-white" : "bg-muted text-muted-foreground",
+              )}
+            >
+              {counts[tab.value]}
+            </span>
+          </button>
+        );
+      })}
+    </div>
   );
 }
 
@@ -406,18 +528,35 @@ function OrdersShell({
   );
 }
 
+/** Mesmo tamanho para os botões do card: 40px de toque no celular. */
+const ACTION_BUTTON = "h-10 w-full rounded-lg px-3 text-sm sm:h-9 sm:w-auto sm:text-xs";
+
 function ActiveOrderCard({
   order,
   brand,
   onTrack,
+  onCancelled,
 }: {
   order: CustomerOrder;
   brand: RestaurantBrand;
   onTrack: () => void;
+  onCancelled: () => void;
 }) {
   const { steps, step } = getOrderTimeline(order);
   const itemCount = getItemCount(order);
   const eta = order.delivery?.estimatedTime;
+  const awaitingPayment = getOrderStatus(order) === "AWAITING_PAYMENT";
+  const canCancel = canCustomerCancelOrder(order);
+  // Retirada pronta: o caminho até a loja vira a ação principal.
+  const isPickup = order.fulfillmentType === "PICKUP";
+  const readyForPickup = isPickup && getOrderStatus(order) === "READY_FOR_PICKUP";
+  const routeUrl = readyForPickup ? (brand.location?.directionsUrl ?? null) : null;
+  // Pagamento já iniciado sem página para reabrir: o botão só daria erro.
+  const { data: checkout } = useCheckoutStatus(getOrderId(order), awaitingPayment);
+  const canPayNow = awaitingPayment && (checkout ? checkout.canPay : true);
+  const payLabel = checkout
+    ? getCheckoutStateCopy(checkout.state, checkout.canPay).payLabel
+    : "Pagar agora";
 
   return (
     <Card className="border-border bg-card p-4 shadow-sm sm:p-5">
@@ -431,7 +570,7 @@ function ActiveOrderCard({
             <OrderStatusBadge order={order} pulse />
           </div>
           <p className="mt-1 text-xs font-medium text-muted-foreground">
-            Pedido #{String(getOrderId(order)).slice(0, 8)}
+            {getOrderLabel(order)}
             {itemCount
               ? ` · ${itemCount} ${itemCount === 1 ? "item" : "itens"}`
               : ""}
@@ -439,66 +578,119 @@ function ActiveOrderCard({
         </div>
       </div>
 
-      <Stepper
-        value={step + 1}
-        indicators={{
-          completed: <Check className="size-3" />,
-          active: <Check className="size-3" />,
-        }}
-        className="mt-5"
-      >
-        <StepperNav>
-          {steps.map((label, index) => (
-            <StepperItem
-              key={label}
-              step={index + 1}
-              className="relative flex-1 flex-col items-center"
-            >
-              {index < steps.length - 1 && (
-                <StepperSeparator className="absolute left-1/2 top-2.5 z-0 m-0 h-px w-full bg-muted data-[state=completed]:bg-success" />
-              )}
+      <div className="mt-5">
+        <OrderProgress
+          steps={steps.map((label) => {
+            // Retirada: não tem entrega, o cliente busca na loja.
+            if (isPickup && label === "Pronto") return "Pronto para retirada";
+            if (isPickup && label === "Entregue") return "Retirado";
+            // Saiu com o entregador: a etapa "Pronto" passa a dizer "A caminho".
+            if (getOrderTrackingStatus(order) === "delivering" && label === "Pronto") {
+              return "A caminho";
+            }
+            return label;
+          })}
+          step={step}
+        />
+      </div>
 
-              <StepperTrigger className="flex flex-col items-center gap-2">
-                <StepperIndicator className="relative z-10 size-5 border-2 border-border bg-card text-transparent data-[state=active]:border-success data-[state=active]:bg-success data-[state=active]:text-white data-[state=active]:ring-4 data-[state=active]:ring-success/10 data-[state=completed]:border-success data-[state=completed]:bg-success data-[state=completed]:text-white" />
+      {/* Retirada pronta: onde ir e o que falar no balcão, sem abrir o pedido. */}
+      {readyForPickup && (
+        <div className="mt-4 flex items-start gap-2.5 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2.5 text-emerald-900 dark:border-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-100">
+          <Store className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
+          <p className="text-xs font-medium leading-relaxed">
+            <span className="font-bold">Pronto para retirada</span> na {brand.name}.
+            {order.orderNumber ? (
+              <>
+                {" "}No balcão, informe o <span className="font-bold">nº {order.orderNumber}</span>.
+              </>
+            ) : null}
+            {brand.location ? (
+              <span className="block text-emerald-800/80 dark:text-emerald-200/80">
+                {brand.location.addressLine}
+              </span>
+            ) : null}
+          </p>
+        </div>
+      )}
 
-                <StepperTitle className="max-w-[72px] text-center leading-tight text-[9px] font-semibold text-muted-foreground sm:text-[10px] data-[state=active]:text-foreground data-[state=completed]:text-foreground">
-                  {label}
-                </StepperTitle>
-              </StepperTrigger>
-            </StepperItem>
-          ))}
-        </StepperNav>
-      </Stepper>
-
-      <div className="mt-4 flex flex-col gap-3 border-t border-border pt-3 sm:flex-row sm:items-center sm:justify-between">
-        {/* So mostra o prazo quando existe de verdade - o texto generico
-            repetia o botao ao lado. */}
-        {eta ? (
-          <div className="flex items-center gap-2 text-xs font-semibold text-muted-foreground">
-            <Clock3 className="h-3.5 w-3.5" />
-            {eta}
-          </div>
-        ) : (
-          <span />
-        )}
-        <div className="flex items-center justify-between gap-3 sm:justify-end">
+      <div className="mt-4 border-t border-border pt-3">
+        {/* Prazo e total numa linha só; os botões ganham a linha de baixo
+            inteira, sem espremer o valor no celular. O prazo só aparece
+            quando existe de verdade. */}
+        <div className="flex items-center justify-between gap-3">
+          {eta ? (
+            <div className="flex items-center gap-2 text-xs font-semibold text-muted-foreground">
+              <Clock3 className="h-3.5 w-3.5" />
+              {eta}
+            </div>
+          ) : (
+            <span className="text-xs font-semibold text-muted-foreground">Total</span>
+          )}
           <span className="text-sm font-extrabold text-foreground">
             {formatCurrency(getOrderTotal(order))}
           </span>
-          <div className="flex flex-wrap items-center justify-end gap-2">
-            {/* Fechou o checkout sem pagar: volta para o Mercado Pago (ML-01). */}
-            {getOrderStatus(order) === "AWAITING_PAYMENT" && (
-              <PayOrderButton orderId={getOrderId(order)} className="h-9 px-3 text-xs font-bold" />
+        </div>
+        <OrderPaymentLine order={order} className="mt-1.5" />
+
+        {/* Hierarquia: uma ação principal por vez. Esperando pagamento é o
+            "Pagar agora"; senão, "Acompanhar pedido". No celular a principal
+            ocupa a linha de cima inteira e as outras dividem a de baixo; no
+            computador ficam alinhadas à direita, da menos para a mais
+            importante. O cancelar fica no canto oposto ao da principal,
+            longe de um toque sem querer. */}
+        <div className="mt-3 grid grid-cols-2 gap-2 sm:flex sm:items-center sm:justify-end">
+          {canCancel && (
+            <CancelOrderButton
+              orderId={getOrderId(order)}
+              paidOnline={isPaidOnlineOrder(order)}
+              onCancelled={onCancelled}
+              className={cn(
+                ACTION_BUTTON,
+                "sm:mr-auto",
+                !canPayNow && "col-span-2",
+              )}
+            />
+          )}
+          <Button
+            type="button"
+            onClick={onTrack}
+            variant={canPayNow || routeUrl ? "outline" : "default"}
+            className={cn(
+              ACTION_BUTTON,
+              "font-bold",
+              canPayNow || routeUrl
+                ? cn("border-border bg-card", routeUrl && "col-span-2")
+                : "order-first col-span-2 bg-brand-500 text-white hover:bg-brand-600 sm:order-none",
             )}
-            <Button
-              type="button"
-              onClick={onTrack}
-              className="h-9 rounded-lg bg-brand-500 px-3 text-xs font-bold hover:bg-brand-600"
+          >
+            Acompanhar pedido
+            <ChevronRight className="h-3.5 w-3.5" />
+          </Button>
+          {routeUrl && (
+            <a
+              href={routeUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className={cn(
+                ACTION_BUTTON,
+                "order-first col-span-2 inline-flex items-center justify-center gap-1.5 font-bold sm:order-none",
+                "bg-brand-500 text-white shadow-sm hover:bg-brand-600",
+                "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/40",
+              )}
             >
-              Acompanhar pedido
-              <ChevronRight className="ml-1 h-3.5 w-3.5" />
-            </Button>
-          </div>
+              <Navigation className="h-3.5 w-3.5" aria-hidden />
+              Como chegar
+            </a>
+          )}
+          {/* Fechou o checkout sem pagar: volta para o Mercado Pago (ML-01). */}
+          {canPayNow && (
+            <PayOrderButton
+              orderId={getOrderId(order)}
+              label={payLabel}
+              className={cn(ACTION_BUTTON, "order-first col-span-2 sm:order-none")}
+            />
+          )}
         </div>
       </div>
     </Card>
@@ -511,12 +703,15 @@ function CompletedOrderCard({
   isRepeating,
   onView,
   onRepeat,
+  onRate,
 }: {
   order: CustomerOrder;
   brand: RestaurantBrand;
   isRepeating: boolean;
   onView: () => void;
   onRepeat: () => void;
+  /** Pedido concluído: abre o acompanhamento na avaliação (ML-03). */
+  onRate: () => void;
 }) {
   const isCancelled = isCanceledOrder(order);
   // Carrinho e abandonado não foram concluidos - o visual verde de "pedido
@@ -553,34 +748,52 @@ function CompletedOrderCard({
             <OrderStatusBadge order={order} />
           </div>
           <p className="mt-0.5 text-xs font-medium text-muted-foreground">
-            Pedido #{String(getOrderId(order)).slice(0, 8)} ·{" "}
+            {getOrderLabel(order)} ·{" "}
             {getOrderDate(order)}
             {itemCount
               ? ` · ${itemCount} ${itemCount === 1 ? "item" : "itens"}`
               : ""}
           </p>
+          <OrderPaymentLine order={order} className="mt-1" />
           <div className="mt-2 flex items-center justify-between gap-3">
             <span className="text-base font-extrabold text-foreground">
               {formatCurrency(getOrderTotal(order))}
             </span>
             {!isCancelled && (
-              <Button
-                type="button"
-                onClick={(event) => {
-                  // Sem isso o clique subiria para o card e abriria o pedido.
-                  event.stopPropagation();
-                  onRepeat();
-                }}
-                disabled={isRepeating}
-                className="h-8 shrink-0 rounded-lg bg-brand-500 px-3 text-xs font-bold hover:bg-brand-600"
-              >
-                {isRepeating ? (
-                  <LoaderCircle className="mr-1.5 h-3.5 w-3.5 animate-spin" />
-                ) : (
-                  <RotateCcw className="mr-1.5 h-3.5 w-3.5" />
+              <div className="flex shrink-0 items-center gap-2">
+                {/* Concluído de verdade (não carrinho nem abandonado): avaliar. */}
+                {!isInert && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      onRate();
+                    }}
+                    className="h-8 shrink-0 rounded-lg border-border bg-card px-3 text-xs font-bold"
+                  >
+                    <Star className="mr-1.5 h-3.5 w-3.5 text-amber-500" />
+                    Avaliar
+                  </Button>
                 )}
-                Pedir novamente
-              </Button>
+                <Button
+                  type="button"
+                  onClick={(event) => {
+                    // Sem isso o clique subiria para o card e abriria o pedido.
+                    event.stopPropagation();
+                    onRepeat();
+                  }}
+                  disabled={isRepeating}
+                  className="h-8 shrink-0 rounded-lg bg-brand-500 px-3 text-xs font-bold hover:bg-brand-600"
+                >
+                  {isRepeating ? (
+                    <LoaderCircle className="mr-1.5 h-3.5 w-3.5 animate-spin" />
+                  ) : (
+                    <RotateCcw className="mr-1.5 h-3.5 w-3.5" />
+                  )}
+                  Pedir novamente
+                </Button>
+              </div>
             )}
           </div>
         </div>

@@ -13,7 +13,8 @@ const slowMo = rawSlowMo ? Number(rawSlowMo) : 0;
 // No pipeline, E2E_WEBSERVER_CMD aponta pro build já gerado
 // (`next start`), pra o E2E rodar contra o mesmo artefato que vai pra prod.
 const webServerCommand =
-  process.env.E2E_WEBSERVER_CMD ?? `./node_modules/.bin/next dev -p ${PORT}`;
+  process.env.E2E_WEBSERVER_CMD ??
+  `./node_modules/.bin/next dev --turbopack -p ${PORT}`;
 
 export default defineConfig({
   testDir: path.resolve(rootDir, "./e2e"),
@@ -25,7 +26,7 @@ export default defineConfig({
   workers: 1,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 0,
-  reporter: "html",
+  reporter: [["list"], ["html", { open: "never" }]],
   use: {
     baseURL,
     trace: "on-first-retry",

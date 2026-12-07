@@ -1356,6 +1356,12 @@ describe("useCheckoutProcess - pagar agora pelo Mercado Pago (ML-01)", () => {
 
     await waitFor(() => expect(assign).toHaveBeenCalledWith("https://mp.test/checkout/1"));
     expect(paymentsCheckout).toHaveBeenCalledWith("order-1");
+    // O pedido nasce esperando o pagamento: a cozinha só recebe depois de pago.
+    expect(finishOrder).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.anything(),
+      expect.objectContaining({ onlinePayment: true }),
+    );
     // Quem cria o pagamento online é o back, no checkout.
     expect(paymentsCreate).not.toHaveBeenCalled();
     expect(cartStore.clearCart).toHaveBeenCalled();

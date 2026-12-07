@@ -1,6 +1,7 @@
 "use client";
 
 import AuthModal from "@/components/auth-modal";
+import { clearUserLocation } from "@/lib/user-location-cookie-base";
 import { apiService, type RawAuthUser } from "@/services/api";
 import { normalizeAuthUser, useAuthStore, type User } from "@/stores/auth-store";
 import {
@@ -143,6 +144,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     // seguem autenticando com o cookie antigo).
     authStore.logout();
     void apiService.logout();
+    // O ponto da home leva endereço e coordenada da pessoa que saiu
+    // (LDMF-556). O cadastro de restaurante não passa por aqui.
+    clearUserLocation();
   };
 
   const updateUser = (userData: Partial<User>) => {

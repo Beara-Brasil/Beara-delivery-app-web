@@ -10,8 +10,9 @@ export default async function BearDeliveryApp() {
 
   try {
     userLocation = raw ? JSON.parse(raw) : null;
-  } catch (err) {
-    console.log("Erro ao parsear cookie: ", err);
+  } catch {
+    // Cookie inválido: a home abre sem localização. Não loga o erro, que traz
+    // trecho do endereço digitado pelo cliente (LDMF-554).
   }
 
   return <BearDeliveryAppPage initialLocation={userLocation} />;

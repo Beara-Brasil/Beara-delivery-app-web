@@ -5,6 +5,8 @@ import { SESSION_COOKIE } from "@/lib/session";
 
 const R2_URL =
   "https://pub-e75b88e293b14bb3978db5a6fe91a9bd.r2.dev/like-delivery/product/foto.png";
+const R2_BEARA_URL =
+  "https://pub-e7fb37dd522a4cd297fc910dc5e66b96.r2.dev/beara-delivery/product/foto.png";
 
 function downloadRequest(url: string | null, { cookie = true } = {}) {
   const search = url === null ? "" : `?url=${encodeURIComponent(url)}`;
@@ -46,6 +48,15 @@ describe("download da foto do prato (LDMF-489)", () => {
     });
   });
 
+  it("aceita o bucket R2 do Beara Delivery", async () => {
+    vi.mocked(fetch).mockResolvedValue(imageResponse());
+
+    const res = await GET(downloadRequest(R2_BEARA_URL));
+
+    expect(res.status).toBe(200);
+    expect(vi.mocked(fetch).mock.calls[0][0]).toBe(R2_BEARA_URL);
+  });
+
   it("sem sessão responde 401 e não baixa nada", async () => {
     const res = await GET(downloadRequest(R2_URL, { cookie: false }));
 
@@ -84,6 +95,51 @@ describe("download da foto do prato (LDMF-489)", () => {
     const res = await GET(downloadRequest(R2_URL));
 
     expect(res.status).toBe(502);
+  });
+
+  // LDMF-552: SVG é imagem para o navegador, mas carrega script. Servido no
+  // endereço do app, o script lê o token de /api/auth/socket-token.
+  it.each([
+    ["SVG", "image/svg+xml"],
+    ["SVG com parâmetro", "image/svg+xml; charset=utf-8"],
+    ["tipo de imagem desconhecido", "image/x-qualquer"],
+    ["XML", "application/xml"],
+  ])("recusa %s com 502", async (_caso, type) => {
+    vi.mocked(fetch).mockResolvedValue(
+      imageResponse("<svg><script>alert(1)</script></svg>", {
+        "content-type": type,
+      }),
+    );
+
+    const res = await GET(downloadRequest(R2_URL));
+
+    expect(res.status).toBe(502);
+  });
+
+  it.each([
+    ["image/jpeg", "image/jpeg"],
+    ["image/webp", "image/webp"],
+    ["image/heic", "image/heic"],
+    ["image/PNG; charset=binary", "image/png"],
+  ])("aceita %s e devolve como %s", async (type, expected) => {
+    vi.mocked(fetch).mockResolvedValue(
+      imageResponse("bytes", { "content-type": type }),
+    );
+
+    const res = await GET(downloadRequest(R2_URL));
+
+    expect(res.status).toBe(200);
+    expect(res.headers.get("content-type")).toBe(expected);
+  });
+
+  it("responde como anexo, sem script e sem adivinhar o tipo (LDMF-552)", async () => {
+    vi.mocked(fetch).mockResolvedValue(imageResponse());
+
+    const res = await GET(downloadRequest(R2_URL));
+
+    expect(res.headers.get("content-disposition")).toBe("attachment");
+    expect(res.headers.get("content-security-policy")).toContain("sandbox");
+    expect(res.headers.get("x-content-type-options")).toBe("nosniff");
   });
 
   it("recusa foto acima de 10 MB pelo content-length", async () => {
