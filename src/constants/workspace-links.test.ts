@@ -28,7 +28,11 @@ const labels = (role?: string) =>
   getWorkspaceLinks(role).map((area) => area.label);
 
 describe("getWorkspaceLinks", () => {
-  it.each(["owner", "admin", "manager"])(
+  it("admin enxerga so o painel da plataforma", () => {
+    expect(labels("admin")).toEqual(["Admin"]);
+  });
+
+  it.each(["owner", "manager"])(
     "%s enxerga as areas do restaurante, sem Entregas",
     (role) => {
       // Entregas e so do entregador (LDMF-324).

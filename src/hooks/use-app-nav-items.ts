@@ -54,6 +54,7 @@ export function getActiveNavId(pathname: string): string {
 
   if (
     pathname.startsWith("/support") ||
+    pathname.startsWith("/admin") ||
     managementRoutes.some((route) => pathname.startsWith(route))
   ) {
     return "management";
@@ -186,8 +187,9 @@ export function useAppNavItems({ allWorkspaces = false }: Options = {}) {
     protected: true,
   }));
 
+  // O admin da plataforma segue o mesmo desenho: só a própria área.
   const items =
-    user?.role === "support"
+    user?.role === "support" || user?.role === "admin"
       ? supportItems
       : isStaff
         ? staffItems
