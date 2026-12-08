@@ -30,6 +30,8 @@ const PROTECTED: { prefix: string; roles?: string[]; guestAllowed?: boolean }[] 
   { prefix: "/delivery-dashboard", roles: ["delivery"] },
   // Atendimento do chat de suporte: só o atendente da plataforma.
   { prefix: "/support", roles: ["support"] },
+  // Painel da plataforma. O back ainda exige admin sem vinculo com loja.
+  { prefix: "/admin", roles: ["admin"] },
 ];
 
 export function middleware(request: NextRequest) {
@@ -91,5 +93,6 @@ export const config = {
     "/team-management/:path*",
     "/delivery-dashboard/:path*",
     "/support/:path*",
+    "/admin/:path*",
   ],
 };

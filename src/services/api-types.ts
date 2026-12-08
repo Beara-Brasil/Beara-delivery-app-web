@@ -1193,3 +1193,33 @@ export interface CompanyReviewsSummary {
   average: number;
   total: number;
 }
+
+/** Painel da plataforma (back: docs/admin-module.md). Datas em AAAA-MM-DD. */
+export interface AdminPeriodParams {
+  startDate?: string;
+  endDate?: string;
+}
+
+export interface AdminCompaniesParams extends AdminPeriodParams, PaginationParams {
+  search?: string;
+}
+
+export interface AdminTotals {
+  onlineOrders: number;
+  onlineVolume: number;
+  commission: number;
+}
+
+export interface AdminOverview extends AdminTotals {
+  totalCompanies: number;
+}
+
+export interface AdminCompany extends AdminTotals {
+  id: string;
+  tradeName: string;
+  legalName: string;
+  cnpj: string;
+  status: string;
+  created_at: string;
+  owner?: { name: string; email: string } | null;
+}

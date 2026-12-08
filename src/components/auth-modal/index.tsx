@@ -67,6 +67,14 @@ const DEV_TEST_USERS = [
     password: "Teste@123",
     color: "bg-rose-500/10 text-rose-700 dark:text-rose-400 border-rose-300 dark:border-rose-800",
   },
+  {
+    // Criado por `make dev-seed-users` no back. Abre o painel /admin.
+    role: "Admin",
+    subtitle: "Plataforma",
+    email: "Teste+Admin@bear.com",
+    password: "Teste@123",
+    color: "bg-slate-500/10 text-slate-700 dark:text-slate-300 border-slate-300 dark:border-slate-700",
+  },
 ];
 
 interface AuthModalProps {
