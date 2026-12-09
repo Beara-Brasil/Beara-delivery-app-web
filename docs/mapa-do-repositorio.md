@@ -91,6 +91,12 @@ As telas do cliente com o cabeçalho fixo (`MainHeader`) ganham no PC o menu
 lateral `app-nav-rail`, com os mesmos destinos da barra de baixo do celular
 (`useAppNavItems`). A lista de telas está em `src/constants/app-rail-routes.ts`.
 
+### Plataforma
+
+| Rota | Tela | Papéis |
+| --- | --- | --- |
+| `/admin` | Comissão recebida e empresas cadastradas | admin (o back exige conta sem vínculo com loja) |
+
 ### Entregador
 
 > Desligada por `COURIER_ENABLED = false` (`src/features/courier/config.ts`,

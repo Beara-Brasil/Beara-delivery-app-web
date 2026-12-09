@@ -2,6 +2,7 @@ import {
   Bike,
   ChefHat,
   Headset,
+  ShieldCheck,
   Store,
   Wallet,
   type LucideIcon,
@@ -58,6 +59,12 @@ const SUPPORT: WorkspaceLink = {
   icon: Headset,
 };
 
+const PLATFORM_ADMIN: WorkspaceLink = {
+  label: "Admin",
+  href: "/admin",
+  icon: ShieldCheck,
+};
+
 const FINANCIAL: WorkspaceLink = {
   label: "Financeiro",
   href: "/financial-management/dashboard",
@@ -73,7 +80,8 @@ const MANAGEMENT_AREAS: WorkspaceLink[] = [MANAGEMENT, KITCHEN, FINANCIAL];
 
 export const WORKSPACE_LINKS_BY_ROLE: Record<string, WorkspaceLink[]> = {
   owner: MANAGEMENT_AREAS,
-  admin: MANAGEMENT_AREAS,
+  // O back nega as telas da loja para o admin: ele só tem o painel.
+  admin: [PLATFORM_ADMIN],
   manager: MANAGEMENT_AREAS,
   cook: [KITCHEN],
   delivery: [DELIVERIES],
