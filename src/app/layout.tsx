@@ -6,9 +6,8 @@ import { AuthProvider } from "@/contexts/auth-provider";
 import { NAV_COLLAPSE_SCRIPT } from "@/lib/nav-collapse";
 import { Providers } from "@/providers";
 import { NotificationsProvider } from "@/providers/notifications-provider";
-import { GeistMono } from "geist/font/mono";
 import type { Metadata, Viewport } from "next";
-import { Figtree } from "next/font/google";
+import { Figtree, Geist_Mono } from "next/font/google";
 import type React from "react";
 import { Suspense } from "react";
 import "./globals.css";
@@ -19,6 +18,12 @@ import "./globals.css";
 const figtree = Figtree({
   subsets: ["latin", "latin-ext"],
   variable: "--font-figtree",
+  display: "swap",
+});
+
+const geistMono = Geist_Mono({
+  subsets: ["latin"],
+  variable: "--font-geist-mono",
   display: "swap",
 });
 
@@ -96,7 +101,7 @@ export default function RootLayout({
         <script dangerouslySetInnerHTML={{ __html: NAV_COLLAPSE_SCRIPT }} />
       </head>
       <body
-        className={`font-sans ${figtree.variable} ${GeistMono.variable} antialiased`}
+        className={`font-sans ${figtree.variable} ${geistMono.variable} antialiased`}
       >
         <ThemeProvider>
           <ErrorBoundary>
