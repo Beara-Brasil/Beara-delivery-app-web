@@ -17,8 +17,7 @@ import type {
   AppNotification,
   NotificationAudience,
 } from "@/stores/notifications-store";
-import { formatDistanceToNowStrict } from "date-fns";
-import { ptBR } from "date-fns/locale";
+import { dayjs } from "@/utils";
 import { Bell, BellRing, Check, Inbox } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -123,10 +122,7 @@ export function NotificationBell({ audience, className }: NotificationBellProps)
                       {item.body}
                     </span>
                     <span className="text-[11px] text-muted-foreground">
-                      {formatDistanceToNowStrict(new Date(item.createdAt), {
-                        addSuffix: true,
-                        locale: ptBR,
-                      })}
+                      {dayjs(item.createdAt).fromNow()}
                     </span>
                   </button>
                 </li>
