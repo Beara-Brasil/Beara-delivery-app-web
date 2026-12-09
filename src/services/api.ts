@@ -50,6 +50,10 @@ import type {
   ApiResponse,
   PaginatedResponse,
   PaginationParams,
+  AdminCompaniesParams,
+  AdminCompany,
+  AdminOverview,
+  AdminPeriodParams,
   OrderDateRangeParams,
   User,
   CompanyCustomer,
@@ -264,6 +268,18 @@ function withPagination(endpoint: string, params?: PaginationParams): string {
   if (params.limit) qs.set("limit", String(params.limit));
   const separator = endpoint.includes("?") ? "&" : "?";
   return `${endpoint}${separator}${qs.toString()}`;
+}
+
+function withQuery(
+  endpoint: string,
+  params: Record<string, string | number | undefined>,
+): string {
+  const qs = new URLSearchParams();
+  for (const [key, value] of Object.entries(params)) {
+    if (value !== undefined && value !== "") qs.set(key, String(value));
+  }
+  const query = qs.toString();
+  return query ? `${endpoint}?${query}` : endpoint;
 }
 
 function withCashMovementFilters(
@@ -534,6 +550,24 @@ async function apiRequest<T>(
 }
 
 export const apiService = {
+  // Painel da plataforma, só papel admin (back: docs/admin-module.md)
+  admin: {
+    getOverview: (params: AdminPeriodParams = {}) =>
+      apiRequest<AdminOverview>(
+        "GET",
+        withQuery("/admin/overview", { ...params }),
+        undefined,
+        true,
+      ),
+    getCompanies: (params: AdminCompaniesParams = {}) =>
+      apiRequest<PaginatedResponse<AdminCompany>>(
+        "GET",
+        withQuery("/admin/companies", { ...params }),
+        undefined,
+        true,
+      ),
+  },
+
   // Chat de suporte (back: docs/support-chat.md)
   support: {
     /** Abre conversa ou devolve a aberta no contexto atual (cliente ou empresa). */

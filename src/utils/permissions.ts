@@ -40,6 +40,9 @@ export const ROUTE_PERMISSIONS: { [key: string]: string[] } = {
   // Atendimento do chat de suporte
   "/support": ["support"],
 
+  // Painel da plataforma
+  "/admin": ["admin"],
+
   // Delivery - so o entregador (LDMF-324). A gerencia entrava aqui, mas a
   // tela lista as entregas do entregador logado e ela nao pega entrega por
   // ali: a tela ficava vazia pra ela.

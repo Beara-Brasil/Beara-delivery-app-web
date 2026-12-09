@@ -97,6 +97,18 @@ describe("AuthModal - Logins Rápidos de Teste (Dev)", () => {
     expect(hookState.handleInputChange).toHaveBeenCalledWith("password", "Teste@123");
   });
 
+  it("tem login rápido do admin da plataforma", () => {
+    hookState.step = "form";
+    hookState.activeTab = "login";
+    hookState.handleInputChange = vi.fn();
+
+    render(<AuthModal isOpen onClose={noop} />);
+    fireEvent.click(screen.getByRole("button", { name: /Admin/i }));
+
+    expect(hookState.handleInputChange).toHaveBeenCalledWith("email", "Teste+Admin@bear.com");
+    expect(hookState.handleInputChange).toHaveBeenCalledWith("password", "Teste@123");
+  });
+
   it("não exibe botões de teste quando NEXT_PUBLIC_SHOW_DEV_LOGINS é false", () => {
     const originalEnv = process.env.NEXT_PUBLIC_SHOW_DEV_LOGINS;
     process.env.NEXT_PUBLIC_SHOW_DEV_LOGINS = "false";

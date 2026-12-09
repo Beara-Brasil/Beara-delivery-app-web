@@ -61,6 +61,15 @@ describe("middleware: área do entregador (LDMF-539)", () => {
 });
 
 describe("middleware: atendimento do suporte", () => {
+  it("só o admin entra em /admin", () => {
+    expect(middleware(request("/admin", "admin")).headers.get("location")).toBeNull();
+    for (const role of ["owner", "manager", "support", "client"]) {
+      expect(middleware(request("/admin", role)).headers.get("location")).toBe(
+        "http://localhost/unauthorized",
+      );
+    }
+  });
+
   it("só o atendente entra em /support; outros papéis vão para /unauthorized e visitante para o login", () => {
     expect(middleware(request("/support", "support")).headers.get("location")).toBeNull();
     for (const role of ["client", "owner", "manager", "admin"]) {
