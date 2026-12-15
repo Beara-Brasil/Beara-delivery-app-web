@@ -40,7 +40,7 @@ import { useAuthStore } from "@/stores/auth-store";
 import { useCartStore } from "@/stores/cart-store";
 import { apiService } from "@/services/api";
 import type { CustomerOrder } from "@/constants/order-management";
-import { getErrorMessage } from "@/utils";
+import { dayjs, getErrorMessage } from "@/utils";
 import {
   getOrderStatusBadgeClass,
   getOrderStatusLabel,
@@ -54,8 +54,6 @@ import {
   isPaidOnlineOrder,
 } from "@/lib/order-status";
 import { formatCurrency } from "@/utils/format-currency";
-import { format } from "date-fns";
-import { ptBR } from "date-fns/locale";
 
 type RestaurantBrand = { name: string; logo?: string; location?: StoreLocation | null };
 
@@ -162,11 +160,10 @@ function getOrderDate(order: CustomerOrder) {
   const value = order.created_at;
   if (!value) return "Data não disponível";
 
-  try {
-    return format(new Date(value), "dd 'de' MMM · HH:mm", { locale: ptBR });
-  } catch {
-    return "Data não disponível";
-  }
+  const parsed = dayjs(value);
+  if (!parsed.isValid()) return "Data não disponível";
+
+  return parsed.format("DD [de] MMM · HH:mm");
 }
 
 export default function OrderHistoryPage() {
