@@ -3,6 +3,7 @@
 import { NotificationBell } from "@/components/notifications/notification-bell";
 import { RoleBadge } from "@/components/role-badge";
 import Sidebar from "@/components/sidebar-menu-management";
+import { StoreSetupNotice } from "@/components/store-setup-notice";
 import {
   Dialog,
   DialogContent,
@@ -93,93 +94,98 @@ export function AdminPageLayout({
             : "min-h-screen",
         )}
       >
-        {/* z-30: acima de tudo que rola nas telas (o botão "Arraste" do
+        {/* Aviso de cadastro incompleto e header grudam juntos no topo: o
+            aviso fica à vista enquanto a pessoa rola (pedido do produto).
+            z-30: acima de tudo que rola nas telas (o botão "Arraste" do
             Cardápio, a camada do card de prato e os ícones dos campos usam
             z-10 e, com o header também em z-10, apareciam por cima dele ao
             rolar; LDMF-495). Abaixo do menu lateral (z-40) e dos modais (z-50). */}
-        <header className="sticky top-0 z-30 border-b bg-card print:hidden">
-          {/* Uma linha só em todas as larguras: o botão da tela vira só
-              ícone no mobile, pra não empurrar o sino pra baixo. */}
-          <div className="flex min-h-[52px] items-center justify-between gap-2 p-3 sm:gap-3 lg:px-8">
-            <div className="flex min-w-0 items-center gap-2 sm:gap-3">
-              <button
-                type="button"
-                onClick={() => setSidebarOpen((open) => !open)}
-                className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-border bg-card shadow-sm transition-colors hover:bg-muted lg:hidden"
-                aria-label="Abrir menu lateral"
-              >
-                <Menu className="h-4 w-4" />
-              </button>
+        <div className="sticky top-0 z-30">
+          <StoreSetupNotice />
+          <header className="border-b bg-card print:hidden">
+            {/* Uma linha só em todas as larguras: o botão da tela vira só
+                ícone no mobile, pra não empurrar o sino pra baixo. */}
+            <div className="flex min-h-[52px] items-center justify-between gap-2 p-3 sm:gap-3 lg:px-8">
+              <div className="flex min-w-0 items-center gap-2 sm:gap-3">
+                <button
+                  type="button"
+                  onClick={() => setSidebarOpen((open) => !open)}
+                  className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-border bg-card shadow-sm transition-colors hover:bg-muted lg:hidden"
+                  aria-label="Abrir menu lateral"
+                >
+                  <Menu className="h-4 w-4" />
+                </button>
 
-              <div className="flex min-w-0 items-center gap-2">
-                <Icon className="h-5 w-5 shrink-0 text-primary" />
-                <div className="min-w-0">
-                  {/* Quebra em até 2 linhas em vez de truncar: no mobile
-                      truncar virava "Co…". */}
-                  <h1 className="line-clamp-2 bg-linear-to-r from-brand-500 to-brand-500 bg-clip-text text-base leading-tight font-bold break-words text-transparent sm:text-lg">
-                    {title}
-                  </h1>
-                  {subtitle && (
-                    <p className="truncate text-[11.5px] leading-snug font-medium text-muted-foreground sm:text-xs">
-                      {subtitle}
-                    </p>
-                  )}
+                <div className="flex min-w-0 items-center gap-2">
+                  <Icon className="h-5 w-5 shrink-0 text-primary" />
+                  <div className="min-w-0">
+                    {/* Quebra em até 2 linhas em vez de truncar: no mobile
+                        truncar virava "Co…". */}
+                    <h1 className="line-clamp-2 bg-linear-to-r from-brand-500 to-brand-500 bg-clip-text text-base leading-tight font-bold break-words text-transparent sm:text-lg">
+                      {title}
+                    </h1>
+                    {subtitle && (
+                      <p className="truncate text-[11.5px] leading-snug font-medium text-muted-foreground sm:text-xs">
+                        {subtitle}
+                      </p>
+                    )}
+                  </div>
                 </div>
               </div>
-            </div>
 
-            <div className="flex shrink-0 items-center gap-2">
-              {action && (
+              <div className="flex shrink-0 items-center gap-2">
+                {action && (
+                  <button
+                    type="button"
+                    onClick={action.onClick}
+                    disabled={action.disabled || action.busy}
+                    aria-label={actionLabel}
+                    title={actionLabel}
+                    className={cn(headerButtonClass, "w-9 sm:w-auto sm:px-3.5")}
+                  >
+                    <ActionIcon
+                      className={cn("h-3.5 w-3.5", action.busy && "animate-spin")}
+                    />
+                    <span className="hidden sm:inline">{actionLabel}</span>
+                  </button>
+                )}
+                {sound && (
+                  <button
+                    type="button"
+                    onClick={sound.onToggle}
+                    aria-pressed={sound.enabled}
+                    aria-label={sound.enabled ? "Som ligado" : "Som desligado"}
+                    title={sound.enabled ? "Som ligado" : "Som desligado"}
+                    className={cn(
+                      headerButtonClass,
+                      "w-9",
+                      !sound.enabled && "text-muted-foreground",
+                    )}
+                  >
+                    {sound.enabled ? (
+                      <Volume2 className="h-4 w-4" />
+                    ) : (
+                      <VolumeX className="h-4 w-4" />
+                    )}
+                  </button>
+                )}
                 <button
                   type="button"
-                  onClick={action.onClick}
-                  disabled={action.disabled || action.busy}
-                  aria-label={actionLabel}
-                  title={actionLabel}
-                  className={cn(headerButtonClass, "w-9 sm:w-auto sm:px-3.5")}
+                  onClick={() => setHelpOpen(true)}
+                  aria-label="Ajuda sobre esta página"
+                  title="Ajuda"
+                  className={cn(headerButtonClass, "w-9")}
                 >
-                  <ActionIcon
-                    className={cn("h-3.5 w-3.5", action.busy && "animate-spin")}
-                  />
-                  <span className="hidden sm:inline">{actionLabel}</span>
+                  <CircleHelp className="h-4 w-4" />
                 </button>
-              )}
-              {sound && (
-                <button
-                  type="button"
-                  onClick={sound.onToggle}
-                  aria-pressed={sound.enabled}
-                  aria-label={sound.enabled ? "Som ligado" : "Som desligado"}
-                  title={sound.enabled ? "Som ligado" : "Som desligado"}
-                  className={cn(
-                    headerButtonClass,
-                    "w-9",
-                    !sound.enabled && "text-muted-foreground",
-                  )}
-                >
-                  {sound.enabled ? (
-                    <Volume2 className="h-4 w-4" />
-                  ) : (
-                    <VolumeX className="h-4 w-4" />
-                  )}
-                </button>
-              )}
-              <button
-                type="button"
-                onClick={() => setHelpOpen(true)}
-                aria-label="Ajuda sobre esta página"
-                title="Ajuda"
-                className={cn(headerButtonClass, "w-9")}
-              >
-                <CircleHelp className="h-4 w-4" />
-              </button>
-              {/* No mobile o papel aparece no menu lateral, pra não disputar
-                  a linha com o título. */}
-              <RoleBadge className="hidden sm:inline-flex" />
-              <NotificationBell audience="management" />
+                {/* No mobile o papel aparece no menu lateral, pra não disputar
+                    a linha com o título. */}
+                <RoleBadge className="hidden sm:inline-flex" />
+                <NotificationBell audience="management" />
+              </div>
             </div>
-          </div>
-        </header>
+          </header>
+        </div>
 
         <main
           className={cn(

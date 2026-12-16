@@ -21,6 +21,7 @@ import { AnimatedBackground } from "@/components/ui/animated-background";
 import { GradientButton } from "@/components/ui/gradient-button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { MenuItemsList } from "@/components/menu-items-list";
+import { StoreSetupNotice } from "@/components/store-setup-notice";
 import {
   RestaurantHero,
   resolveRestaurantRating,
@@ -289,6 +290,13 @@ export default function RestaurantPage() {
             </Card>
           ) : (
             <>
+              {/* Só aparece para a gerência vendo a própria loja. */}
+              <StoreSetupNotice
+                storeId={companyId}
+                variant="card"
+                className="mb-4"
+              />
+
               {/* === CABEÇALHO DO RESTAURANTE (LDMF-498) === */}
               <RestaurantHero
                 restaurant={restaurant}
