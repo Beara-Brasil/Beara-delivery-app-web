@@ -3,7 +3,16 @@ import { useConfirm } from "@/contexts/confirm-provider";
 import { useSound } from "@/hooks/use-sound";
 import { fetchFreshRestaurantOpeningHours } from "@/hooks/use-opening-hours";
 import type { Product, ProductVariation } from "@/services/api";
-import { apiService } from "@/services/api";
+import {
+  apiService,
+  type OrderItemFlavor,
+  type OrderItemFlavorRequest,
+} from "@/services/api";
+import {
+  buildFlavorsLineKey,
+  formatFlavorsSummary,
+  getFlavorObservations,
+} from "@/lib/pizza-flavors";
 import { getCartItemStock, getCartStockIssues } from "@/lib/cart-stock";
 import {
   getCartLimitError,
@@ -160,6 +169,7 @@ interface BackendCartItem {
   product?: { name?: string; companyId?: string; imageURL?: { url: string }[] };
   addOns?: BackendCartAddOn[];
   variations?: BackendCartVariation[];
+  flavors?: OrderItemFlavor[] | null;
 }
 
 interface BackendCart {
@@ -178,12 +188,16 @@ const buildCartItemKey = (
   productId: string,
   variations?: { productVariationId: string }[],
   addOns?: { productAddOnsId: string; quantity: number }[],
+  flavors?: OrderItemFlavorRequest[] | OrderItemFlavor[] | null,
 ) => {
-  const variationPart = (variations || [])
-    .map((v) => v.productVariationId?.trim())
-    .filter((id): id is string => Boolean(id))
-    .sort()
-    .join(",");
+  const hasMultiFlavors = Array.isArray(flavors) && flavors.length >= 2;
+  const variationPart = hasMultiFlavors
+    ? ""
+    : (variations || [])
+        .map((v) => v.productVariationId?.trim())
+        .filter((id): id is string => Boolean(id))
+        .sort()
+        .join(",");
   // A quantidade entra na chave: com o stepper de complementos, "2x queijo"
   // e "3x queijo" são combinações diferentes. Sem isso as duas caíam na
   // mesma linha e o merge só somava a quantidade do item, mantendo o preço
@@ -194,6 +208,10 @@ const buildCartItemKey = (
     .map((a) => `${a.productAddOnsId.trim()}x${a.quantity || 1}`)
     .sort()
     .join(",");
+  const flavorPart = hasMultiFlavors ? buildFlavorsLineKey(flavors) : "";
+  if (flavorPart) {
+    return `flavors::${flavorPart}::${addOnPart}`;
+  }
   return `${productId}::${variationPart}::${addOnPart}`;
 };
 
@@ -475,7 +493,12 @@ export const useCartActions = () => {
             // adiciona novos itens no array em vez de somar a quantidade;
             // sem agrupar aqui, o usuário via o mesmo produto duplicado
             // em linhas separadas em vez de uma linha com quantidade somada.
-            const id = buildCartItemKey(item.productId, variations, addOns);
+            const id = buildCartItemKey(
+              item.productId,
+              variations,
+              addOns,
+              item.flavors,
+            );
             const qty = item.quantity || 1;
 
             const existingGroup = groupedMap.get(id);
@@ -518,10 +541,28 @@ export const useCartActions = () => {
               } = group;
               const existing = currentItemsById.get(id);
 
+              const flavorSummary =
+                formatFlavorsSummary(item.flavors) || existing?.flavorSummary;
+              const flavorObservations = getFlavorObservations(item.flavors);
+              const normalizedFlavors: OrderItemFlavorRequest[] | undefined =
+                item.flavors?.length
+                  ? item.flavors.map((f) => ({
+                      productId: f.productId,
+                      productVariationId: f.productVariationId,
+                      ...(f.observations?.trim()
+                        ? { observations: f.observations.trim() }
+                        : {}),
+                    }))
+                  : existing?.flavors;
+
               return {
                 id,
                 productId: item.productId,
-                name: item.product?.name || existing?.name || "Produto",
+                name:
+                  flavorSummary ||
+                  item.product?.name ||
+                  existing?.name ||
+                  "Produto",
                 price: item.unitPrice + addOnsTotal + variationsTotal,
                 quantity: totalQuantity,
                 imageUrl:
@@ -540,6 +581,11 @@ export const useCartActions = () => {
                   : existing?.addOnLabels,
                 variations: variations.length ? variations : undefined,
                 addOns: addOns.length ? addOns : undefined,
+                flavors: normalizedFlavors,
+                flavorSummary,
+                flavorObservations: flavorObservations.length
+                  ? flavorObservations
+                  : existing?.flavorObservations,
               };
             },
           );
@@ -663,6 +709,9 @@ export const useCartActions = () => {
     image?: string;
     addOns?: { productAddOnsId: string; quantity: number }[];
     variations?: { productVariationId: string }[];
+    flavors?: OrderItemFlavorRequest[];
+    flavorSummary?: string;
+    flavorObservations?: { flavorName: string; observations: string }[];
     variationLabel?: string;
     addOnLabels?: string[];
   }) => {
@@ -793,12 +842,13 @@ export const useCartActions = () => {
         item.id,
         item.variations,
         item.addOns,
+        item.flavors,
       );
 
       const optimisticItem = {
         id: cartItemKey,
         productId: item.id,
-        name: item.name,
+        name: item.flavorSummary || item.name,
         price: item.price,
         quantity: item.quantity || 1,
         imageUrl: item.image,
@@ -808,6 +858,9 @@ export const useCartActions = () => {
         addOnLabels: item.addOnLabels,
         variations: item.variations,
         addOns: item.addOns,
+        flavors: item.flavors,
+        flavorSummary: item.flavorSummary,
+        flavorObservations: item.flavorObservations,
       };
 
       // Verificar se essa MESMA combinação (produto + tamanho + complementos)
@@ -885,6 +938,7 @@ export const useCartActions = () => {
         const extras = {
           addOns: item.addOns,
           variations: item.variations,
+          flavors: item.flavors,
         };
 
         let response = await apiService.orderItems.addProductToCart(
@@ -1181,7 +1235,11 @@ export const useCartActions = () => {
               currentItem.productId,
               userId,
               diff,
-              { addOns: currentItem.addOns, variations: currentItem.variations },
+              {
+                addOns: currentItem.addOns,
+                variations: currentItem.variations,
+                flavors: currentItem.flavors,
+              },
               abortController.signal,
             )
             : await apiService.orderItems.removeProductFromCart(

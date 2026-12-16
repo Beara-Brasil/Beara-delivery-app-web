@@ -72,6 +72,10 @@ import type {
   SaveProductAddOnRequest,
   ProductVariation,
   SaveProductVariationRequest,
+  ProductFlavorOptionsResponse,
+  OrderItemFlavorRequest,
+  ProductRecipeResponse,
+  SaveProductRecipeRequest,
   CreateCategoryRequest,
   Category,
   Specialty,
@@ -793,6 +797,31 @@ export const apiService = {
   getAllProducts: () => apiRequest<Product[]>("GET", "/product"),
 
   getProduct: (id: string) => apiRequest<Product>("GET", `/product/${id}`),
+
+  /** Sabores combináveis para pizza meio a meio (público, LDMF-602). */
+  getProductFlavorOptions: (productId: string, variationId: string) =>
+    apiRequest<ProductFlavorOptionsResponse>(
+      "GET",
+      `/product/${encodeURIComponent(productId)}/flavor-options?variationId=${encodeURIComponent(variationId)}`,
+    ),
+
+  /** Receita de ingredientes do produto (LDMF-602). */
+  getProductRecipe: (productId: string) =>
+    apiRequest<ProductRecipeResponse>(
+      "GET",
+      `/product/${encodeURIComponent(productId)}/recipe`,
+      undefined,
+      true,
+    ),
+
+  /** Substitui a receita do produto; `items: []` remove a receita (LDMF-602). */
+  saveProductRecipe: (productId: string, data: SaveProductRecipeRequest) =>
+    apiRequest<ProductRecipeResponse>(
+      "PUT",
+      `/product/${encodeURIComponent(productId)}/recipe`,
+      data,
+      true,
+    ),
 
   // Ver RecentProduct - rota ainda não implementada no backend.
   getRecentProducts: (params?: RecentProductsParams) => {
@@ -1728,10 +1757,12 @@ export const apiService = {
       extras?: {
         addOns?: { productAddOnsId: string; quantity: number }[];
         variations?: { productVariationId: string }[];
+        flavors?: OrderItemFlavorRequest[];
       },
       signal?: AbortSignal,
-    ) =>
-      apiRequest<Order>(
+    ) => {
+      const hasMultiFlavors = (extras?.flavors?.length ?? 0) >= 2;
+      return apiRequest<Order>(
         "POST",
         `/order-item/cart`,
         {
@@ -1739,14 +1770,16 @@ export const apiService = {
           productId,
           quantity,
           ...(extras?.addOns?.length ? { addOns: extras.addOns } : {}),
-          ...(extras?.variations?.length
+          ...(!hasMultiFlavors && extras?.variations?.length
             ? { variations: extras.variations }
             : {}),
+          ...(extras?.flavors?.length ? { flavors: extras.flavors } : {}),
         },
         true,
         false,
         signal,
-      ),
+      );
+    },
 
     removeProductFromCart: (
       _customerId: string,
@@ -1767,6 +1800,9 @@ export const apiService = {
 
   // Ingredient endpoints
   ingredients: {
+    getAll: () =>
+      apiRequest<Ingredient[]>("GET", "/ingredient", undefined, true),
+
     get: (id: string) =>
       apiRequest<Ingredient>("GET", `/ingredient/${id}`, undefined, true),
 

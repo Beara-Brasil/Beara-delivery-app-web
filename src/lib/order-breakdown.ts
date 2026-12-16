@@ -19,6 +19,12 @@
  * some sozinha.
  */
 
+import {
+  formatFlavorsSummary,
+  getFlavorObservations,
+  type OrderItemFlavorLike,
+} from "@/lib/pizza-flavors";
+
 type Named = { name?: string | null } | null | undefined;
 
 export type RawOrderLine = {
@@ -39,6 +45,7 @@ export type RawOrderLine = {
     unitPrice?: number | null;
     ingredient?: Named;
   }> | null;
+  flavors?: OrderItemFlavorLike[] | null;
 };
 
 export type OrderLineExtra = {
@@ -105,12 +112,19 @@ export function toOrderLine(item: RawOrderLine): OrderLine {
     });
   }
 
+  for (const obs of getFlavorObservations(item.flavors)) {
+    extras.push({
+      label: `${obs.flavorName}: ${obs.observations}`,
+      amount: 0,
+    });
+  }
+
   const lineTotal = cents(
     quantity * unitPrice + extras.reduce((sum, extra) => sum + extra.amount, 0),
   );
 
   return {
-    name: item.product?.name?.trim() || "Item",
+    name: formatFlavorsSummary(item.flavors) || item.product?.name?.trim() || "Item",
     quantity,
     unitPrice,
     extras,
