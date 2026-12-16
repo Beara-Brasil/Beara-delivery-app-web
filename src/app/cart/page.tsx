@@ -358,6 +358,20 @@ export default function CartPage() {
                         </p>
                       )}
 
+                      {item.flavorObservations &&
+                        item.flavorObservations.length > 0 && (
+                          <div className="mt-1 space-y-0.5">
+                            {item.flavorObservations.map((obs, idx) => (
+                              <p
+                                key={idx}
+                                className="truncate text-[11px] italic text-muted-foreground"
+                              >
+                                {obs.flavorName}: &ldquo;{obs.observations}&rdquo;
+                              </p>
+                            ))}
+                          </div>
+                        )}
+
                       {/* Sinalização de estoque para LDMF-273 */}
                       {isOutOfStock && (
                         <div className="mt-1.5 flex items-center gap-1.5 text-xs font-bold text-red-600 dark:text-red-400">

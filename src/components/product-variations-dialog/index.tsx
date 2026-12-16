@@ -21,9 +21,10 @@ import {
 import { isUnlimitedStock, UNLIMITED_STOCK } from "@/lib/unlimited-stock";
 import { cn } from "@/lib/utils";
 import { useCreateProductVariation, useDeleteProductVariation, useProductVariations, useUpdateProductVariation } from "@/hooks/use-product-variations";
-import type { ProductVariation } from "@/services/api";
+import { useIngredients } from "@/hooks/use-ingredients";
+import type { ProductVariation, SaveProductVariationRequest } from "@/services/api";
 import { formatCurrency } from "@/utils";
-import { Edit, Info, Loader2, Plus, Ruler, Trash2 } from "lucide-react";
+import { ChevronDown, ChevronUp, Edit, Info, Loader2, Plus, Ruler, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 
@@ -42,6 +43,10 @@ interface FormState {
   totalPrice: number | undefined;
   stockQuantity: number | undefined;
   isAvailable: boolean;
+  maxFlavors: string;
+  recipeFactor: string;
+  doughIngredientId: string;
+  doughQuantity: string;
 }
 
 const emptyForm: FormState = {
@@ -49,6 +54,10 @@ const emptyForm: FormState = {
   totalPrice: undefined,
   stockQuantity: undefined,
   isAvailable: true,
+  maxFlavors: "",
+  recipeFactor: "",
+  doughIngredientId: "",
+  doughQuantity: "",
 };
 
 /**
@@ -96,6 +105,8 @@ export function ProductVariationsPanel({
 
   const [editingId, setEditingId] = useState<string | null>(null);
   const [form, setForm] = useState<FormState>(emptyForm);
+  const [pizzaOptionsOpen, setPizzaOptionsOpen] = useState(false);
+  const { data: ingredients = [] } = useIngredients(pizzaOptionsOpen);
 
   const trimmedName = form.name.trim();
   const isBelowBasePrice =
@@ -175,15 +186,32 @@ export function ProductVariationsPanel({
   const resetForm = () => {
     setEditingId(null);
     setForm(emptyForm);
+    setPizzaOptionsOpen(false);
   };
 
   const handleEdit = (variation: ProductVariation) => {
     setEditingId(variation.id);
+    const hasPizzaConfig =
+      (variation.maxFlavors !== undefined && variation.maxFlavors > 1) ||
+      (variation.recipeFactor !== undefined && variation.recipeFactor !== 1) ||
+      Boolean(variation.doughIngredientId);
+    setPizzaOptionsOpen(hasPizzaConfig);
     setForm({
       name: variation.name,
       totalPrice: roundToCents(salePrice + variation.priceModifier),
       stockQuantity: variation.stockQuantity,
       isAvailable: variation.isAvailable,
+      maxFlavors:
+        variation.maxFlavors !== undefined ? String(variation.maxFlavors) : "",
+      recipeFactor:
+        variation.recipeFactor !== undefined
+          ? String(variation.recipeFactor)
+          : "",
+      doughIngredientId: variation.doughIngredientId ?? "",
+      doughQuantity:
+        variation.doughQuantity !== undefined
+          ? String(variation.doughQuantity)
+          : "",
     });
   };
 
@@ -197,11 +225,40 @@ export function ProductVariationsPanel({
     }
     if (isDuplicateName || isBelowBasePrice) return;
 
-    const data = {
+    const parsedMaxFlavors = form.maxFlavors.trim()
+      ? Math.min(8, Math.max(1, Math.round(Number(form.maxFlavors))))
+      : undefined;
+    const parsedRecipeFactor = form.recipeFactor.trim()
+      ? Number(form.recipeFactor.replace(",", "."))
+      : undefined;
+    const parsedDoughQty = form.doughQuantity.trim()
+      ? Number(form.doughQuantity.replace(",", "."))
+      : undefined;
+
+    const data: SaveProductVariationRequest = {
       name: form.name.trim(),
       priceModifier: roundToCents(form.totalPrice - salePrice),
       stockQuantity: form.stockQuantity,
       isAvailable: form.isAvailable,
+      ...(parsedMaxFlavors !== undefined && Number.isFinite(parsedMaxFlavors)
+        ? { maxFlavors: parsedMaxFlavors }
+        : {}),
+      ...(parsedRecipeFactor !== undefined &&
+      Number.isFinite(parsedRecipeFactor) &&
+      parsedRecipeFactor > 0
+        ? { recipeFactor: parsedRecipeFactor }
+        : {}),
+      ...(pizzaOptionsOpen
+        ? {
+            doughIngredientId: form.doughIngredientId || null,
+            ...(form.doughIngredientId &&
+            parsedDoughQty !== undefined &&
+            Number.isFinite(parsedDoughQty) &&
+            parsedDoughQty > 0
+              ? { doughQuantity: parsedDoughQty }
+              : {}),
+          }
+        : {}),
     };
 
     if (isDraft) {
@@ -213,7 +270,11 @@ export function ProductVariationsPanel({
                 name: data.name,
                 priceModifier: data.priceModifier,
                 stockQuantity: data.stockQuantity,
-                isAvailable: data.isAvailable,
+                isAvailable: data.isAvailable ?? true,
+                maxFlavors: data.maxFlavors,
+                recipeFactor: data.recipeFactor,
+                doughIngredientId: data.doughIngredientId,
+                doughQuantity: data.doughQuantity,
                 updated_at: new Date().toISOString(),
               }
             : v,
@@ -254,7 +315,11 @@ export function ProductVariationsPanel({
         name: data.name,
         priceModifier: data.priceModifier,
         stockQuantity: data.stockQuantity,
-        isAvailable: data.isAvailable,
+        isAvailable: data.isAvailable ?? true,
+        maxFlavors: data.maxFlavors,
+        recipeFactor: data.recipeFactor,
+        doughIngredientId: data.doughIngredientId,
+        doughQuantity: data.doughQuantity,
         productId: "",
         created_at: new Date().toISOString(),
         updated_at: new Date().toISOString(),
@@ -422,6 +487,124 @@ export function ProductVariationsPanel({
           </div>
         </div>
 
+        {/* Opções de pizza / receita (recolhível para não poluir pratos simples, LDMF-602) */}
+        <div className="rounded-lg border border-border bg-card">
+          <button
+            type="button"
+            disabled={isSalePriceMissing}
+            onClick={() => setPizzaOptionsOpen((v) => !v)}
+            className="flex w-full items-center justify-between px-2.5 py-2 text-left text-[11px] font-bold text-foreground disabled:opacity-50"
+          >
+            <span>Opções de pizza / receita (sabores, fator e massa)</span>
+            {pizzaOptionsOpen ? (
+              <ChevronUp className="h-3.5 w-3.5 text-muted-foreground" />
+            ) : (
+              <ChevronDown className="h-3.5 w-3.5 text-muted-foreground" />
+            )}
+          </button>
+
+          {pizzaOptionsOpen && (
+            <div className="grid grid-cols-2 gap-2 border-t border-border p-2.5">
+              <div className="grid gap-1">
+                <Label
+                  htmlFor="var-max-flavors"
+                  className="text-[10.5px] font-bold text-foreground"
+                >
+                  Máx. de sabores (1 a 8)
+                </Label>
+                <Input
+                  id="var-max-flavors"
+                  type="number"
+                  min={1}
+                  max={8}
+                  value={form.maxFlavors}
+                  onChange={(e) =>
+                    setForm((prev) => ({ ...prev, maxFlavors: e.target.value }))
+                  }
+                  placeholder="1 (só inteira)"
+                  className={fieldClassName}
+                />
+              </div>
+
+              <div className="grid gap-1">
+                <Label
+                  htmlFor="var-recipe-factor"
+                  className="text-[10.5px] font-bold text-foreground"
+                >
+                  Fator da receita
+                </Label>
+                <Input
+                  id="var-recipe-factor"
+                  type="number"
+                  step="0.05"
+                  min="0.05"
+                  value={form.recipeFactor}
+                  onChange={(e) =>
+                    setForm((prev) => ({
+                      ...prev,
+                      recipeFactor: e.target.value,
+                    }))
+                  }
+                  placeholder="1 (ex: 0.5, 0.75, 1)"
+                  className={fieldClassName}
+                />
+              </div>
+
+              <div className="grid gap-1">
+                <Label
+                  htmlFor="var-dough-ingredient"
+                  className="text-[10.5px] font-bold text-foreground"
+                >
+                  Ingrediente da massa
+                </Label>
+                <select
+                  id="var-dough-ingredient"
+                  value={form.doughIngredientId}
+                  onChange={(e) =>
+                    setForm((prev) => ({
+                      ...prev,
+                      doughIngredientId: e.target.value,
+                    }))
+                  }
+                  className="h-9 w-full rounded-[10px] border border-border bg-card px-2 text-xs text-foreground outline-none focus:ring-1 focus:ring-brand-500"
+                >
+                  <option value="">Sem massa</option>
+                  {ingredients.map((ing) => (
+                    <option key={ing.id} value={ing.id}>
+                      {ing.description} ({ing.stockQuantity} {ing.unit || "un"})
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="grid gap-1">
+                <Label
+                  htmlFor="var-dough-qty"
+                  className="text-[10.5px] font-bold text-foreground"
+                >
+                  Qtd. da massa
+                </Label>
+                <Input
+                  id="var-dough-qty"
+                  type="number"
+                  step="any"
+                  min="0.01"
+                  disabled={!form.doughIngredientId}
+                  value={form.doughQuantity}
+                  onChange={(e) =>
+                    setForm((prev) => ({
+                      ...prev,
+                      doughQuantity: e.target.value,
+                    }))
+                  }
+                  placeholder="1"
+                  className={fieldClassName}
+                />
+              </div>
+            </div>
+          )}
+        </div>
+
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
             <label className="flex items-center gap-2 text-[11.5px] font-semibold text-foreground">
@@ -567,6 +750,11 @@ export function ProductVariationsPanel({
                   {isBaseSizeVariation(variation) && (
                     <span className="shrink-0 rounded-md bg-muted px-1.5 py-[1px] text-[9.5px] font-extrabold tracking-wide text-muted-foreground">
                       PREÇO BASE
+                    </span>
+                  )}
+                  {variation.maxFlavors && variation.maxFlavors > 1 && (
+                    <span className="shrink-0 rounded-md bg-brand-50 px-1.5 py-[1px] text-[9.5px] font-extrabold text-brand-700 dark:bg-brand-950/40 dark:text-brand-300">
+                      Até {variation.maxFlavors} sabores
                     </span>
                   )}
                 </p>

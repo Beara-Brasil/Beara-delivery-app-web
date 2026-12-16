@@ -3,6 +3,8 @@
 import { AdminPageLayout } from "@/components/admin-page-layout";
 import { AdminDish, AdminDishCard } from "@/components/admin-dish-card";
 import { ProductAddOnsPanel } from "@/components/product-add-ons-dialog";
+import { IngredientsPanel } from "@/components/ingredients-panel";
+import { ProductRecipeSection } from "@/components/product-recipe-section";
 import { ProductVariationsPanel } from "@/components/product-variations-dialog";
 import ProtectedRoute from "@/components/protected-route";
 import {
@@ -130,6 +132,9 @@ function MenuManagementContent() {
   // não a filtrada pela busca/aba do admin, pra refletir o que o cliente vê.
   // O prato abre em modo read-only (CustomizeOrder preview), igual à Categoria.
   const [showPreview, setShowPreview] = useState(false);
+  const [activeSection, setActiveSection] = useState<"dishes" | "ingredients">(
+    "dishes",
+  );
   const [previewItem, setPreviewItem] = useState<Product | null>(null);
 
   // Modo "Duplicar" (LDMF-489), no mesmo esquema do "Ordenar" das
@@ -518,6 +523,43 @@ function MenuManagementContent() {
       subtitle="Pratos e itens que o cliente vê no app"
     >
       <div className="mx-auto max-w-[1180px]">
+        <div
+          role="tablist"
+          aria-label="Seções do cardápio"
+          className="mb-4 inline-flex rounded-xl border border-border bg-card p-1"
+        >
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeSection === "dishes"}
+            onClick={() => setActiveSection("dishes")}
+            className={`cursor-pointer rounded-lg px-3.5 py-1.5 text-xs font-bold transition-colors ${
+              activeSection === "dishes"
+                ? "bg-selected text-selected-foreground"
+                : "text-muted-foreground hover:text-foreground"
+            }`}
+          >
+            Pratos
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeSection === "ingredients"}
+            onClick={() => setActiveSection("ingredients")}
+            className={`cursor-pointer rounded-lg px-3.5 py-1.5 text-xs font-bold transition-colors ${
+              activeSection === "ingredients"
+                ? "bg-selected text-selected-foreground"
+                : "text-muted-foreground hover:text-foreground"
+            }`}
+          >
+            Ingredientes
+          </button>
+        </div>
+
+        {activeSection === "ingredients" ? (
+          <IngredientsPanel />
+        ) : (
+          <>
         <div className="mb-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
           <div className="relative w-full sm:max-w-[420px]">
             <Search className="absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
@@ -719,6 +761,8 @@ function MenuManagementContent() {
                 : "Comece adicionando seu primeiro prato"}
             </p>
           </div>
+        )}
+          </>
         )}
       </div>
 
@@ -1078,6 +1122,8 @@ function MenuManagementContent() {
                   Disponível para venda
                 </Label>
               </div>
+
+              <ProductRecipeSection productId={editingProduct?.id ?? null} />
             </div>
           </TabsContent>
 

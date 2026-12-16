@@ -8,7 +8,7 @@
  * `ABANDONED` nunca chegam aqui.
  */
 
-import type { PaymentMethod } from "@/services/api";
+import type { OrderItemFlavor, PaymentMethod } from "@/services/api";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Status
@@ -102,6 +102,7 @@ export interface KitchenOrderItem {
   product?: { id: string; name: string; salePrice?: number } | null;
   addOns?: KitchenAddOn[] | null;
   variations?: KitchenVariation[] | null;
+  flavors?: OrderItemFlavor[] | null;
   /** Observação do prato em si (ex.: "sem cebola, bem passado") — distinta da de cada adicional/variação. */
   observations?: string | null;
 }

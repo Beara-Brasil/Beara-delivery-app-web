@@ -86,6 +86,18 @@ vi.mock("@/hooks/use-menu-management", () => ({
 vi.mock("@/hooks/use-product-variations", () => ({
   useProductVariations: () => variationsState,
 }))
+const EMPTY_INGREDIENTS_RESULT = { data: [], isLoading: false, isError: false, refetch: vi.fn() };
+const EMPTY_RECIPE_RESULT = { data: { items: [] }, isLoading: false };
+const IDLE_MUTATION = { mutateAsync: vi.fn(), isPending: false };
+
+vi.mock("@/hooks/use-ingredients", () => ({
+  useIngredients: () => EMPTY_INGREDIENTS_RESULT,
+  useCreateIngredient: () => IDLE_MUTATION,
+  useUpdateIngredient: () => IDLE_MUTATION,
+  useDeleteIngredient: () => IDLE_MUTATION,
+  useProductRecipe: () => EMPTY_RECIPE_RESULT,
+  useSaveProductRecipe: () => IDLE_MUTATION,
+}))
 vi.mock("@/hooks/use-product-add-ons", () => ({
   useProductAddOns: () => addOnsState,
 }))
