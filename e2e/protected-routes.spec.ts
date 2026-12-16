@@ -50,11 +50,11 @@ test.describe("Rotas protegidas por perfil (Middleware)", () => {
 
     await page.goto("/kitchen");
     await expect(page).toHaveURL(/\/unauthorized/, { timeout: 15_000 });
-    await expect(page.getByText("Acesso Negado")).toBeVisible();
+    await expect(page.getByText("Não foi possível chegar ao destino")).toBeVisible();
 
     await page.goto("/company-profile");
     await expect(page).toHaveURL(/\/unauthorized/, { timeout: 15_000 });
-    await expect(page.getByText("Acesso Negado")).toBeVisible();
+    await expect(page.getByText("Não foi possível chegar ao destino")).toBeVisible();
   });
 
   test("entregador logado não acessa /financial-management/dashboard", async ({
@@ -69,7 +69,7 @@ test.describe("Rotas protegidas por perfil (Middleware)", () => {
 
     await page.goto("/financial-management/dashboard");
     await expect(page).toHaveURL(/\/unauthorized/, { timeout: 15_000 });
-    await expect(page.getByText("Acesso Negado")).toBeVisible();
+    await expect(page.getByText("Não foi possível chegar ao destino")).toBeVisible();
   });
 
   test("proprietário logado não acessa /delivery-dashboard", async ({
@@ -91,6 +91,6 @@ test.describe("Rotas protegidas por perfil (Middleware)", () => {
 
     await page.goto("/delivery-dashboard");
     await expect(page).toHaveURL(/\/unauthorized/, { timeout: 15_000 });
-    await expect(page.getByText("Acesso Negado")).toBeVisible();
+    await expect(page.getByText("Não foi possível chegar ao destino")).toBeVisible();
   });
 });
