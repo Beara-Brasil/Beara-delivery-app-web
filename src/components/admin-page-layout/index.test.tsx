@@ -17,8 +17,26 @@ vi.mock("@/components/sidebar-menu-management", () => ({
 vi.mock("@/components/notifications/notification-bell", () => ({
   NotificationBell: () => <button type="button">Notificações</button>,
 }));
+// O aviso de cadastro incompleto também tem teste próprio.
+vi.mock("@/components/store-setup-notice", () => ({
+  StoreSetupNotice: () => <div data-testid="aviso-cadastro" />,
+}));
 
 describe("AdminPageLayout - header", () => {
+  it("mostra o aviso de cadastro incompleto acima do header", () => {
+    render(
+      <AdminPageLayout title="Configurações" icon={Settings}>
+        conteúdo
+      </AdminPageLayout>,
+    );
+
+    const aviso = screen.getByTestId("aviso-cadastro");
+    const header = screen.getByRole("banner");
+    expect(
+      aviso.compareDocumentPosition(header) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+
   it('mostra o título e o papel "Dono" no header', () => {
     render(
       <AdminPageLayout title="Configurações" icon={Settings}>
