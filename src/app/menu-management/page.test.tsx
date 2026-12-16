@@ -85,6 +85,7 @@ vi.mock("@/hooks/use-menu-management", () => ({
 }))
 vi.mock("@/hooks/use-product-variations", () => ({
   useProductVariations: () => variationsState,
+  useCompanyProductVariations: () => variationsState,
 }))
 const EMPTY_INGREDIENTS_RESULT = { data: [], isLoading: false, isError: false, refetch: vi.fn() };
 const EMPTY_RECIPE_RESULT = { data: { items: [] }, isLoading: false };

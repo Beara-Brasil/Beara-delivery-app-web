@@ -34,6 +34,17 @@ vi.mock("@/hooks/use-product-variations", () => ({
   useDeleteProductVariation: () => deleteVariation,
 }))
 
+// Hooks de query do bloco de pizza: sem QueryClient no teste. Referências
+// estáveis (mock com identidade nova a cada render causa laço).
+const ingredientsQuery = { data: [] };
+const flavorOptionsQuery = { data: undefined, isLoading: false };
+vi.mock("@/hooks/use-ingredients", () => ({
+  useIngredients: () => ingredientsQuery,
+}));
+vi.mock("@/hooks/use-product-flavor-options", () => ({
+  useProductFlavorOptions: () => flavorOptionsQuery,
+}));
+
 vi.mock("@/contexts/confirm-provider", () => ({
   useConfirm: () => ({ confirm: vi.fn() }),
 }));
@@ -83,7 +94,7 @@ async function fillForm(
   user: ReturnType<typeof userEvent.setup>,
   { name, cents, stock }: { name: string; cents: string; stock: string },
 ) {
-  await user.type(screen.getByPlaceholderText("Ex: Grande"), name);
+  await user.type(screen.getByPlaceholderText("Ex: Grande, Broto"), name);
   await user.type(screen.getByPlaceholderText("R$ 0,01"), cents);
   await user.type(screen.getByPlaceholderText("—"), stock);
 }
@@ -192,7 +203,7 @@ describe("ProductVariationsDialog - tamanho base automático", () => {
     // Nada de DELETE desfazendo o base, e o form segue preenchido pra
     // tentar de novo.
     expect(deleteVariation.mutateAsync).not.toHaveBeenCalled();
-    expect(screen.getByPlaceholderText("Ex: Grande")).toHaveValue("Grande");
+    expect(screen.getByPlaceholderText("Ex: Grande, Broto")).toHaveValue("Grande");
   });
 
   it("não cria o segundo tamanho quando o base falha", async () => {
@@ -313,7 +324,7 @@ describe("ProductVariationsDialog - prato sem tamanho base", () => {
 
     await user.click(screen.getByRole("button", { name: "Editar" }));
 
-    expect(screen.getByPlaceholderText("Ex: Grande")).toHaveValue("Broto");
+    expect(screen.getByPlaceholderText("Ex: Grande, Broto")).toHaveValue("Broto");
   });
 });
 
@@ -330,9 +341,9 @@ describe("ProductVariationsDialog - tamanho sem controle de estoque", () => {
     const user = userEvent.setup();
     renderDialog();
 
-    await user.type(screen.getByPlaceholderText("Ex: Grande"), "Grande");
+    await user.type(screen.getByPlaceholderText("Ex: Grande, Broto"), "Grande");
     await user.type(screen.getByPlaceholderText("R$ 0,01"), "4000");
-    await user.click(screen.getByLabelText("Não controlo estoque"));
+    await user.click(screen.getByLabelText("Não controlar estoque"));
 
     expect(screen.queryByPlaceholderText("—")).not.toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: /Adicionar/ }));
@@ -353,7 +364,7 @@ describe("ProductVariationsDialog - tamanho sem controle de estoque", () => {
     const user = userEvent.setup();
     renderDialog();
 
-    const toggle = screen.getByLabelText("Não controlo estoque");
+    const toggle = screen.getByLabelText("Não controlar estoque");
     await user.click(toggle);
     await user.click(toggle);
 
