@@ -36,6 +36,27 @@ export const useProductVariations = (
 };
 
 /**
+ * Todos os tamanhos da loja (painel do dono), para sugerir no cadastro de um
+ * prato os tamanhos que os outros pratos da categoria já usam (LDMF-602).
+ * Mesma rota do useProductVariations, sem filtrar por prato.
+ */
+export const useCompanyProductVariations = (companyId?: string | null) => {
+  return useQuery({
+    queryKey: ["product-variations", "company", companyId],
+    queryFn: async () => {
+      const response = await apiService.productVariations.getAll(
+        companyId ?? undefined,
+      );
+      if (!response.success || !response.data) return [];
+      return response.data;
+    },
+    enabled: !!companyId,
+    staleTime: 5 * 60 * 1000,
+    gcTime: 30 * 60 * 1000,
+  });
+};
+
+/**
  * Variante pro modal de personalização do prato (visível a visitante
  * não-logado navegando o cardápio) - não dispara o popup global de login
  * quando o backend exige token e o visitante ainda não tem um.
@@ -123,6 +144,11 @@ export const useCreateProductVariation = () => {
       queryClient.invalidateQueries({
         queryKey: ["product-variations", variables.productId],
       });
+      queryClient.invalidateQueries({
+        queryKey: ["product-variations", "company"],
+      });
+      // Sabores e tamanhos mudam o "combina com" do painel e o modal do cliente.
+      queryClient.invalidateQueries({ queryKey: ["product-flavor-options"] });
       toast.success("Variação criada com sucesso!");
     },
     onError: (error: Error) => {
@@ -154,6 +180,11 @@ export const useUpdateProductVariation = () => {
       queryClient.invalidateQueries({
         queryKey: ["product-variations", variables.productId],
       });
+      queryClient.invalidateQueries({
+        queryKey: ["product-variations", "company"],
+      });
+      // Sabores e tamanhos mudam o "combina com" do painel e o modal do cliente.
+      queryClient.invalidateQueries({ queryKey: ["product-flavor-options"] });
       toast.success("Variação atualizada com sucesso!");
     },
     onError: (error: Error) => {
@@ -182,6 +213,11 @@ export const useDeleteProductVariation = () => {
       queryClient.invalidateQueries({
         queryKey: ["product-variations", variables.productId],
       });
+      queryClient.invalidateQueries({
+        queryKey: ["product-variations", "company"],
+      });
+      // Sabores e tamanhos mudam o "combina com" do painel e o modal do cliente.
+      queryClient.invalidateQueries({ queryKey: ["product-flavor-options"] });
       toast.success("Variação removida com sucesso!");
     },
     onError: (error: Error) => {
