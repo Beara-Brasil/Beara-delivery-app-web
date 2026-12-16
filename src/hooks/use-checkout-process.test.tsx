@@ -1134,7 +1134,7 @@ describe("useCheckoutProcess - frete, total e valor do pagamento (LDMF-315)", ()
     });
   });
 
-  it("calcula o frete e soma ao total do checkout quando loja e endereço do cliente têm coordenadas", async () => {
+  it("não soma frete estimado no checkout quando a API não informa deliveryFee, mesmo com coordenadas", async () => {
     RESTAURANT_QUERY.data = {
       id: "comp-1",
       Address: [
@@ -1164,9 +1164,9 @@ describe("useCheckoutProcess - frete, total e valor do pagamento (LDMF-315)", ()
 
     await waitFor(() => expect(result.current.selectedAddressId).toBe("addr-1"));
 
-    expect(result.current.deliveryFee).toBe(5);
-    expect(result.current.isDeliveryFeeKnown).toBe(true);
-    expect(result.current.total).toBe(40.9);
+    expect(result.current.deliveryFee).toBe(0);
+    expect(result.current.isDeliveryFeeKnown).toBe(false);
+    expect(result.current.total).toBe(35.9);
 
     act(() => {
       result.current.setOrderType("pickup");

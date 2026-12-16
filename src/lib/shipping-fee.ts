@@ -115,29 +115,22 @@ function parseExplicitRestaurantFee(
 /**
  * Resolve o frete que o checkout deve exibir e somar ao total:
  * - Em retirada (`pickup`), o frete é sempre R$ 0,00 (`isDeliveryFeeKnown: true`).
- * - Em entrega (`delivery`), quando temos as coordenadas da loja e do endereço
- *   do cliente, calculamos o mesmo valor que o backend grava em `POST /order/:id`.
- * - Se a API do restaurante informar um `deliveryFee` explícito (> 0), usamos ele.
- * - Caso contrário, o frete só será conhecido na finalização (`isDeliveryFeeKnown: false`),
- *   evitando mostrar "Grátis" indevidamente no checkout.
+ * - Em entrega (`delivery`), só usa um valor conhecido quando a API do
+ *   restaurante informar `deliveryFee` explícito (> 0).
+ * - Caso contrário, não estima nem soma frete no front (`isDeliveryFeeKnown: false`,
+ *   exibindo "Calculado na finalização"), pois a regra real depende das
+ *   configurações do servidor (`DELIVERY_BASE_COST`, `DELIVERY_PRICE_PER_KM`,
+ *   etc.) aplicadas em `POST /order/:id`.
  */
 export function resolveCheckoutShipping(params: {
   orderType: "delivery" | "pickup";
   restaurant?: RestaurantShippingSource | null;
   customerCoords?: Coords | null;
 }): { deliveryFee: number; isDeliveryFeeKnown: boolean } {
-  const { orderType, restaurant, customerCoords } = params;
+  const { orderType, restaurant } = params;
 
   if (orderType === "pickup") {
     return { deliveryFee: 0, isDeliveryFeeKnown: true };
-  }
-
-  const storeCoords = getRestaurantCoords(restaurant);
-  if (storeCoords && customerCoords) {
-    return {
-      deliveryFee: calculateShippingFeeFromCoords(storeCoords, customerCoords),
-      isDeliveryFeeKnown: true,
-    };
   }
 
   const explicitFee = parseExplicitRestaurantFee(restaurant?.deliveryFee);
