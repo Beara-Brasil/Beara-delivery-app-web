@@ -62,6 +62,9 @@ vi.mock("@/hooks/use-restaurants", () => ({
 vi.mock("@/hooks/use-product-variations", () => ({
   usePublicProductVariations: () => variationsResult,
 }))
+vi.mock("@/hooks/use-product-flavor-options", () => ({
+  useProductFlavorOptions: () => ({ data: null, isLoading: false }),
+}))
 vi.mock("@/hooks/use-product-add-ons", () => ({
   usePublicProductAddOns: () => ({ data: [ADD_ON], isLoading: false }),
 }))

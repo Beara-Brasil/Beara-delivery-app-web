@@ -564,6 +564,18 @@ export const useMenuManagement = () => {
                   priceModifier: variation.priceModifier,
                   stockQuantity: variation.stockQuantity ?? 0,
                   isAvailable: variation.isAvailable,
+                  ...(variation.maxFlavors !== undefined
+                    ? { maxFlavors: variation.maxFlavors }
+                    : {}),
+                  ...(variation.recipeFactor !== undefined
+                    ? { recipeFactor: variation.recipeFactor }
+                    : {}),
+                  ...(variation.doughIngredientId !== undefined
+                    ? { doughIngredientId: variation.doughIngredientId }
+                    : {}),
+                  ...(variation.doughQuantity !== undefined
+                    ? { doughQuantity: variation.doughQuantity }
+                    : {}),
                 },
               );
               if (!res.success) {

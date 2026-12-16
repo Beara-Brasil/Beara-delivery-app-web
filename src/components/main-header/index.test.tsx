@@ -78,12 +78,12 @@ describe("MainHeader - sem repetir o menu lateral no PC (ML-03)", () => {
     useAuthStore.setState({ user: null, isAuthenticated: false });
   });
 
-  it("tela com menu lateral: hambúrguer só no celular, sem atalho de pedidos; carrinho fica", async () => {
+  it("tela com menu lateral: hambúrguer só no celular, sem atalhos de carrinho e pedidos", async () => {
     nav.pathname = "/orders";
     render(<MainHeader showCart showOrders />);
 
     expect(await screen.findByRole("button", { name: "Menu" })).toHaveClass("md:hidden");
-    expect(screen.getByRole("button", { name: "Carrinho" })).toHaveClass("md:flex");
+    expect(screen.getByRole("button", { name: "Carrinho" })).not.toHaveClass("md:flex");
     expect(screen.getByRole("button", { name: "Meus pedidos" })).not.toHaveClass("md:flex");
     // O logo está no topo do menu lateral, e o cabeçalho começa ao lado dele.
     expect(screen.getByRole("link", { name: "Beara Delivery - início" })).toHaveClass("md:hidden");

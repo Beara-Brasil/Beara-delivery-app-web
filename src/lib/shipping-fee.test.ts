@@ -72,7 +72,7 @@ describe("resolveCheckoutShipping", () => {
     });
   });
 
-  it("calcula o frete na entrega quando loja e cliente têm coordenadas", () => {
+  it("não estima frete no front na entrega sem deliveryFee explícito da API, mesmo com coordenadas", () => {
     expect(
       resolveCheckoutShipping({
         orderType: "delivery",
@@ -88,8 +88,8 @@ describe("resolveCheckoutShipping", () => {
         customerCoords: { lat: -8.07, lng: -34.874124 },
       }),
     ).toEqual({
-      deliveryFee: 5,
-      isDeliveryFeeKnown: true,
+      deliveryFee: 0,
+      isDeliveryFeeKnown: false,
     });
   });
 

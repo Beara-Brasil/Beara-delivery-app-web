@@ -11,6 +11,12 @@ import { useAllCategories } from "@/hooks/use-categories";
 import { useCartActions } from "@/hooks/use-cart-actions";
 import { usePublicProductAddOns } from "@/hooks/use-product-add-ons";
 import { usePublicProductVariations } from "@/hooks/use-product-variations";
+import { useProductFlavorOptions } from "@/hooks/use-product-flavor-options";
+import {
+  calculateMultiFlavorUnitPrice,
+  formatFlavorsSummary,
+  getFlavorObservations,
+} from "@/lib/pizza-flavors";
 import { useRestaurant } from "@/hooks/use-restaurants";
 import { useRestaurantOpeningHours } from "@/hooks/use-opening-hours";
 import { resolveRestaurantOpenStatus } from "@/constants/opening-hours";
@@ -24,11 +30,12 @@ import { isUnlimitedStock } from "@/lib/unlimited-stock";
 import { cn } from "@/lib/utils";
 import { formatCurrency } from "@/utils";
 import { Minus, Plus, X } from "lucide-react";
-import type { Category, Product } from "@/services/api";
+import type { Category, OrderItemFlavorRequest, Product } from "@/services/api";
 import type { ProductCategory } from "@/types/restaurant";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
+import { FlavorSelector } from "../flavor-selector";
 import { SelectOptions } from "../select-options";
 
 type Props = {
@@ -90,6 +97,12 @@ export function CustomizeOrder({
   });
   const [addOnQuantities, setAddOnQuantities] = useState<
     Record<string, number>
+  >({});
+  const [selectedExtraFlavorIds, setSelectedExtraFlavorIds] = useState<
+    string[]
+  >([]);
+  const [flavorObservations, setFlavorObservations] = useState<
+    Record<string, string>
   >({});
   // Marca que o clique em "Adicionar" veio de visitante e ficou pendente
   // de login - o efeito lá embaixo refaz o clique quando a sessão chega.
@@ -294,6 +307,8 @@ export function CustomizeOrder({
     setQuantity(1);
     setSelections({ variation: [], addon: [] });
     setAddOnQuantities({});
+    setSelectedExtraFlavorIds([]);
+    setFlavorObservations({});
     setAddAfterLogin(false);
   };
 
@@ -348,24 +363,63 @@ export function CustomizeOrder({
 
       const addOnLabels = selectedAddOns.map(({ option }) => option.label);
 
+      const isMultiFlavor = selectedFlavorOptions.length >= 2;
+      const flavorsPayload: OrderItemFlavorRequest[] | undefined = isMultiFlavor
+        ? selectedFlavorOptions.map((flavor) => {
+            const obs = flavorObservations[flavor.productId]?.trim();
+            return {
+              productId: flavor.productId,
+              productVariationId: flavor.productVariationId,
+              ...(obs ? { observations: obs } : {}),
+            };
+          })
+        : undefined;
+      const flavorSummary = isMultiFlavor
+        ? (formatFlavorsSummary(
+            selectedFlavorOptions.map((flavor, idx) => ({
+              productId: flavor.productId,
+              productVariationId: flavor.productVariationId,
+              fraction: 1 / selectedFlavorOptions.length,
+              position: idx,
+              name: flavor.name,
+              sizeName: flavor.sizeName,
+              observations: flavorObservations[flavor.productId]?.trim() || null,
+            })),
+            variationLabel,
+          ) ?? undefined)
+        : undefined;
+      const flavorObsList = isMultiFlavor
+        ? getFlavorObservations(
+            selectedFlavorOptions.map((flavor, idx) => ({
+              name: flavor.name,
+              position: idx,
+              observations: flavorObservations[flavor.productId]?.trim() || null,
+            })),
+          )
+        : [];
+
       const success = await addToCart({
         id: productData.id.toString(),
-        name: productData.name,
+        name: flavorSummary || productData.name,
         price: unitPrice,
         image: productData.imageURL?.[0]?.url || "/placeholder.svg",
         restaurantId: restaurant.id,
         restaurantName: restaurant.tradeName,
         quantity,
-        variations: selectedVariationId
-          ? [{ productVariationId: selectedVariationId }]
-          : undefined,
+        variations:
+          !isMultiFlavor && selectedVariationId
+            ? [{ productVariationId: selectedVariationId }]
+            : undefined,
+        flavors: flavorsPayload,
+        flavorSummary,
+        flavorObservations: flavorObsList.length ? flavorObsList : undefined,
         addOns: selectedAddOns.length
           ? selectedAddOns.map(({ option, addOnQuantity }) => ({
               productAddOnsId: option.id,
               quantity: addOnQuantity,
             }))
           : undefined,
-        variationLabel,
+        variationLabel: isMultiFlavor ? undefined : variationLabel,
         addOnLabels: addOnLabels.length ? addOnLabels : undefined,
       });
 
@@ -402,7 +456,64 @@ export function CustomizeOrder({
     setIsModalOpen(val);
   };
 
-  const unitPrice = productData.salePrice + extrasTotal;
+  const selectedVariationId = selections.variation?.[0];
+  const selectedVariation = variations.find((v) => v.id === selectedVariationId);
+
+  // Sabores combináveis para o tamanho selecionado (LDMF-602). Só busca
+  // quando o tamanho aceita mais de 1 sabor.
+  const { data: flavorOptionsData } = useProductFlavorOptions(
+    productData.id,
+    selectedVariationId,
+    selectedVariation?.maxFlavors ?? 1,
+  );
+
+  // Ao trocar de tamanho, limpa sabores extras escolhidos no tamanho anterior.
+  useEffect(() => {
+    setSelectedExtraFlavorIds([]);
+    setFlavorObservations({});
+  }, [selectedVariationId, productData.id]);
+
+  const selectedFlavorOptions = useMemo(() => {
+    const all = flavorOptionsData?.flavors ?? [];
+    if (all.length === 0) return [];
+    const base = all.find((f) => f.productId === productData.id);
+    const extras = all.filter(
+      (f) =>
+        f.productId !== productData.id &&
+        selectedExtraFlavorIds.includes(f.productId),
+    );
+    return [...(base ? [base] : []), ...extras];
+  }, [flavorOptionsData, productData.id, selectedExtraFlavorIds]);
+
+  const addOnsOnlyTotal = useMemo(() => {
+    const addOnGroup = extraGroups.find((g) => g.id === "addon");
+    if (!addOnGroup) return 0;
+    return addOnGroup.options.reduce(
+      (sum, option) => sum + option.price * (addOnQuantities[option.id] ?? 0),
+      0,
+    );
+  }, [extraGroups, addOnQuantities]);
+
+  const handleToggleExtraFlavor = (flavorProductId: string) => {
+    setSelectedExtraFlavorIds((prev) =>
+      prev.includes(flavorProductId)
+        ? prev.filter((id) => id !== flavorProductId)
+        : [...prev, flavorProductId],
+    );
+  };
+
+  const handleFlavorObservationChange = (
+    flavorProductId: string,
+    value: string,
+  ) => {
+    setFlavorObservations((prev) => ({ ...prev, [flavorProductId]: value }));
+  };
+
+  const unitPrice =
+    selectedFlavorOptions.length >= 2
+      ? calculateMultiFlavorUnitPrice(selectedFlavorOptions.map((f) => f.price)) +
+        addOnsOnlyTotal
+      : productData.salePrice + extrasTotal;
 
   const totalPrice = unitPrice * quantity;
 
@@ -413,9 +524,6 @@ export function CustomizeOrder({
     !variationsLoading &&
     variations.length > 0 &&
     !variations.some(isSellableVariation);
-
-  const selectedVariationId = selections.variation?.[0];
-  const selectedVariation = variations.find((v) => v.id === selectedVariationId);
 
   const availableStock = useMemo(() => {
     if (variations.length > 0) {
@@ -564,17 +672,35 @@ export function CustomizeOrder({
                 </div>
               </div>
             ) : (
-              extraGroups.map((group) => (
-                <SelectOptions
-                  key={group.id}
-                  group={group}
-                  selectedIds={selections[group.id] || []}
-                  onChange={handleSelectionChange}
-                  quantities={addOnQuantities}
-                  onQuantityChange={handleAddOnQuantityChange}
-                  maxQuantity={ADD_ON_MAX_QUANTITY}
-                />
-              ))
+              <>
+                {extraGroups.map((group) => (
+                  <div key={group.id} className="space-y-3">
+                    <SelectOptions
+                      group={group}
+                      selectedIds={selections[group.id] || []}
+                      onChange={handleSelectionChange}
+                      quantities={addOnQuantities}
+                      onQuantityChange={handleAddOnQuantityChange}
+                      maxQuantity={ADD_ON_MAX_QUANTITY}
+                    />
+                    {group.id === "variation" &&
+                      flavorOptionsData &&
+                      flavorOptionsData.maxFlavors > 1 &&
+                      flavorOptionsData.flavors.length > 1 && (
+                        <FlavorSelector
+                          baseProductId={productData.id}
+                          sizeName={flavorOptionsData.sizeName}
+                          maxFlavors={flavorOptionsData.maxFlavors}
+                          flavors={flavorOptionsData.flavors}
+                          selectedExtraIds={selectedExtraFlavorIds}
+                          observationsByProductId={flavorObservations}
+                          onToggleExtraFlavor={handleToggleExtraFlavor}
+                          onObservationChange={handleFlavorObservationChange}
+                        />
+                      )}
+                  </div>
+                ))}
+              </>
             )}
           </div>
         </div>

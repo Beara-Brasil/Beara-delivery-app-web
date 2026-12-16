@@ -151,7 +151,12 @@ export const useRestaurantRegistration = () => {
 
     // Traduz algumas mensagens comuns do backend
     const lowerMsg = errorMessage.toLowerCase()
-    if (lowerMsg.includes('already exists') || lowerMsg.includes('já existe') || lowerMsg.includes('unique')) {
+    if (lowerMsg.includes('a empresa já possui cadastro')) {
+      // O back usa esta frase quando já existe empresa com o mesmo CNPJ ou
+      // e-mail (telefone tem mensagem própria) e não diz qual dos dois
+      // (company.validates.ts). LDMF-601.
+      errorMessage = 'Já existe um restaurante cadastrado com este CNPJ ou e-mail.'
+    } else if (lowerMsg.includes('already exists') || lowerMsg.includes('já existe') || lowerMsg.includes('unique')) {
       errorMessage = 'Este email, CNPJ ou telefone já está cadastrado no sistema.'
     } else if (lowerMsg.includes('cnpj')) {
       // Só quando o erro é do CNPJ: antes qualquer "invalid" (telefone,
@@ -328,7 +333,9 @@ export const useRestaurantRegistration = () => {
     // Sem trocar de página: a mensagem tem que ficar na tela para ser lida
     // (antes sumia em 3s). Cliente não tem painel: o caminho é entrar e
     // voltar aqui logado, que cria só a empresa (LDMF-295).
-    const errorMessage = parseErrorMessage(companyResponse.message)
+    // Sem a pontuação do fim: o texto abaixo já põe o ponto, e a mensagem
+    // do back terminada em ponto virava "sistema.." (LDMF-601).
+    const errorMessage = parseErrorMessage(companyResponse.message).replace(/[.!\s]+$/, '')
     setStep('form')
     setSubmitMessage({
       type: 'error',

@@ -307,6 +307,36 @@ describe("useRestaurantRegistration", () => {
       expect(result.current.submitMessage?.text).toBe("Erro ao cadastrar restaurante. Tente novamente.");
     });
 
+    // O back recusa com esta frase quando o CNPJ ou o e-mail já é de outra
+    // empresa. A frase termina em ponto, e o texto do front põe outro.
+    it("empresa já cadastrada: diz que o CNPJ ou e-mail repetiu, sem ponto duplo (LDMF-601)", async () => {
+      api.companies.create.mockResolvedValue({
+        success: false,
+        message: ["A empresa já possui cadastro no sistema."],
+      } as never);
+      const { result } = renderHook(() => useRestaurantRegistration());
+      type(result, valid);
+
+      await submit(result);
+
+      expect(result.current.submitMessage).toEqual({
+        type: "error",
+        text: "Conta criada, mas houve um erro ao cadastrar a empresa: Já existe um restaurante cadastrado com este CNPJ ou e-mail. Entre com sua conta e abra esta página de novo para cadastrar o restaurante.",
+      });
+    });
+
+    it("mensagem do back terminada em ponto não vira ponto duplo (LDMF-601)", async () => {
+      api.companies.create.mockResolvedValue({ success: false, message: "Número de telefone inválido." } as never);
+      const { result } = renderHook(() => useRestaurantRegistration());
+      type(result, valid);
+
+      await submit(result);
+
+      expect(result.current.submitMessage?.text).toBe(
+        "Conta criada, mas houve um erro ao cadastrar a empresa: Número de telefone inválido. Entre com sua conta e abra esta página de novo para cadastrar o restaurante.",
+      );
+    });
+
     it("conta criada e empresa recusada avisa sem trocar de página (LDMF-570)", async () => {
       api.companies.create.mockResolvedValue({ success: false, message: "Razão social obrigatória" } as never);
       const { result } = renderHook(() => useRestaurantRegistration());
@@ -514,6 +544,23 @@ describe("useRestaurantRegistration", () => {
 
       act(() => vi.advanceTimersByTime(2000));
       expect(router.push).toHaveBeenCalledWith("/?openAuth=true");
+    });
+
+    it("logado, empresa já cadastrada diz que o CNPJ ou e-mail repetiu (LDMF-601)", async () => {
+      loginAs("client");
+      api.companies.create.mockResolvedValue({
+        success: false,
+        message: ["A empresa já possui cadastro no sistema."],
+      } as never);
+      const { result } = renderHook(() => useRestaurantRegistration());
+      type(result, { tradeName: valid.tradeName, legalName: valid.legalName, cnpj: valid.cnpj });
+
+      await submit(result);
+
+      expect(result.current.submitMessage).toEqual({
+        type: "error",
+        text: "Já existe um restaurante cadastrado com este CNPJ ou e-mail.",
+      });
     });
 
     it("empresa recusada mostra o erro e não sai da conta", async () => {

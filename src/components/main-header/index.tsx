@@ -159,8 +159,7 @@ export function MainHeader({
   const workspaceLinks = getWorkspaceLinks(user?.role);
   const isStaffAccount = isAuthenticated && isCompanyStaffRole(user?.role);
   // No PC, telas com o menu lateral (AppNavRail) já têm o logo e levam a
-  // Pedidos, Perfil e Sair: o cabeçalho esconde o que repetiria. O carrinho
-  // fica, ao lado do sino.
+  // Carrinho, Pedidos, Perfil e Sair: o cabeçalho esconde o que repetiria.
   const railOnDesktop = hasAppRail(pathname);
 
   const [isMounted, setIsMounted] = useState(false);
@@ -538,9 +537,10 @@ export function MainHeader({
                 variant="outline"
                 size="icon"
                 aria-label="Carrinho"
-                // Fica mesmo com o menu lateral: ao lado do sino, à vista,
-                // como pedido do produto (ML-03).
-                className="relative hidden h-9 w-9 rounded-xl border-0 bg-muted/50 md:flex md:h-10 md:w-10"
+                className={clsx(
+                  "relative hidden h-9 w-9 rounded-xl border-0 bg-muted/50 md:h-10 md:w-10",
+                  !railOnDesktop && "md:flex",
+                )}
                 onClick={() =>
                   onCartClick ? onCartClick() : router.push("/cart")
                 }

@@ -23,6 +23,11 @@ import {
   mergeIdenticalItems,
 } from "@/constants/order-management";
 import { getCashChange, getOrderPaymentSummary } from "@/lib/delivery";
+import {
+  formatFlavorsSummary,
+  getFlavorObservations,
+  type OrderItemFlavorLike,
+} from "@/lib/pizza-flavors";
 import { isRefundedOrder } from "@/lib/order-status";
 import { PaidOnlineBadge } from "@/components/payment/paid-online-badge";
 import {
@@ -83,6 +88,7 @@ export interface DetailableOrder {
       /** Preço histórico da variação, por unidade do produto. */
       priceSnapshot?: number;
     }> | null;
+    flavors?: OrderItemFlavorLike[] | null;
   }> | null;
   payments?: Array<{
     paymentMethod: string;
@@ -209,8 +215,18 @@ export function OrderDetailSheet<TOrder extends DetailableOrder>({
                 <div key={item.id} className="flex justify-between">
                   <div className="flex-1">
                     <p className="text-sm font-medium">
-                      {item.quantity}x {getOrderItemDisplayName(item)}
+                      {item.quantity}x{" "}
+                      {formatFlavorsSummary(item.flavors) ||
+                        getOrderItemDisplayName(item)}
                     </p>
+                    {getFlavorObservations(item.flavors).map((obs, idx) => (
+                      <p
+                        key={idx}
+                        className="text-xs italic text-muted-foreground/80 pl-4"
+                      >
+                        {`${obs.flavorName}: "${obs.observations}"`}
+                      </p>
+                    ))}
                     {item.observations && (
                       <p className="text-xs italic text-muted-foreground/80 pl-4">
                         {`"${item.observations}"`}

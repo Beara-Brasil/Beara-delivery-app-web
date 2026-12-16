@@ -1,4 +1,8 @@
 import { COURIER_ENABLED } from "@/features/courier/config";
+import {
+  buildFlavorsLineKey,
+  formatFlavorsSummary,
+} from "@/lib/pizza-flavors";
 
 import {
   DELIVERY_STATUS_LABELS,
@@ -57,13 +61,18 @@ export function getElapsed(dateString: string): ElapsedInfo {
 }
 
 export function getItemName(item: KitchenOrderItem): string {
-  return item.product?.name || `Produto ${item.productId.slice(0, 6)}`;
+  return (
+    formatFlavorsSummary(item.flavors) ||
+    item.product?.name ||
+    `Produto ${item.productId.slice(0, 6)}`
+  );
 }
 
 /**
  * Resumo do card: uma linha por prato, somando as quantidades de todas as
  * linhas do mesmo produto (3 + 3 + 1 Caldo de Cana viram "7× Caldo de
- * Cana"), mesmo com tamanho ou adicional diferente. A separação por tamanho
+ * Cana"), mesmo com tamanho ou adicional diferente. Pizzas meio a meio com
+ * combinações diferentes ficam em linhas separadas. A separação por tamanho
  * e adicional fica no detalhe e na comanda. Mantém a ordem da primeira
  * aparição.
  */
@@ -72,11 +81,14 @@ export function groupItemsByProduct(
 ): Array<{ productId: string; name: string; quantity: number }> {
   const groups = new Map<string, { productId: string; name: string; quantity: number }>();
   for (const item of items) {
-    const group = groups.get(item.productId);
+    const flavorKey =
+      (item.flavors?.length ?? 0) >= 2 ? buildFlavorsLineKey(item.flavors) : "";
+    const key = flavorKey ? `flavors:${flavorKey}` : item.productId;
+    const group = groups.get(key);
     if (group) group.quantity += item.quantity;
     else {
-      groups.set(item.productId, {
-        productId: item.productId,
+      groups.set(key, {
+        productId: key,
         name: getItemName(item),
         quantity: item.quantity,
       });

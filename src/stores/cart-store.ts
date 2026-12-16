@@ -24,6 +24,7 @@
  */
 
 import { useAuthStore } from "@/stores/auth-store";
+import type { OrderItemFlavorRequest } from "@/services/api-types";
 import { STORAGE_KEYS } from "@/utils/storage-manager";
 import { create } from "zustand";
 import { devtools, persist } from "zustand/middleware";
@@ -48,6 +49,10 @@ export interface CartItem {
   addOnLabels?: string[];
   variations?: { productVariationId: string }[];
   addOns?: { productAddOnsId: string; quantity: number }[];
+  /** Sabores escolhidos em pizza meio a meio (LDMF-602). */
+  flavors?: OrderItemFlavorRequest[];
+  flavorSummary?: string;
+  flavorObservations?: { flavorName: string; observations: string }[];
 }
 
 export interface Restaurant {

@@ -410,6 +410,7 @@ export interface ProductAddOn {
   name: string;
   priceModifier: number;
   maxQuantity?: number;
+  stockQuantity?: number | null;
   isAvailable: boolean;
   productId: string;
   created_at: string;
@@ -420,6 +421,8 @@ export interface SaveProductAddOnRequest {
   name: string;
   priceModifier: number;
   maxQuantity?: number;
+  /** Opcional: null ou ausente = estoque ilimitado (LDMF-602). */
+  stockQuantity?: number | null;
   isAvailable?: boolean;
 }
 
@@ -430,6 +433,14 @@ export interface ProductVariation {
   priceModifier: number;
   isAvailable: boolean;
   stockQuantity?: number;
+  /** Quantos sabores cabem neste tamanho (1 = só inteira, 2 = meio a meio; até 8). */
+  maxFlavors?: number;
+  /** Fator que multiplica a receita dos sabores neste tamanho (ex.: 0.5, 0.75, 1). */
+  recipeFactor?: number;
+  /** Ingrediente da massa baixado uma vez por pizza (null = sem massa). */
+  doughIngredientId?: string | null;
+  /** Quantidade da massa usada por pizza neste tamanho (padrão 1). */
+  doughQuantity?: number;
   productId: string;
   created_at: string;
   updated_at: string;
@@ -443,6 +454,69 @@ export interface SaveProductVariationRequest {
   // variations-and-addons.md.
   stockQuantity: number;
   isAvailable?: boolean;
+  maxFlavors?: number;
+  recipeFactor?: number;
+  doughIngredientId?: string | null;
+  doughQuantity?: number;
+}
+
+/** Sabor disponível para combinar em pizza meio a meio (GET /product/:id/flavor-options). */
+export interface ProductFlavorOption {
+  productId: string;
+  name: string;
+  imageURL?: string | { url: string }[] | null;
+  productVariationId: string;
+  sizeName: string;
+  /** Preço da pizza inteira neste sabor e tamanho; a fração é price / N. */
+  price: number;
+  maxFlavors: number;
+  available: boolean;
+}
+
+export interface ProductFlavorOptionsResponse {
+  productId: string;
+  productVariationId: string;
+  sizeName: string;
+  maxFlavors: number;
+  flavors: ProductFlavorOption[];
+}
+
+/** Sabor enviado em POST /order-item/cart (fração e preço são do servidor). */
+export interface OrderItemFlavorRequest {
+  productId: string;
+  productVariationId: string;
+  observations?: string;
+}
+
+/** Sabor devolvido em carrinho, pedidos, cozinha e entrega (LDMF-602). */
+export interface OrderItemFlavor {
+  productId: string;
+  productVariationId: string;
+  fraction: number;
+  priceSnapshot?: number;
+  observations?: string | null;
+  position?: number;
+  product?: { id: string; name: string };
+  productVariation?: { id: string; name: string };
+}
+
+/** Item de receita do produto (GET/PUT /product/:id/recipe). */
+export interface ProductRecipeItem {
+  ingredientId: string;
+  quantity: number;
+  ingredient?: Pick<
+    Ingredient,
+    "id" | "description" | "unit" | "stockQuantity" | "isAvailable"
+  >;
+}
+
+export interface ProductRecipeResponse {
+  productId?: string;
+  items: ProductRecipeItem[];
+}
+
+export interface SaveProductRecipeRequest {
+  items: { ingredientId: string; quantity: number }[];
 }
 
 // Category types
@@ -742,6 +816,8 @@ export interface OrderItem {
   unitPrice: number;
   /** Relação incluída por GET /order-item/order/:orderId (ver order.md). */
   product?: Pick<Product, "id" | "name" | "salePrice" | "imageURL">;
+  /** Sabores escolhidos em pizza meio a meio (LDMF-602). */
+  flavors?: OrderItemFlavor[] | null;
   created_at: string;
   updated_at: string;
 }
@@ -799,18 +875,50 @@ export interface CreateOrderRequest {
   }[];
 }
 
-// Ingredient types
+// Ingredient types (ver docs/ingredient.md do back)
+export type IngredientUnit = "g" | "ml" | "un";
+
+export type IngredientCategory =
+  | "DAIRY"
+  | "MEATS"
+  | "VEGETABLES"
+  | "SAUCES"
+  | "GRAINS_AND_CEREALS"
+  | "FRUITS"
+  | "SEASONINGS"
+  | "CURED_MEATS"
+  | "SEAFOOD"
+  | "PASTA"
+  | "EGGS"
+  | "SWEETS"
+  | "OTHERS";
+
+export type IngredientAllergic =
+  | "NONE"
+  | "GLUTEN"
+  | "LACTOSE"
+  | "SOY"
+  | "PEANUT"
+  | "NUTS"
+  | "EGG"
+  | "SEAFOOD"
+  | "OTHERS";
+
 export interface Ingredient {
   id: string;
   description: string;
-  category: string;
+  category: IngredientCategory | string;
   supplier: string;
   batch: string;
   costPrice: number;
   salePrice: number;
   stockQuantity: number;
-  expirationDate: string;
-  allergic?: string;
+  /** Unidade do estoque e das receitas: g, ml ou un (padrão un). */
+  unit?: IngredientUnit;
+  /** Data de validade devolvida pela API. */
+  expiration?: string;
+  expirationDate?: string;
+  allergic?: IngredientAllergic | string;
   isAvailable: boolean;
   created_at: string;
   updated_at: string;
@@ -818,27 +926,29 @@ export interface Ingredient {
 
 export interface CreateIngredientRequest {
   description: string;
-  category: string;
+  category: IngredientCategory | string;
   supplier: string;
   batch: string;
   costPrice: number;
   salePrice: number;
   stockQuantity: number;
-  expirationDate: string;
-  allergic?: string;
-  isAvailable: boolean;
+  unit?: IngredientUnit;
+  expiration: string;
+  allergic?: IngredientAllergic | string;
+  isAvailable?: boolean;
 }
 
 export interface UpdateIngredientRequest {
   description?: string;
-  category?: string;
+  category?: IngredientCategory | string;
   supplier?: string;
   batch?: string;
   costPrice?: number;
   salePrice?: number;
   stockQuantity?: number;
-  expirationDate?: string;
-  allergic?: string;
+  unit?: IngredientUnit;
+  expiration?: string;
+  allergic?: IngredientAllergic | string;
   isAvailable?: boolean;
 }
 
