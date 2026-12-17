@@ -41,11 +41,6 @@ import { useCompanyReviews } from "@/hooks/use-company-reviews";
 import { usePublicCompanyProductVariations } from "@/hooks/use-product-variations";
 import { useRestaurant } from "@/hooks/use-restaurants";
 import { useRestaurantOpeningHours } from "@/hooks/use-opening-hours";
-import { useSyncedUserLocation } from "@/hooks/use-synced-user-location";
-import {
-  getRestaurantCoords,
-  resolveStoreDeliveryFee,
-} from "@/lib/shipping-fee";
 import { useFavoritesStore } from "@/stores";
 import { useAuthStore } from "@/stores/auth-store";
 import { formatCurrency } from "@/utils/format-currency";
@@ -104,7 +99,6 @@ export default function RestaurantPage() {
     usePublicCompanyProductVariations(companyId);
   const { data: openingHoursData } = useRestaurantOpeningHours(companyId);
   const reviewsQuery = useCompanyReviews(companyId);
-  const { location: userLocation } = useSyncedUserLocation();
 
   const [selectedCategory, setSelectedCategory] = useState<string>("");
   const [activeTab, setActiveTab] = useState<RestaurantTab>("menu");
@@ -230,20 +224,8 @@ export default function RestaurantPage() {
   const reviewsSummary = reviewsQuery.data;
   const { rating: restaurantRating, total: totalReviews } =
     resolveRestaurantRating(reviewsSummary, restaurant);
-  // Frete (LDMF-534): o do back quando vier; senão, a mesma estimativa do
-  // checkout (loja + endereço escolhido); sem endereço, "a partir de".
-  // Tempo só quando a API mandar - o back não tem tempo antes do pedido.
-  const deliveryFee = resolveStoreDeliveryFee({
-    deliveryFee: restaurant?.deliveryFee,
-    storeCoords: getRestaurantCoords(restaurant),
-    customerCoords: userLocation
-      ? { lat: userLocation.lat, lng: userLocation.lng }
-      : null,
-  });
+  // Tempo só quando a API mandar - frete fica exclusivo do checkout.
   const deliveryTime = restaurant?.time?.trim() || null;
-  // O cabeçalho escreve o "a partir de" à parte, menor que o valor.
-  const deliveryLabel = deliveryFee.valueLabel;
-  const isFreeDelivery = deliveryFee.isFree;
   const openStatus = resolveRestaurantOpenStatus(openingHoursData, restaurant);
   const isOpen = openStatus.isOpen;
 
@@ -307,9 +289,6 @@ export default function RestaurantPage() {
                 rating={restaurantRating}
                 totalReviews={totalReviews}
                 deliveryTime={deliveryTime}
-                deliveryLabel={deliveryLabel}
-                isFreeDelivery={isFreeDelivery}
-                isDeliveryFeeFrom={deliveryFee.kind === "from"}
               />
 
               {/* Abas no lugar do botão "Informações" que abria uma gaveta. */}

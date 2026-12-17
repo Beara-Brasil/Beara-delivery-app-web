@@ -4,7 +4,6 @@ import Image from "next/image";
 import { ChevronLeft, Clock3, Heart, Share2, Star } from "lucide-react";
 import { toast } from "sonner";
 
-import { DeliveryBikeIcon } from "@/components/ui/delivery-bike-icon";
 import type { CompanyReviewsSummary } from "@/services/api";
 import type { Restaurant } from "@/types/restaurant";
 
@@ -46,11 +45,6 @@ type RestaurantHeroProps = {
   totalReviews: number;
   /** Sem tempo da API, a coluna some (LDMF-534). */
   deliveryTime?: string | null;
-  /** Valor da taxa ("R$ 7,40", "Grátis"). */
-  deliveryLabel: string;
-  isFreeDelivery: boolean;
-  /** Taxa mínima sem endereço: mostra "a partir de" antes do valor. */
-  isDeliveryFeeFrom?: boolean;
 };
 
 /**
@@ -92,9 +86,6 @@ export function RestaurantHero({
   rating,
   totalReviews,
   deliveryTime,
-  deliveryLabel,
-  isFreeDelivery,
-  isDeliveryFeeFrom = false,
 }: RestaurantHeroProps) {
   const name = restaurant.tradeName || "Restaurante";
   const description = restaurant.description?.trim();
@@ -190,7 +181,7 @@ export function RestaurantHero({
 
         <dl
           className={`mt-4 grid divide-x divide-white/25 lg:mt-0 lg:shrink-0 ${
-            deliveryTime ? "grid-cols-3 lg:w-[440px]" : "grid-cols-2 lg:w-[320px]"
+            deliveryTime ? "grid-cols-2 lg:w-[320px]" : "grid-cols-1 lg:w-[180px]"
           }`}
         >
           <div className="px-2 text-center">
@@ -222,23 +213,6 @@ export function RestaurantHero({
               <dd className="mt-0.5 text-[11px] text-white/75">Tempo</dd>
             </div>
           )}
-          <div className="px-2 text-center">
-            <dt className="sr-only">Taxa de entrega</dt>
-            <dd
-              className={`flex items-center justify-center gap-1.5 text-[15px] font-extrabold ${
-                isFreeDelivery ? "text-emerald-300" : ""
-              }`}
-            >
-              <DeliveryBikeIcon />
-              {isDeliveryFeeFrom && (
-                <span className="text-[11px] font-semibold text-white/80">
-                  a partir de
-                </span>
-              )}
-              {deliveryLabel}
-            </dd>
-            <dd className="mt-0.5 text-[11px] text-white/75">Entrega</dd>
-          </div>
         </dl>
       </div>
     </section>

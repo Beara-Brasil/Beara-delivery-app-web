@@ -1,4 +1,3 @@
-import { resolveStoreDeliveryFee } from "@/lib/shipping-fee";
 import {
   apiService,
   toPaginated,
@@ -67,13 +66,7 @@ function toNewDish(
   const fullPrice = Number(product.salePrice || 0);
   const promo = Number(extra.promotionalPrice);
   const hasPromo = Number.isFinite(promo) && promo > 0 && promo < fullPrice;
-  // Frete do back quando vier; senão, estimativa pela distância ou "a partir
-  // de". Tempo só quando a API mandar - não existe tempo antes do pedido
-  // (LDMF-534).
-  const deliveryFee = resolveStoreDeliveryFee({
-    deliveryFee: store.deliveryFee,
-    distanceKm: store.distanceKm,
-  });
+  // Tempo só quando a API mandar - frete fica exclusivo do checkout.
   const deliveryTime = store.time?.trim() || null;
 
   return {
@@ -91,8 +84,8 @@ function toNewDish(
       id: store.id,
       name: store.tradeName,
       logoUrl: store.logo_url || null,
-      deliveryFeeLabel: deliveryFee.label,
-      isFreeDelivery: deliveryFee.isFree,
+      deliveryFeeLabel: null,
+      isFreeDelivery: false,
       deliveryTimeLabel: deliveryTime,
       deliveryMaxMinutes: parseDeliveryMaxMinutes(deliveryTime),
     },
