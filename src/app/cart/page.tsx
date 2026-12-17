@@ -12,7 +12,6 @@ import {
   ShoppingBag,
   Tag,
   Trash2,
-  Truck,
 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -21,7 +20,6 @@ import { AnimatedBackground } from "@/components/ui/animated-background";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { DEFAULT_DELIVERY_FEE } from "@/constants/delivery-defaults";
 import { useCartActions } from "@/hooks/use-cart-actions";
 import { useCompanyProducts } from "@/hooks/use-products";
 import { usePublicCompanyProductVariations } from "@/hooks/use-product-variations";
@@ -31,7 +29,6 @@ import { resolveRestaurantOpenStatus } from "@/constants/opening-hours";
 import { getCartStockIssues } from "@/lib/cart-stock";
 import { cn } from "@/lib/utils";
 import {
-  getDeliveryDiscount,
   getPromoDiscount,
   isValidPromoCode,
   useCartStore,
@@ -135,36 +132,19 @@ export default function CartPage() {
     restaurant?.tradeName || items[0]?.restaurantName || "Restaurante";
   const restaurantImage = restaurant?.logo_url || getItemImage(items[0]);
   // Tempo só quando a API mandar: o "30-40 min" fixo saiu (LDMF-534).
+  // Frete fica exclusivo do checkout (calculado pelo backend na finalização).
   const restaurantTime = restaurant?.time?.trim() || "";
-  const rawDeliveryFeeString = String(restaurant?.deliveryFee ?? "").trim();
-  const rawDeliveryFee = Number.parseFloat(
-    rawDeliveryFeeString.replace(",", "."),
-  );
-  const hasExplicitDeliveryFee =
-    rawDeliveryFeeString.length > 0 &&
-    rawDeliveryFeeString !== DEFAULT_DELIVERY_FEE &&
-    Number.isFinite(rawDeliveryFee) &&
-    rawDeliveryFee > 0;
-  const deliveryFee = hasExplicitDeliveryFee ? rawDeliveryFee : 0;
-  const deliveryDiscount = getDeliveryDiscount(appliedPromo, deliveryFee);
 
   const subtotal = totalPrice || 0;
   const promoDiscount = getPromoDiscount(appliedPromo, subtotal);
-  const total = subtotal + deliveryFee - deliveryDiscount - promoDiscount;
-
-  const deliveryLabel = !hasExplicitDeliveryFee
-    ? "Calculado no checkout"
-    : deliveryFee - deliveryDiscount > 0
-      ? formatCurrency(deliveryFee - deliveryDiscount)
-      : "Grátis";
+  const total = subtotal - promoDiscount;
 
   const restaurantMeta = useMemo(
     () =>
-      [
-        { label: restaurantTime, icon: Clock3 },
-        { label: deliveryLabel, icon: Truck },
-      ].filter((item) => Boolean(item.label)),
-    [deliveryLabel, restaurantTime],
+      [{ label: restaurantTime, icon: Clock3 }].filter((item) =>
+        Boolean(item.label),
+      ),
+    [restaurantTime],
   );
 
   const applyPromoCode = () => {
@@ -486,12 +466,6 @@ export default function CartPage() {
                     <span>Subtotal</span>
                     <span className="text-foreground">
                       {formatCurrency(subtotal)}
-                    </span>
-                  </div>
-                  <div className="flex items-center justify-between text-muted-foreground">
-                    <span>Taxa de entrega</span>
-                    <span className="text-emerald-700 dark:text-emerald-400">
-                      {deliveryLabel}
                     </span>
                   </div>
                   {promoDiscount > 0 && (

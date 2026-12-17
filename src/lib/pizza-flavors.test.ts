@@ -3,21 +3,25 @@ import {
   buildFlavorsLineKey,
   calculateMultiFlavorUnitPrice,
   formatFlavorFraction,
+  formatFlavorLines,
   formatFlavorsSummary,
   getFlavorObservations,
 } from "./pizza-flavors";
 import { toOrderLine } from "./order-breakdown";
 
 describe("pizza-flavors (LDMF-602)", () => {
-  it("formata frações corretamente (½, ⅓, ¼ e 1/N)", () => {
-    expect(formatFlavorFraction(0.5)).toBe("½");
-    expect(formatFlavorFraction(1 / 3)).toBe("⅓");
-    expect(formatFlavorFraction(0.25)).toBe("¼");
-    expect(formatFlavorFraction(0.2)).toBe("1/5");
-    expect(formatFlavorFraction(null, 2)).toBe("½");
+  it("formata frações por extenso corretamente", () => {
+    expect(formatFlavorFraction(0.5)).toBe("Meia");
+    expect(formatFlavorFraction(1 / 3)).toBe("Um terço");
+    expect(formatFlavorFraction(0.25)).toBe("Um quarto");
+    expect(formatFlavorFraction(0.2)).toBe("Um quinto");
+    expect(formatFlavorFraction(1 / 6)).toBe("Um sexto");
+    expect(formatFlavorFraction(1 / 7)).toBe("Um sétimo");
+    expect(formatFlavorFraction(1 / 8)).toBe("Um oitavo");
+    expect(formatFlavorFraction(null, 2)).toBe("Meia");
   });
 
-  it("monta resumo '½ Mussarela + ½ Camarão (Grande)' respeitando position", () => {
+  it("monta resumo 'Meia Mussarela + Meia Camarão (Grande)' respeitando position", () => {
     const summary = formatFlavorsSummary([
       {
         productId: "p2",
@@ -37,7 +41,29 @@ describe("pizza-flavors (LDMF-602)", () => {
       },
     ]);
 
-    expect(summary).toBe("½ Mussarela + ½ Camarão (Grande)");
+    expect(summary).toBe("Meia Mussarela + Meia Camarão (Grande)");
+  });
+
+  it("formata linhas individuais de sabores para impressão respeitando position", () => {
+    const lines = formatFlavorLines([
+      {
+        position: 1,
+        fraction: 0.5,
+        observations: "sem cebola",
+        product: { name: "Camarão" },
+      },
+      {
+        position: 0,
+        fraction: 0.5,
+        observations: "  ",
+        product: { name: "Mussarela" },
+      },
+    ]);
+
+    expect(lines).toEqual([
+      { label: "Meia Mussarela", observations: null },
+      { label: "Meia Camarão", observations: "sem cebola" },
+    ]);
   });
 
   it("extrai apenas observações não vazias por sabor", () => {
@@ -105,7 +131,7 @@ describe("pizza-flavors (LDMF-602)", () => {
       ],
     });
 
-    expect(line.name).toBe("½ Mussarela + ½ Camarão (Grande)");
+    expect(line.name).toBe("Meia Mussarela + Meia Camarão (Grande)");
     expect(line.lineTotal).toBe(55);
     expect(line.extras).toEqual([
       { label: "Camarão: sem cebola", amount: 0 },

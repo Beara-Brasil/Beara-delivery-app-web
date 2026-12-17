@@ -13,15 +13,19 @@ export type OrderItemFlavorLike = {
   productVariation?: { id?: string; name?: string | null } | null;
 };
 
-const UNICODE_FRACTIONS: Record<number, string> = {
-  2: "½",
-  3: "⅓",
-  4: "¼",
+const FRACTION_WORDS: Record<number, string> = {
+  2: "Meia",
+  3: "Um terço",
+  4: "Um quarto",
+  5: "Um quinto",
+  6: "Um sexto",
+  7: "Um sétimo",
+  8: "Um oitavo",
 };
 
 /**
- * Formata a fração de um sabor: 0.5 -> "½", 1/3 -> "⅓", 0.25 -> "¼",
- * e "1/N" para N de 5 a 8.
+ * Formata a fração de um sabor por extenso: 0.5 -> "Meia",
+ * 1/3 -> "Um terço", 0.25 -> "Um quarto", ..., 1/8 -> "Um oitavo".
  */
 export function formatFlavorFraction(
   fraction?: number | string | null,
@@ -31,11 +35,11 @@ export function formatFlavorFraction(
   if (Number.isFinite(numeric) && numeric > 0 && numeric < 1) {
     const denominator = Math.round(1 / numeric);
     if (denominator >= 2) {
-      return UNICODE_FRACTIONS[denominator] ?? `1/${denominator}`;
+      return FRACTION_WORDS[denominator] ?? `1 parte de ${denominator}`;
     }
   }
   if (totalFlavors && totalFlavors >= 2) {
-    return UNICODE_FRACTIONS[totalFlavors] ?? `1/${totalFlavors}`;
+    return FRACTION_WORDS[totalFlavors] ?? `1 parte de ${totalFlavors}`;
   }
   return "";
 }
@@ -57,28 +61,48 @@ export function getFlavorSizeName(flavors: OrderItemFlavorLike[]): string | null
   return null;
 }
 
+export interface FormattedFlavorLine {
+  label: string;
+  observations: string | null;
+}
+
 /**
- * Ordena os sabores por `position` (quando presente) e monta o rótulo
- * "½ Mussarela + ½ Camarão (Grande)" previsto em pizza-meio-a-meio.md.
+ * Ordena os sabores por `position` e devolve cada sabor formatado por extenso
+ * (ex.: "Meia Mussarela"), útil para listar um sabor por linha na comanda.
  */
-export function formatFlavorsSummary(
+export function formatFlavorLines(
   flavors?: OrderItemFlavorLike[] | null,
-  fallbackSize?: string | null,
-): string | null {
-  if (!Array.isArray(flavors) || flavors.length === 0) return null;
+): FormattedFlavorLine[] {
+  if (!Array.isArray(flavors) || flavors.length === 0) return [];
 
   const ordered = [...flavors].sort(
     (a, b) => Number(a.position ?? 0) - Number(b.position ?? 0),
   );
   const count = ordered.length;
-  const parts = ordered.map((flavor) => {
+
+  return ordered.map((flavor) => {
     const frac = formatFlavorFraction(flavor.fraction, count);
     const name = getFlavorDisplayName(flavor);
-    return frac ? `${frac} ${name}` : name;
+    return {
+      label: frac ? `${frac} ${name}` : name,
+      observations: flavor.observations?.trim() || null,
+    };
   });
+}
 
-  const size = getFlavorSizeName(ordered) || fallbackSize?.trim() || null;
-  const joined = parts.join(" + ");
+/**
+ * Ordena os sabores por `position` (quando presente) e monta o rótulo
+ * por extenso: "Meia Mussarela + Meia Camarão (Grande)".
+ */
+export function formatFlavorsSummary(
+  flavors?: OrderItemFlavorLike[] | null,
+  fallbackSize?: string | null,
+): string | null {
+  const lines = formatFlavorLines(flavors);
+  if (lines.length === 0) return null;
+
+  const size = getFlavorSizeName(flavors ?? []) || fallbackSize?.trim() || null;
+  const joined = lines.map((line) => line.label).join(" + ");
   return size ? `${joined} (${size})` : joined;
 }
 

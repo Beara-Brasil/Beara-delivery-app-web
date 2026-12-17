@@ -7,7 +7,7 @@ import {
   useProductRecipe,
   useSaveProductRecipe,
 } from "@/hooks/use-ingredients";
-import { AlertTriangle, ChevronDown, ChevronUp, Loader2, Plus, Trash2 } from "lucide-react";
+import { AlertTriangle, ChevronDown, ChevronUp, Info, Loader2, Plus, Trash2 } from "lucide-react";
 import { useEffect, useState } from "react";
 
 interface RecipeRow {
@@ -92,8 +92,7 @@ export function ProductRecipeSection({
             Receita e baixa de ingredientes (opcional)
           </p>
           <p className="text-[11px] text-muted-foreground">
-            Para pizza inteira (tamanho de referência, sem massa) ou prato com
-            controle de insumos.
+            Ingredientes que saem do estoque a cada venda deste prato.
           </p>
         </div>
         {open ? (
@@ -105,6 +104,18 @@ export function ProductRecipeSection({
 
       {open && (
         <div className="space-y-3 border-t border-border px-3.5 py-3">
+          <div className="flex items-start gap-2 rounded-lg bg-muted p-2.5 text-[11px] text-muted-foreground">
+            <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-brand-500" />
+            <span>
+              <strong className="text-foreground">Pizza:</strong> cadastre a
+              receita da pizza inteira no tamanho que usa a receita toda
+              (normalmente a Grande) e <strong>sem a massa</strong>. Os outros
+              tamanhos usam uma parte dela e a massa é escolhida em cada
+              tamanho, na aba <strong>Tamanhos</strong>. Na meio a meio, cada
+              sabor entra com a sua metade.
+            </span>
+          </div>
+
           <div className="flex items-start gap-2 rounded-lg bg-amber-50 p-2.5 text-[11px] text-amber-800 dark:bg-amber-950/40 dark:text-amber-300">
             <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
             <span>

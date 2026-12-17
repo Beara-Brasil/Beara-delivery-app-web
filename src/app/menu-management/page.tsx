@@ -35,7 +35,11 @@ import { CustomizeOrder } from "@/components/customize-order/customize-order";
 import { MenuAppPreview } from "@/components/menu-app-preview";
 import { useMenuManagement, type MenuModalTab } from "@/hooks/use-menu-management";
 import { useProductAddOns } from "@/hooks/use-product-add-ons";
-import { useProductVariations } from "@/hooks/use-product-variations";
+import {
+  useCompanyProductVariations,
+  useProductVariations,
+} from "@/hooks/use-product-variations";
+import { buildSizeSuggestions } from "@/lib/size-suggestions";
 import { groupMenuByCategory } from "@/lib/menu-grouping";
 import type { Product } from "@/services/api";
 import {
@@ -126,6 +130,22 @@ function MenuManagementContent() {
     draftAddOns,
     setDraftAddOns,
   } = useMenuManagement();
+
+  // Tamanhos que os outros pratos da categoria já usam, sugeridos no
+  // cadastro de tamanho (o meio a meio casa pizzas pelo nome do tamanho).
+  const { data: companyVariations = [] } = useCompanyProductVariations(
+    isModalOpen ? companyId : null,
+  );
+  const sizeSuggestions = useMemo(
+    () =>
+      buildSizeSuggestions({
+        products: allProducts,
+        variations: companyVariations,
+        categoryId: formData.categoryId,
+        currentProductId: editingProduct?.id,
+      }),
+    [allProducts, companyVariations, formData.categoryId, editingProduct?.id],
+  );
 
   // Prévia interativa do app (Fase 2, LDMF-454): mesmos cards do cliente,
   // read-only, num painel que abre/fecha. Usa a lista cheia (allProducts), e
@@ -1133,6 +1153,11 @@ function MenuManagementContent() {
                   productName={editingProduct?.name ?? formData.name}
                   salePrice={formData.salePrice ?? 0}
                   companyId={companyId}
+                  categoryName={
+                    categories.find((cat) => cat.id === formData.categoryId)
+                      ?.name ?? null
+                  }
+                  sizeSuggestions={sizeSuggestions}
                   isDraftMode={!editingProduct}
                   draftVariations={draftVariations}
                   onDraftVariationsChange={setDraftVariations}
