@@ -241,3 +241,44 @@ describe("KitchenPrintArea - retirada", () => {
     expect(caixa.getByText(/COBRAR R\$\s*78,00 NA RETIRADA/)).toBeInTheDocument();
   });
 });
+
+describe("KitchenPrintArea - pizza com múltiplos sabores", () => {
+  it("imprime cada sabor por linha e por extenso nas duas vias, com observação por sabor na cozinha", () => {
+    const halfAndHalf: KitchenOrderItem = {
+      id: "item-pizza",
+      productId: "p1",
+      quantity: 1,
+      unitPrice: 55,
+      product: { id: "p1", name: "Mussarela" },
+      flavors: [
+        {
+          position: 1,
+          fraction: 0.5,
+          observations: "sem cebola",
+          product: { id: "p2", name: "Camarão" },
+          productVariation: { id: "v2", name: "Grande" },
+        },
+        {
+          position: 0,
+          fraction: 0.5,
+          product: { id: "p1", name: "Mussarela" },
+          productVariation: { id: "v1", name: "Grande" },
+        },
+      ],
+    };
+
+    const { cozinha, caixa } = renderVias(
+      makeOrder({ orderedItems: [halfAndHalf], totalValue: 63 }),
+    );
+
+    expect(cozinha.getByText("1x Grande (2 sabores)")).toBeInTheDocument();
+    expect(cozinha.getByText("- Meia Mussarela")).toBeInTheDocument();
+    expect(cozinha.getByText("- Meia Camarão")).toBeInTheDocument();
+    expect(cozinha.getByText("Obs: sem cebola")).toBeInTheDocument();
+
+    expect(caixa.getByText("1x Grande (2 sabores)")).toBeInTheDocument();
+    expect(caixa.getByText("- Meia Mussarela")).toBeInTheDocument();
+    expect(caixa.getByText("- Meia Camarão")).toBeInTheDocument();
+    expect(caixa.queryByText("Obs: sem cebola")).not.toBeInTheDocument();
+  });
+});
