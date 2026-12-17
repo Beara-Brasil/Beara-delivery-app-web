@@ -2,7 +2,6 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { Product } from "@/services/api";
 import type { Restaurant } from "@/types/restaurant";
-import { formatCurrency } from "@/utils/format-currency";
 
 /**
  * "Novidades" tem duas fontes: a rota de recentes (ainda não existe no
@@ -109,12 +108,11 @@ describe("getNewDishes", () => {
     // com foto primeiro, uma loja por vez, indisponível fora
     expect(dishes.map((dish) => dish.id)).toEqual(["a2", "b1", "a1"]);
     expect(dishes[0].imageUrl).toBe("https://cdn/a2.png");
-    // loja sem frete/tempo na API e sem distância: frete "a partir de" e
-    // nenhum tempo inventado (LDMF-534)
+    // frete fica exclusivo do checkout; nenhum tempo inventado
     expect(dishes[0].restaurant).toMatchObject({
       id: "a",
       name: "Loja a",
-      deliveryFeeLabel: `a partir de ${formatCurrency(5)}`,
+      deliveryFeeLabel: null,
       isFreeDelivery: false,
       deliveryTimeLabel: null,
       deliveryMaxMinutes: null,
@@ -123,7 +121,7 @@ describe("getNewDishes", () => {
     expect(dishes[0].originalPrice).toBeNull();
   });
 
-  it("estima o frete pela distância da loja e mostra o tempo só se a API mandar (LDMF-534)", async () => {
+  it("não estima frete fora do checkout e mostra o tempo só se a API mandar", async () => {
     const { getNewDishes } = await import("./new-dishes");
     getRecentProducts.mockResolvedValue(notFound);
     getProductsByCompany.mockResolvedValue({
@@ -139,7 +137,7 @@ describe("getNewDishes", () => {
     ]);
 
     expect(dishes[0].restaurant).toMatchObject({
-      deliveryFeeLabel: formatCurrency(7.4),
+      deliveryFeeLabel: null,
       isFreeDelivery: false,
       deliveryTimeLabel: "20-30 min",
       deliveryMaxMinutes: 30,
@@ -196,8 +194,8 @@ describe("getNewDishes", () => {
       createdAt: "2026-09-19T10:00:00Z",
       restaurant: {
         name: "Janta na Brasa",
-        deliveryFeeLabel: "Grátis",
-        isFreeDelivery: true,
+        deliveryFeeLabel: null,
+        isFreeDelivery: false,
         deliveryTimeLabel: "40-50 min",
         deliveryMaxMinutes: 50,
       },

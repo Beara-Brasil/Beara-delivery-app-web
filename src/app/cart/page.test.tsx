@@ -106,7 +106,8 @@ describe("CartPage - tempo de entrega (LDMF-534)", () => {
     render(<CartPage />);
 
     expect(screen.queryByText("30-40 min")).not.toBeInTheDocument();
-    expect(screen.getAllByText("Calculado no checkout").length).toBeGreaterThan(0);
+    expect(screen.queryByText("Taxa de entrega")).not.toBeInTheDocument();
+    expect(screen.queryByText("Calculado no checkout")).not.toBeInTheDocument();
   });
 });
 
