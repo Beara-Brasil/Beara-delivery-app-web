@@ -5,6 +5,7 @@ import {
   mergeIdenticalItems,
 } from "@/constants/order-management";
 import { formatAddressLines, getCashChange, getOrderPaymentSummary } from "@/lib/delivery";
+import { formatFlavorLines, getFlavorSizeName } from "@/lib/pizza-flavors";
 import { formatCurrency, formatPhone, formatPhoneDisplay } from "@/utils";
 import {
   getCustomerName,
@@ -74,17 +75,46 @@ function getPhone(order: KitchenOrder): string | null {
 // Via da cozinha
 // ─────────────────────────────────────────────────────────────────────────────
 
+function getMultiFlavorHeading(item: KitchenOrderItem, count: number): {
+  heading: string;
+  sizeName: string | null;
+} {
+  const sizeName = getFlavorSizeName(item.flavors ?? []);
+  const heading = sizeName
+    ? `${sizeName} (${count} sabores)`
+    : `${count} sabores`;
+  return { heading, sizeName };
+}
+
 function KitchenItem({ item }: { item: KitchenOrderItem }) {
   const addOns = getNamedAddOns(item);
+  const flavorLines = formatFlavorLines(item.flavors);
+  const isMultiFlavor = flavorLines.length >= 2;
+  const multiFlavor = isMultiFlavor
+    ? getMultiFlavorHeading(item, flavorLines.length)
+    : null;
+  const itemLabel = multiFlavor ? multiFlavor.heading : getItemName(item);
+
   return (
     <div className="mb-1">
       <p className="font-bold">
-        {item.quantity}x {getItemName(item)}
+        {item.quantity}x {itemLabel}
       </p>
+      {isMultiFlavor &&
+        flavorLines.map((flavor, index) => (
+          <div key={`${flavor.label}-${index}`} className="pl-2">
+            <p>- {flavor.label}</p>
+            {flavor.observations && (
+              <p className="pl-2">Obs: {flavor.observations}</p>
+            )}
+          </div>
+        ))}
       {item.observations && <p className="pl-2">Obs: {item.observations}</p>}
       {item.variations?.map((variation) => {
         const name = getVariationName(variation);
-        if (!name) return null;
+        if (!name || (multiFlavor?.sizeName && name === multiFlavor.sizeName)) {
+          return null;
+        }
         return (
           <p key={variation.id} className="pl-2">
             Tamanho: {name}
@@ -155,18 +185,33 @@ function KitchenVia({
 
 function CashierItem({ item }: { item: KitchenOrderItem }) {
   const lineTotal = getItemLineTotal(item);
+  const flavorLines = formatFlavorLines(item.flavors);
+  const isMultiFlavor = flavorLines.length >= 2;
+  const multiFlavor = isMultiFlavor
+    ? getMultiFlavorHeading(item, flavorLines.length)
+    : null;
+  const itemLabel = multiFlavor ? multiFlavor.heading : getItemName(item);
   const sizes = (item.variations ?? []).flatMap((variation) => {
     const name = getVariationName(variation);
-    return name ? [{ id: variation.id, name }] : [];
+    if (!name || (multiFlavor?.sizeName && name === multiFlavor.sizeName)) {
+      return [];
+    }
+    return [{ id: variation.id, name }];
   });
   const addOns = getNamedAddOns(item);
 
   return (
     <div className="mb-1">
       <PriceRow
-        label={`${item.quantity}x ${getItemName(item)}`}
+        label={`${item.quantity}x ${itemLabel}`}
         value={lineTotal === null ? "" : formatCurrency(lineTotal)}
       />
+      {isMultiFlavor &&
+        flavorLines.map((flavor, index) => (
+          <p key={`${flavor.label}-${index}`} className="pl-2">
+            - {flavor.label}
+          </p>
+        ))}
       {sizes.map((size) => (
         <p key={size.id} className="pl-2">
           {size.name}
