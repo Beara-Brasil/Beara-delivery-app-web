@@ -5,14 +5,12 @@ import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { Heart } from "lucide-react";
 
-import { DeliveryBikeIcon } from "@/components/ui/delivery-bike-icon";
 import { getListingOpenStatus } from "@/constants/opening-hours";
 import { useMinuteTick } from "@/hooks/use-opening-hours";
 import { getStoreColor, getStoreInitials } from "@/lib/store-avatar";
 import { cn } from "@/lib/utils";
 import { useFavoritesStore } from "@/stores";
 import { Restaurant as RestaurantType } from "@/types/restaurant";
-import { resolveStoreDeliveryFee } from "@/lib/shipping-fee";
 
 type Props = {
   index: number;
@@ -70,15 +68,7 @@ export function RestaurantRow({ restaurant, index }: Props) {
           maximumFractionDigits: 1,
         })} km`
       : null;
-  // Frete do back quando vier; senão, estimativa pela distância da listagem
-  // ou "a partir de" (LDMF-534). O cobrado é o do back, no fechamento.
-  const deliveryFee = resolveStoreDeliveryFee({
-    deliveryFee: restaurant.deliveryFee,
-    distanceKm: restaurant.distanceKm,
-  });
-  const deliveryFeeLabel = deliveryFee.label;
-  const isFreeDelivery = deliveryFee.isFree;
-  // "R$ 6,90 · 35-45 min · 0,6 km" - tempo e distância só quando existem.
+  // Tempo e distância só quando existem; frete fica exclusivo do checkout.
   const deliveryDetails = [restaurant.time, distance].filter(
     (detail): detail is string => Boolean(detail),
   );
@@ -158,26 +148,11 @@ export function RestaurantRow({ restaurant, index }: Props) {
             {description}
           </p>
         )}
-        {(deliveryFeeLabel || deliveryDetails.length > 0) && (
+        {deliveryDetails.length > 0 && (
           <div className="mt-[3px] flex items-center gap-1 text-[11px] font-semibold text-muted-foreground">
-            {deliveryFeeLabel && (
-              <span
-                title={`Frete ${deliveryFeeLabel}`}
-                className={cn(
-                  "flex items-center gap-1",
-                  isFreeDelivery &&
-                    "font-bold text-emerald-700 dark:text-emerald-400",
-                )}
-              >
-                <DeliveryBikeIcon />
-                {deliveryFeeLabel}
-              </span>
-            )}
             {deliveryDetails.map((detail, detailIndex) => (
               <span key={detail} className="flex items-center gap-1">
-                {(deliveryFeeLabel || detailIndex > 0) && (
-                  <span aria-hidden="true">·</span>
-                )}
+                {detailIndex > 0 && <span aria-hidden="true">·</span>}
                 {detail}
               </span>
             ))}

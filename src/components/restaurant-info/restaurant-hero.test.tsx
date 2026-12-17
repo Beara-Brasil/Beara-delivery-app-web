@@ -32,8 +32,6 @@ function renderHero(overrides: Partial<Parameters<typeof RestaurantHero>[0]> = {
     rating: 0,
     totalReviews: 0,
     deliveryTime: "0-100 min",
-    deliveryLabel: "R$ 99,00",
-    isFreeDelivery: false,
     ...overrides,
   };
   render(<RestaurantHero {...props} />);
@@ -60,7 +58,7 @@ describe("RestaurantHero", () => {
     });
   });
 
-  it("mostra nome, descrição, selo Aberto e os três números", () => {
+  it("mostra nome, descrição, selo Aberto, avaliação e tempo (sem frete)", () => {
     renderHero();
     expect(
       screen.getByRole("heading", { name: "DeCasa Pizzaria Delivery" }),
@@ -70,7 +68,7 @@ describe("RestaurantHero", () => {
     expect(screen.getByText("Novo")).toBeInTheDocument();
     expect(screen.getByText("sem avaliações")).toBeInTheDocument();
     expect(screen.getByText("0-100 min")).toBeInTheDocument();
-    expect(screen.getByText("R$ 99,00")).toBeInTheDocument();
+    expect(screen.queryByText("Entrega")).not.toBeInTheDocument();
   });
 
   it("sem status calculado não mostra selo; fechado mostra Fechado", () => {
@@ -88,13 +86,7 @@ describe("RestaurantHero", () => {
   it("sem tempo da API, a coluna de tempo some (LDMF-534)", () => {
     renderHero({ deliveryTime: null });
     expect(screen.queryByText("Tempo")).not.toBeInTheDocument();
-    expect(screen.getByText("Entrega")).toBeInTheDocument();
-  });
-
-  it("taxa mínima sem endereço mostra 'a partir de' antes do valor", () => {
-    renderHero({ deliveryLabel: "R$ 5,00", isDeliveryFeeFrom: true });
-    expect(screen.getByText("a partir de")).toBeInTheDocument();
-    expect(screen.getByText("R$ 5,00")).toBeInTheDocument();
+    expect(screen.queryByText("Entrega")).not.toBeInTheDocument();
   });
 
   it("favoritar e voltar chamam os handlers", () => {
