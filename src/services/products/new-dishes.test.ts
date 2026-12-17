@@ -2,7 +2,6 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { Product } from "@/services/api";
 import type { Restaurant } from "@/types/restaurant";
-import { formatCurrency } from "@/utils/format-currency";
 
 /**
  * "Novidades" tem duas fontes: a rota de recentes (ainda não existe no
