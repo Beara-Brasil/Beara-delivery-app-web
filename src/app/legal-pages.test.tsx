@@ -23,6 +23,28 @@ describe("páginas legais", () => {
     expect(screen.getByText(/comarca de Castelo\/ES/)).toBeInTheDocument();
   });
 
+  it("termos dividem a checagem de idade das bebidas entre restaurante e cliente", () => {
+    render(<TermsPage />);
+
+    expect(
+      screen.getByText(/responsabilidade sua mostrar um documento com foto ao restaurante ou ao entregador/),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/responsabilidade do restaurante conferir a identidade de quem comprou bebida alcoólica/),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/não confere a idade de quem compra/)).toBeInTheDocument();
+  });
+
+  it("termos e política não tratam o entregador como usuário com cadastro", () => {
+    const { unmount } = render(<TermsPage />);
+    expect(screen.queryByRole("heading", { name: /Entregadores/ })).not.toBeInTheDocument();
+    unmount();
+
+    render(<PrivacyPage />);
+    expect(screen.queryByText(/Se você é entregador/)).not.toBeInTheDocument();
+    expect(screen.getByText(/Mercado Pago:/)).toBeInTheDocument();
+  });
+
   it("tela do menu junta termos, política e contato", () => {
     render(<LegalHubPage />);
 
