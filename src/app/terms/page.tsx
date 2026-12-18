@@ -89,9 +89,10 @@ export default function TermsPage() {
             informe o valor ao fazer o pedido.
           </li>
           <li>
-            <strong>Cancelamento e estorno.</strong> Pedidos pagos pelo app e
-            cancelados antes do preparo são estornados pelo Mercado Pago no
-            mesmo meio de pagamento.
+            <strong>Cancelamento e estorno.</strong> Você pode cancelar o
+            pedido pelo app enquanto ele não entrou em preparo. Se pagou pelo
+            app, o valor é estornado pelo Mercado Pago no mesmo meio de
+            pagamento.
           </li>
           <li>
             <strong>Bebidas alcoólicas.</strong> A venda de bebida alcoólica é
