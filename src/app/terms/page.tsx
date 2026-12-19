@@ -60,7 +60,11 @@ export default function TermsPage() {
 
       <LegalSection title="2. Conta">
         <LegalList>
-          <li>Para criar uma conta, você precisa ter 18 anos ou mais.</li>
+          <li>
+            O Beara Delivery não aceita menores de 18 anos. Para criar uma
+            conta, você precisa ter 18 anos ou mais, e contas de menores de
+            idade são excluídas.
+          </li>
           <li>
             Os dados do cadastro precisam ser verdadeiros e estar atualizados.
           </li>

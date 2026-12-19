@@ -35,6 +35,15 @@ describe("páginas legais", () => {
     expect(screen.getByText(/não confere a idade de quem compra/)).toBeInTheDocument();
   });
 
+  it("termos e política dizem que a Beara não aceita menores de 18 anos", () => {
+    const { unmount } = render(<TermsPage />);
+    expect(screen.getByText(/não aceita menores de 18 anos/)).toBeInTheDocument();
+    unmount();
+
+    render(<PrivacyPage />);
+    expect(screen.getByText(/não aceita menores de 18 anos/)).toBeInTheDocument();
+  });
+
   it("termos e política não tratam o entregador como usuário com cadastro", () => {
     const { unmount } = render(<TermsPage />);
     expect(screen.queryByRole("heading", { name: /Entregadores/ })).not.toBeInTheDocument();

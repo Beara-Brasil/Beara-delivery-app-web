@@ -200,7 +200,7 @@ export default function PrivacyPage() {
 
       <LegalSection title="9. Menores de idade">
         <p>
-          O Beara Delivery é destinado a maiores de 18 anos. Não coletamos
+          O Beara Delivery não aceita menores de 18 anos. Não coletamos
           intencionalmente dados de menores. Se soubermos que uma conta é de
           menor de idade, ela será excluída.
         </p>
