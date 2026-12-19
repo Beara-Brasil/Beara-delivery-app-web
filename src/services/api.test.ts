@@ -629,3 +629,41 @@ describe("encodeOrderId - chave do carrinho (LDMF-556)", () => {
     });
   });
 });
+
+describe("apiRequest - back fora do ar (último pedido salvo)", () => {
+  beforeEach(() => {
+    vi.stubGlobal("fetch", vi.fn());
+  });
+
+  afterEach(async () => {
+    vi.unstubAllGlobals();
+    const { resetBackendStatusForTests } = await import("@/lib/backend-status");
+    resetBackendStatusForTests();
+  });
+
+  it("502 do proxy liga o aviso e a próxima resposta normal desliga", async () => {
+    const { isBackendDown } = await import("@/lib/backend-status");
+
+    vi.mocked(fetch).mockResolvedValueOnce(
+      jsonResponse(
+        { message: "Não foi possível falar com o servidor." },
+        { status: 502 },
+      ),
+    );
+    await apiService.getAllProducts();
+    expect(isBackendDown()).toBe(true);
+
+    vi.mocked(fetch).mockResolvedValueOnce(jsonResponse([]));
+    await apiService.getAllProducts();
+    expect(isBackendDown()).toBe(false);
+  });
+
+  it("erro de rede antes do proxy não liga o aviso", async () => {
+    const { isBackendDown } = await import("@/lib/backend-status");
+
+    vi.mocked(fetch).mockRejectedValueOnce(new TypeError("Failed to fetch"));
+    await apiService.getAllProducts();
+
+    expect(isBackendDown()).toBe(false);
+  });
+});
