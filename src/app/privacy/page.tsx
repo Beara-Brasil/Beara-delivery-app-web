@@ -45,6 +45,11 @@ export default function PrivacyPage() {
           </a>
           .
         </p>
+        <p>
+          Quando a empresa responsável pela Beara for constituída, ela passa a
+          ser a controladora dos dados, e esta política será atualizada com o
+          CNPJ.
+        </p>
       </LegalSection>
 
       <LegalSection title="2. Quais dados coletamos">
@@ -71,14 +76,17 @@ export default function PrivacyPage() {
           CNPJ, e-mail, telefone, endereço, logo e as informações do cardápio.
         </p>
         <p>
-          <strong>Se você é entregador:</strong> seus dados de cadastro e a sua
-          localização no momento em que aceita uma entrega e durante o trajeto
-          até o cliente.
+          <strong>Pagamentos:</strong> quando você paga pelo app, os dados do
+          cartão são digitados direto no Mercado Pago, e o Beara Delivery{" "}
+          <strong>não recebe nem guarda dados de cartão</strong>. Para o
+          pagamento, enviamos ao Mercado Pago seu nome, e-mail, CPF e o valor
+          do pedido. Guardamos só o resultado do pagamento (aprovado, recusado
+          ou estornado) e uma versão protegida (hash) do CPF, não o número.
         </p>
         <p>
-          <strong>Pagamentos:</strong> hoje o pagamento é feito na entrega
-          (dinheiro, maquininha ou Pix). O Beara Delivery{" "}
-          <strong>não recebe nem guarda dados de cartão</strong>.
+          Restaurantes que recebem pelo app conectam a sua própria conta do
+          Mercado Pago. Guardamos apenas o necessário para enviar os pagamentos
+          a essa conta.
         </p>
       </LegalSection>
 
@@ -86,17 +94,15 @@ export default function PrivacyPage() {
         <LegalList>
           <li>criar e manter a sua conta e confirmar que é você quem acessa;</li>
           <li>
-            fazer o pedido chegar: enviar o pedido ao restaurante e o endereço
-            ao entregador;
+            fazer o pedido chegar: enviar o pedido e o endereço de entrega ao
+            restaurante;
           </li>
+          <li>processar o pagamento feito pelo app, pelo Mercado Pago;</li>
           <li>
             mostrar os restaurantes que atendem a sua região e calcular a
             entrega;
           </li>
-          <li>
-            permitir que o restaurante e o entregador falem com você sobre o
-            pedido;
-          </li>
+          <li>permitir que o restaurante fale com você sobre o pedido;</li>
           <li>identificar o titular da conta (CPF);</li>
           <li>atender pedidos de suporte e cumprir obrigações legais.</li>
         </LegalList>
@@ -112,12 +118,15 @@ export default function PrivacyPage() {
         <LegalList>
           <li>
             <strong>Restaurante do pedido:</strong> seu nome, telefone,
-            endereço de entrega e os itens do pedido.
+            endereço de entrega e os itens do pedido. A entrega é feita pelo
+            restaurante, que pode passar ao entregador dele só o necessário
+            para entregar o seu pedido.
           </li>
           <li>
-            <strong>Entregador:</strong> antes de aceitar a entrega, ele vê só
-            o bairro e a cidade. Seu nome, telefone e endereço completo só
-            aparecem para o entregador que aceitou o seu pedido.
+            <strong>Mercado Pago:</strong> processa os pagamentos feitos pelo
+            app e a divisão do valor entre o restaurante e a Beara. Recebe
+            nome, e-mail, CPF e valor do pedido. Tem política de privacidade
+            própria.
           </li>
           <li>
             <strong>Serviços que fazem o app funcionar:</strong> hospedagem do
@@ -191,7 +200,7 @@ export default function PrivacyPage() {
 
       <LegalSection title="9. Menores de idade">
         <p>
-          O Beara Delivery é destinado a maiores de 18 anos. Não coletamos
+          O Beara Delivery não aceita menores de 18 anos. Não coletamos
           intencionalmente dados de menores. Se soubermos que uma conta é de
           menor de idade, ela será excluída.
         </p>
