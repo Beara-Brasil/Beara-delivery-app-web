@@ -1,6 +1,7 @@
 "use client";
 
 import AuthModal from "@/components/auth-modal";
+import { clearLastOrder } from "@/lib/last-order";
 import { clearUserLocation } from "@/lib/user-location-cookie-base";
 import { apiService, type RawAuthUser } from "@/services/api";
 import { normalizeAuthUser, useAuthStore, type User } from "@/stores/auth-store";
@@ -147,6 +148,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     // O ponto da home leva endereço e coordenada da pessoa que saiu
     // (LDMF-556). O cadastro de restaurante não passa por aqui.
     clearUserLocation();
+    // O último pedido salvo para a página de emergência também é dessa
+    // pessoa: a próxima no aparelho não deve ver (src/lib/last-order.ts).
+    clearLastOrder();
   };
 
   const updateUser = (userData: Partial<User>) => {

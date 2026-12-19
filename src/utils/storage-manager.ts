@@ -61,6 +61,10 @@ export const STORAGE_KEYS = {
   // caminho - ver src/lib/default-address.ts.
   PENDING_DEFAULT_ADDRESS: 'pending-default-address',
 
+  // Último pedido do cliente, para a página de emergência quando o back cair
+  // (src/lib/last-order.ts). Sem dado pessoal do cliente (LDMF-424).
+  LAST_ORDER: 'last-order',
+
   // Session temporary data
   SESSION_CONTEXT: 'session-context',
   SEARCH_FILTERS: 'search-filters',
