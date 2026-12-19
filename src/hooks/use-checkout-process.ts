@@ -53,6 +53,11 @@ import { resolveRestaurantOpenStatus } from "@/constants/opening-hours";
 import { resolveAcceptedPaymentMethods } from "@/lib/accepted-payment-methods";
 import { ONLINE_PAYMENT_OPTION } from "@/lib/online-payment";
 import {
+  lastOrderPaymentLabel,
+  saveLastOrder,
+  toLastOrderItems,
+} from "@/lib/last-order";
+import {
   getCheckoutFieldErrors,
   isInvalidOptionalCpf,
   type CheckoutFieldErrors,
@@ -179,6 +184,12 @@ export function getUnavailableCartItemNames(
   return names;
 }
 
+function parseOrderNumber(value: unknown): number | null {
+  return typeof value === "number" && Number.isInteger(value) && value > 0
+    ? value
+    : null;
+}
+
 function parsePositiveOrderTotal(value: unknown): number | null {
   if (value === null || value === undefined || value === "") return null;
   const parsed = Number(String(value).replace(",", "."));
@@ -200,12 +211,17 @@ function parsePositiveOrderTotal(value: unknown): number | null {
 async function resolveFinalOrder(
   finishedOrder: unknown,
   companyId: string,
-): Promise<{ id: string | null; totalValue: number | null }> {
+): Promise<{
+  id: string | null;
+  totalValue: number | null;
+  orderNumber: number | null;
+}> {
   const record = (finishedOrder ?? {}) as {
     id?: unknown;
     orderId?: unknown;
     totalValue?: unknown;
-    order?: { id?: unknown; totalValue?: unknown };
+    orderNumber?: unknown;
+    order?: { id?: unknown; totalValue?: unknown; orderNumber?: unknown };
   };
   const fromResponse = [record.id, record.orderId, record.order?.id].find(
     isPersistedOrderId,
@@ -214,14 +230,26 @@ async function resolveFinalOrder(
     parsePositiveOrderTotal(record.totalValue) ??
     parsePositiveOrderTotal(record.order?.totalValue);
 
+  const numberFromResponse =
+    parseOrderNumber(record.orderNumber) ??
+    parseOrderNumber(record.order?.orderNumber);
+
   if (fromResponse) {
-    return { id: fromResponse, totalValue: totalFromResponse };
+    return {
+      id: fromResponse,
+      totalValue: totalFromResponse,
+      orderNumber: numberFromResponse,
+    };
   }
 
   const response = await apiService.orders.getCustomerOrders();
 
   if (!response.success || !Array.isArray(response.data)) {
-    return { id: null, totalValue: totalFromResponse };
+    return {
+      id: null,
+      totalValue: totalFromResponse,
+      orderNumber: numberFromResponse,
+    };
   }
 
   const [mostRecent] = response.data
@@ -241,6 +269,8 @@ async function resolveFinalOrder(
     id: mostRecent?.id ?? null,
     totalValue:
       totalFromResponse ?? parsePositiveOrderTotal(mostRecent?.totalValue),
+    orderNumber:
+      numberFromResponse ?? parseOrderNumber(mostRecent?.orderNumber),
   };
 }
 
@@ -900,14 +930,43 @@ export const useCheckoutProcess = () => {
         });
       }
 
-      const { id: finalOrderId, totalValue: finalOrderTotal } =
-        await resolveFinalOrder(finishOrderResponse.data, restaurant.id);
+      const {
+        id: finalOrderId,
+        totalValue: finalOrderTotal,
+        orderNumber: finalOrderNumber,
+      } = await resolveFinalOrder(finishOrderResponse.data, restaurant.id);
 
       // O pagamento precisa ser registrado com o total real gravado no pedido
       // (que já inclui `totalShipping` calculado pelo backend em POST /order/:id).
       // Se a resposta do finalizar não trouxer `totalValue` (ex.: mocks de teste),
       // cai para o `total` calculado no checkout (LDMF-315).
       const paymentAmount = finalOrderTotal ?? total;
+
+      // Cópia do pedido no aparelho, para a página de emergência quando o back
+      // cair (src/lib/last-order.ts). Sem dado pessoal do cliente. Falhar aqui
+      // não pode atrapalhar o pedido, que já está gravado.
+      try {
+        const fulfillmentType = orderType === "delivery" ? "DELIVERY" : "PICKUP";
+        saveLastOrder({
+          ownerId: user.id,
+          orderId: finalOrderId,
+          orderNumber: finalOrderNumber,
+          store: {
+            id: restaurant.id,
+            name: restaurantDetails?.tradeName || restaurant.name,
+            phone:
+              typeof restaurantDetails?.phone === "string"
+                ? restaurantDetails.phone.trim() || null
+                : null,
+          },
+          fulfillmentType,
+          paymentLabel: lastOrderPaymentLabel(paymentMethod, fulfillmentType),
+          items: toLastOrderItems(cartItems),
+          total: paymentAmount,
+        });
+      } catch (saveError) {
+        console.error("Falha ao guardar o último pedido no aparelho:", saveError);
+      }
 
       // Chegando aqui o pedido ja esta gravado no banco. Sem o UUID não da para
       // registrar pagamento e entrega, mas cancelar o fluxo seria mentira - o

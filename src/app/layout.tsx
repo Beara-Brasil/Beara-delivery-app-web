@@ -3,6 +3,7 @@ import { ChatWidget } from "@/components/chat-widget";
 import { ThemeProvider } from "@/components/theme-provider";
 import { AppFrame } from "@/components/ui/app-frame";
 import { AuthProvider } from "@/contexts/auth-provider";
+import { LastOrderNotice } from "@/components/last-order-notice";
 import { NAV_COLLAPSE_SCRIPT } from "@/lib/nav-collapse";
 import { Providers } from "@/providers";
 import { NotificationsProvider } from "@/providers/notifications-provider";
@@ -109,6 +110,9 @@ export default function RootLayout({
               <AuthProvider>
                 <NotificationsProvider>
                   <AppFrame>
+                    {/* Back fora do ar com pedido salvo no aparelho: leva à
+                        página de emergência (src/lib/last-order.ts). */}
+                    <LastOrderNotice />
                     <Suspense fallback={null}>{children}</Suspense>
                     <ChatWidget />
                   </AppFrame>
