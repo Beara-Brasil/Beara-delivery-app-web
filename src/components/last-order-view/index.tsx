@@ -22,6 +22,19 @@ function formatSavedAt(savedAt: string): string {
   return `${day} às ${time}`;
 }
 
+function itemsTotal(order: LastOrder): number {
+  return order.items.reduce(
+    (sum, item) => sum + item.unitPrice * item.quantity,
+    0,
+  );
+}
+
+/** Pedido salvo antes de a taxa existir no aparelho fica como "não informada". */
+function deliveryFeeText(fee: LastOrder["deliveryFee"]): string {
+  if (fee === undefined || fee === null) return "não informada";
+  return fee === 0 ? "Grátis" : formatCurrency(fee);
+}
+
 /**
  * Página de emergência: o último pedido salvo neste aparelho
  * (src/lib/last-order.ts). Não chama o back, então abre mesmo com ele fora
@@ -129,10 +142,28 @@ export function LastOrderView() {
               ))}
             </ul>
 
-            <p className="flex justify-between text-[17px] font-extrabold">
-              <span>Total</span>
-              <span>{formatCurrency(order.total)}</span>
-            </p>
+            <dl className="space-y-1 text-[15px]">
+              <div className="flex justify-between">
+                <dt className="text-muted-foreground">Itens</dt>
+                <dd>{formatCurrency(itemsTotal(order))}</dd>
+              </div>
+              {order.fulfillmentType === "DELIVERY" && (
+                <div className="flex justify-between">
+                  <dt className="text-muted-foreground">Taxa de entrega</dt>
+                  <dd>{deliveryFeeText(order.deliveryFee)}</dd>
+                </div>
+              )}
+              {order.discount !== undefined && order.discount > 0 && (
+                <div className="flex justify-between">
+                  <dt className="text-muted-foreground">Desconto</dt>
+                  <dd>- {formatCurrency(order.discount)}</dd>
+                </div>
+              )}
+              <div className="flex justify-between pt-1 text-[17px] font-extrabold">
+                <dt>Total</dt>
+                <dd>{formatCurrency(order.total)}</dd>
+              </div>
+            </dl>
           </section>
 
           {!backendDown && order.orderId && (

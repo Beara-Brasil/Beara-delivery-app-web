@@ -41,6 +41,14 @@ export interface LastOrder {
   fulfillmentType: "DELIVERY" | "PICKUP";
   paymentLabel: string;
   items: LastOrderItem[];
+  /**
+   * Taxa de entrega cobrada (0 em retirada). Null quando não deu para saber.
+   * Ausente em pedido salvo antes deste campo existir.
+   */
+  deliveryFee?: number | null;
+  /** Desconto do pedido (cupom/frete), quando houve. */
+  discount?: number;
+  /** Total cobrado, já com entrega e desconto. */
   total: number;
 }
 

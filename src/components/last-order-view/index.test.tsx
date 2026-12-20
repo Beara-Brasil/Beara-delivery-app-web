@@ -24,6 +24,7 @@ const ORDER = {
   items: [
     { name: "xTudo", quantity: 2, unitPrice: 20, details: ["Grande", "Bacon"] },
   ],
+  deliveryFee: 7.5,
   total: 47.5,
 };
 
@@ -45,6 +46,28 @@ describe("LastOrderView", () => {
     expect(
       screen.getByRole("link", { name: /Ligar para a loja/ }).getAttribute("href"),
     ).toBe("tel:28999990000");
+  });
+
+  it("mostra itens, taxa de entrega e total separados", async () => {
+    saveLastOrder(ORDER);
+    render(<LastOrderView />);
+
+    const feeLabel = await screen.findByText("Taxa de entrega");
+    expect(feeLabel.nextElementSibling?.textContent).toMatch(/7,50$/);
+    expect(screen.getByText("Itens").nextElementSibling?.textContent).toMatch(
+      /40,00$/,
+    );
+    expect(screen.getByText("Total").nextElementSibling?.textContent).toMatch(
+      /47,50$/,
+    );
+  });
+
+  it("pedido salvo sem a taxa diz que ela não foi informada", async () => {
+    const { deliveryFee: _fee, ...withoutFee } = ORDER;
+    saveLastOrder(withoutFee);
+    render(<LastOrderView />);
+
+    expect(await screen.findByText("não informada")).toBeTruthy();
   });
 
   it("com o back fora, explica o que fazer", async () => {

@@ -4,17 +4,22 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 
+import { isBottomBarHidden } from "@/constants/bottom-bar-routes";
 import { useBackendDown } from "@/hooks/use-backend-down";
+import { cn } from "@/lib/utils";
 import { readLastOrder, type LastOrder } from "@/lib/last-order";
 import { useAuthStore } from "@/stores/auth-store";
 
 export const LAST_ORDER_PATH = "/last-order";
 
 /**
- * Faixa no topo de qualquer tela quando o back cai e há um pedido salvo
- * neste aparelho: leva à página de emergência (`/last-order`), que mostra o
- * pedido sem precisar do back. Sem pedido salvo, ou com o back no ar, não
- * aparece nada.
+ * Faixa fixa no rodapé de qualquer tela quando o back cai e há um pedido
+ * salvo neste aparelho: leva à página de emergência (`/last-order`), que
+ * mostra o pedido sem precisar do back. Sem pedido salvo, ou com o back no
+ * ar, não aparece nada.
+ *
+ * Fica embaixo, logo acima da barra de navegação do celular: no topo, o
+ * cabeçalho fixo cobria a faixa.
  */
 export function LastOrderNotice() {
   const pathname = usePathname();
@@ -33,7 +38,13 @@ export function LastOrderNotice() {
   return (
     <div
       role="status"
-      className="border-b border-amber-300 bg-amber-50 px-4 py-3 text-amber-950 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-50"
+      className={cn(
+        "fixed inset-x-0 z-[60] border-t border-amber-300 bg-amber-50 px-4 py-3 text-amber-950 shadow-lg md:bottom-0 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-50",
+        // Acima da barra de navegação do celular, quando a tela tem uma.
+        isBottomBarHidden(pathname)
+          ? "bottom-[env(safe-area-inset-bottom)]"
+          : "bottom-[calc(4rem+env(safe-area-inset-bottom))]",
+      )}
     >
       <div className="mx-auto flex max-w-3xl flex-wrap items-center gap-x-4 gap-y-2">
         <p className="flex-1 text-[14px] leading-snug">

@@ -1855,7 +1855,7 @@ describe("useCheckoutProcess - último pedido salvo no aparelho", () => {
     finishOrder.mockReset();
     finishOrder.mockResolvedValue({
       success: true,
-      data: { id: "order-1", orderNumber: 6, totalValue: 40.9 },
+      data: { id: "order-1", orderNumber: 6, totalValue: 40.9, totalShipping: 5 },
     });
     openCart.mockReset();
     paymentsCreate.mockReset();
@@ -1884,6 +1884,8 @@ describe("useCheckoutProcess - último pedido salvo no aparelho", () => {
       fulfillmentType: "DELIVERY",
       paymentLabel: "Pix na entrega",
       items: [{ name: "xTudo", quantity: 1, unitPrice: 35.9, details: [] }],
+      // Taxa de entrega gravada pelo back (POST /order/:id).
+      deliveryFee: 5,
       total: 40.9,
     });
     // Telefone, CPF e endereço do cliente não vão para o aparelho (LDMF-424).

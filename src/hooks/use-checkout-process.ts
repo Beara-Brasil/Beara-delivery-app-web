@@ -190,6 +190,15 @@ function parseOrderNumber(value: unknown): number | null {
     : null;
 }
 
+/** Taxa de entrega devolvida pelo back (`totalShipping`); 0 vale. */
+function parseShippingValue(value: unknown): number | null {
+  if (value === null || value === undefined || value === "") return null;
+  const parsed = Number(String(value).replace(",", "."));
+  return Number.isFinite(parsed) && parsed >= 0
+    ? Math.round(parsed * 100) / 100
+    : null;
+}
+
 function parsePositiveOrderTotal(value: unknown): number | null {
   if (value === null || value === undefined || value === "") return null;
   const parsed = Number(String(value).replace(",", "."));
@@ -947,6 +956,16 @@ export const useCheckoutProcess = () => {
       // não pode atrapalhar o pedido, que já está gravado.
       try {
         const fulfillmentType = orderType === "delivery" ? "DELIVERY" : "PICKUP";
+        const finished = (finishOrderResponse.data ?? {}) as {
+          totalShipping?: unknown;
+        };
+        // A taxa gravada pelo back vale mais que a calculada aqui.
+        const savedDeliveryFee =
+          fulfillmentType === "PICKUP"
+            ? 0
+            : (parseShippingValue(finished.totalShipping) ??
+              (isDeliveryFeeKnown ? deliveryFee : null));
+        const savedDiscount = deliveryDiscount + promoDiscount;
         saveLastOrder({
           ownerId: user.id,
           orderId: finalOrderId,
@@ -962,6 +981,8 @@ export const useCheckoutProcess = () => {
           fulfillmentType,
           paymentLabel: lastOrderPaymentLabel(paymentMethod, fulfillmentType),
           items: toLastOrderItems(cartItems),
+          deliveryFee: savedDeliveryFee,
+          ...(savedDiscount > 0 ? { discount: savedDiscount } : {}),
           total: paymentAmount,
         });
       } catch (saveError) {
