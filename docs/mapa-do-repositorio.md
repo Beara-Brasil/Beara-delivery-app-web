@@ -82,6 +82,7 @@ O acesso vem de `src/middleware.ts`. "Visitante" é quem não fez login.
 | `/financial-management/orders` | Pedidos da empresa | owner, admin, manager, financial |
 | `/financial-management/customers` | Clientes | owner, admin, manager, financial |
 | `/financial-management/settings` | Configurações do caixa (só neste navegador) | owner, admin, manager, financial |
+| `/saved-orders` | Pedidos em aberto da loja salvos no aparelho, para quando o back cair (não chama o back, sem dado do cliente) | Todos (não está no middleware) |
 
 As telas de gestão usam a casca `AdminPageLayout`
 (`src/components/admin-page-layout`) com o menu lateral
