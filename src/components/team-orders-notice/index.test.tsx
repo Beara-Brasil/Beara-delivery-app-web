@@ -61,11 +61,10 @@ describe("TeamOrdersNotice", () => {
     act(() => reportBackendResponse(502));
 
     const alert = screen.getByRole("alert");
-    expect(alert.textContent).toContain("O servidor do Beara caiu");
-    expect(alert.textContent).toContain("1 pedido em aberto está salvo");
-    expect(alert.textContent).toContain("o endereço e o telefone do cliente não ficam salvos");
+    expect(alert.textContent).toContain("Servidor fora do ar.");
+    expect(alert.textContent).toContain("1 pedido salvo neste aparelho.");
     expect(
-      screen.getByRole("link", { name: "Ver pedidos salvos" }).getAttribute("href"),
+      screen.getByRole("link", { name: "Ver pedidos" }).getAttribute("href"),
     ).toBe("/saved-orders");
   });
 

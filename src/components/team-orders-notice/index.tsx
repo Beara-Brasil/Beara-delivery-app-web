@@ -39,28 +39,25 @@ export function TeamOrdersNotice() {
 
   const count = snapshot.orders.length;
 
+  // Uma linha só: a explicação inteira (endereço e telefone não salvos) fica
+  // na página, para a faixa não tampar a tela de quem está trabalhando.
   return (
     <div
       role="alert"
-      className="border-b-4 border-red-400 bg-red-50 px-4 py-5 text-red-950 dark:border-red-800 dark:bg-red-950 dark:text-red-50"
+      className="border-b-2 border-red-400 bg-red-50 px-4 py-2 text-red-950 dark:border-red-800 dark:bg-red-950 dark:text-red-50"
     >
-      <div className="mx-auto flex max-w-4xl flex-wrap items-center gap-x-6 gap-y-3">
-        <div className="flex-1">
-          <p className="text-[20px] font-extrabold leading-tight">
-            O servidor do Beara caiu
-          </p>
-          <p className="mt-1 text-[15px] leading-snug">
-            {count === 0
-              ? "Não havia pedidos em aberto quando a cópia foi salva neste aparelho."
-              : `${count} ${count === 1 ? "pedido em aberto está salvo" : "pedidos em aberto estão salvos"} neste aparelho.`}{" "}
-            Por segurança, o endereço e o telefone do cliente não ficam salvos.
-          </p>
-        </div>
+      <div className="mx-auto flex max-w-4xl items-center gap-3">
+        <p className="min-w-0 flex-1 truncate text-[14px] leading-snug">
+          <strong>Servidor fora do ar.</strong>{" "}
+          {count === 0
+            ? "Nenhum pedido em aberto salvo."
+            : `${count} ${count === 1 ? "pedido salvo" : "pedidos salvos"} neste aparelho.`}
+        </p>
         <Link
           href={SAVED_ORDERS_PATH}
-          className="rounded-lg bg-red-700 px-4 py-3 text-[15px] font-bold text-white hover:bg-red-800 dark:bg-red-200 dark:text-red-950"
+          className="shrink-0 rounded-lg bg-red-700 px-3 py-1.5 text-[13px] font-bold text-white hover:bg-red-800 dark:bg-red-200 dark:text-red-950"
         >
-          Ver pedidos salvos
+          Ver pedidos
         </Link>
       </div>
     </div>
