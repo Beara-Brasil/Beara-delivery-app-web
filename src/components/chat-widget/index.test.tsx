@@ -8,12 +8,14 @@ const mocks = vi.hoisted(() => ({
     user: { id: "customer-1", name: "Cliente", role: "client" } as { id: string; name: string; role: string },
   },
   useChat: vi.fn(),
+  pathname: "/",
   sendMessage: vi.fn(),
   startNewConversation: vi.fn(),
 }));
 
 vi.mock("@/contexts/auth-provider", () => ({ useAuth: () => mocks.auth }));
 vi.mock("@/hooks/use-chat", () => ({ useChat: mocks.useChat }));
+vi.mock("next/navigation", () => ({ usePathname: () => mocks.pathname }));
 
 const state = (over = {}) => ({
   conversation: { id: "conv-1", status: "open", assignedTo: { id: "s1", name: "Ana", photoUrl: null } },
@@ -33,6 +35,7 @@ const openPanel = () =>
   fireEvent.click(screen.getByRole("button", { name: "Abrir conversa com o suporte" }));
 
 beforeEach(() => {
+  mocks.pathname = "/";
   mocks.auth.isAuthenticated = true;
   mocks.auth.user = { id: "customer-1", name: "Cliente", role: "client" };
   mocks.sendMessage.mockReset().mockResolvedValue(undefined);
@@ -41,6 +44,12 @@ beforeEach(() => {
 });
 
 describe("ChatWidget", () => {
+  it("não aparece na página dos pedidos salvos (servidor fora do ar)", () => {
+    mocks.pathname = "/saved-orders";
+    render(<ChatWidget />);
+    expect(screen.queryByRole("button", { name: "Abrir conversa com o suporte" })).not.toBeInTheDocument();
+  });
+
   it("não aparece para quem não está autenticado", () => {
     mocks.auth.isAuthenticated = false;
     render(<ChatWidget />);

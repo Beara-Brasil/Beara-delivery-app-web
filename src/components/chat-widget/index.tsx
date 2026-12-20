@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { useAuth } from "@/contexts/auth-provider";
 import { useChat } from "@/hooks/use-chat";
 import { Headset, Loader2, MessageCircle, Send, X } from "lucide-react";
+import { usePathname } from "next/navigation";
 import { FormEvent, KeyboardEvent, useEffect, useRef, useState } from "react";
 
 const hourFormat = new Intl.DateTimeFormat("pt-BR", { hour: "2-digit", minute: "2-digit" });
@@ -19,6 +20,7 @@ function formatHour(value: string) {
  */
 export function ChatWidget() {
   const { isAuthenticated, user } = useAuth();
+  const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState("");
   const logRef = useRef<HTMLDivElement>(null);
@@ -40,7 +42,9 @@ export function ChatWidget() {
     if (log) log.scrollTop = log.scrollHeight;
   }, [messages.length, isClosed, open]);
 
-  if (!isAuthenticated || isAgent) return null;
+  // Pedidos salvos (/saved-orders) é tela de servidor fora do ar: o chat não
+  // funciona e o botão tampava os pedidos.
+  if (!isAuthenticated || isAgent || pathname === "/saved-orders") return null;
 
   const canWrite = isConnected && !isClosed && Boolean(conversation);
   const agentName = conversation?.assignedTo?.name;
