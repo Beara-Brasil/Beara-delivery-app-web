@@ -10,8 +10,9 @@ import { formatCurrency, getCustomerDisplayName } from "@/utils"
 import { useAuthStore } from "@/stores"
 import { useQuery } from "@tanstack/react-query"
 import { ClipboardList } from "lucide-react"
-import { useMemo, useState } from "react"
+import { useEffect, useMemo, useState } from "react"
 import { isRefundedOrder } from "@/lib/order-status"
+import { saveTeamOrders } from "@/lib/team-offline-orders"
 
 const STATUS_LABELS: Record<string, string> = {
   CART: "Carrinho",
@@ -60,9 +61,10 @@ const FILTER_OPTIONS: { value: FilterStatus; label: string }[] = [
 
 export default function OrdersPage() {
   const { isAuthenticated } = useAuthStore()
+  const companyId = useAuthStore((state) => state.user?.companyId ?? null)
   const [filterStatus, setFilterStatus] = useState<FilterStatus>("ALL")
 
-  const { data: orders = [], isLoading, isFetching, refetch } = useQuery({
+  const { data: orders = [], isSuccess, isLoading, isFetching, refetch } = useQuery({
     queryKey: ["financial", "orders"],
     queryFn: async () => {
       // Filtro de status e cards de resumo dependem da base inteira -
@@ -89,6 +91,14 @@ export default function OrdersPage() {
     staleTime: 30_000,
     refetchInterval: 30_000,
   })
+
+  // Cópia dos pedidos em aberto no aparelho, para quando o back cair
+  // (src/lib/team-offline-orders.ts). Com o back fora, a lista volta vazia e
+  // o saveTeamOrders não grava por cima da cópia boa.
+  useEffect(() => {
+    if (!companyId || !isSuccess) return
+    saveTeamOrders({ companyId, source: "financial", orders })
+  }, [companyId, isSuccess, orders])
 
   const filtered = useMemo(() => {
     if (filterStatus === "ALL") return orders

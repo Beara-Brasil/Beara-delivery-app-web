@@ -610,4 +610,79 @@ describe("useKitchenOrders", () => {
       expect(usePreferencesStore.getState().kitchenSoundEnabled).toBe(false);
     });
   });
+
+  describe("cópia no aparelho para quando o back cair", () => {
+    const STORAGE_KEY = "team-open-orders";
+
+    function loginAsCook() {
+      useAuthStore.setState(
+        {
+          ...initialAuthState,
+          isAuthenticated: true,
+          user: { id: "u1", name: "Cozinha", role: "cook", companyId: "comp-1" } as never,
+        },
+        true,
+      );
+    }
+
+    function savedIds(): string[] {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return [];
+      return (JSON.parse(raw) as { orders: { id: string }[] }).orders.map((o) => o.id);
+    }
+
+    afterEach(() => {
+      localStorage.clear();
+    });
+
+    it("salva Novos, Em preparo e Prontos inteiros, sem Concluídos", async () => {
+      loginAsCook();
+      board = {
+        ORDERED: [[order("o1", "ORDERED")], [order("o2", "ORDERED")]],
+        IN_PRODUCTION: [[order("p1", "IN_PRODUCTION")]],
+        READY_FOR_PICKUP: [[order("r1", "READY_FOR_PICKUP")]],
+        COMPLETED: [[order("c1", "COMPLETED")]],
+      };
+
+      await renderLoaded();
+
+      await waitFor(() => {
+        expect(savedIds().sort()).toEqual(["o1", "o2", "p1", "r1"]);
+      });
+    });
+
+    it("pedido novo pelo socket entra na cópia", async () => {
+      loginAsCook();
+      board = { ORDERED: [[order("o1", "ORDERED")]] };
+
+      await renderLoaded();
+      await waitFor(() => expect(savedIds()).toEqual(["o1"]));
+
+      act(() => fakeSocket.fire("orderCreated", order("o9", "ORDERED")));
+
+      await waitFor(() => expect(savedIds().sort()).toEqual(["o1", "o9"]));
+    });
+
+    it("com erro numa coluna, não salva", async () => {
+      loginAsCook();
+      vi.mocked(fetchKitchenOrdersByStatus).mockImplementation(async (status, { page }) => {
+        await new Promise((resolve) => setTimeout(resolve, 0));
+        if (status === "IN_PRODUCTION") throw new KitchenApiError("fora do ar", 502);
+        return pageOf(status, page);
+      });
+      board = { ORDERED: [[order("o1", "ORDERED")]] };
+
+      await renderLoaded();
+
+      expect(localStorage.getItem(STORAGE_KEY)).toBeNull();
+    });
+
+    it("sem loja na conta, não salva", async () => {
+      board = { ORDERED: [[order("o1", "ORDERED")]] };
+
+      await renderLoaded();
+
+      expect(localStorage.getItem(STORAGE_KEY)).toBeNull();
+    });
+  });
 });
