@@ -1876,7 +1876,7 @@ describe("useCheckoutProcess - último pedido salvo no aparelho", () => {
     });
 
     const stored = localStorage.getItem("last-order") ?? "";
-    expect(JSON.parse(stored)).toMatchObject({
+    expect(JSON.parse(stored).orders[0]).toMatchObject({
       ownerId: "user-1",
       orderId: "order-1",
       orderNumber: 6,

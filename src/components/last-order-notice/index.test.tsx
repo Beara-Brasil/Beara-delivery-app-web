@@ -60,6 +60,19 @@ describe("LastOrderNotice", () => {
     ).toBe("/last-order");
   });
 
+  it("com mais de um pedido, fala de todos", () => {
+    saveLastOrder({ ...ORDER, orderId: "order-1" }, Date.now() - 60_000);
+    saveLastOrder({ ...ORDER, orderId: "order-2" });
+    render(<LastOrderNotice />);
+
+    act(() => reportBackendResponse(502));
+
+    expect(screen.getByRole("status").textContent).toContain(
+      "Seus 2 pedidos recentes",
+    );
+    expect(screen.getByRole("link", { name: "Ver meus pedidos" })).toBeTruthy();
+  });
+
   it("sem pedido salvo, não aparece mesmo com o back fora", () => {
     render(<LastOrderNotice />);
     act(() => reportBackendResponse(503));

@@ -7,7 +7,7 @@ import { useEffect, useState } from "react";
 import { isBottomBarHidden } from "@/constants/bottom-bar-routes";
 import { useBackendDown } from "@/hooks/use-backend-down";
 import { cn } from "@/lib/utils";
-import { readLastOrder, type LastOrder } from "@/lib/last-order";
+import { readRecentOrders, type LastOrder } from "@/lib/last-order";
 import { useAuthStore } from "@/stores/auth-store";
 
 export const LAST_ORDER_PATH = "/last-order";
@@ -25,15 +25,18 @@ export function LastOrderNotice() {
   const pathname = usePathname();
   const backendDown = useBackendDown();
   const viewerId = useAuthStore((state) => state.user?.id ?? null);
-  const [order, setOrder] = useState<LastOrder | null>(null);
+  const [orders, setOrders] = useState<LastOrder[]>([]);
 
   // Lê de novo quando o back cai: o pedido pode ter sido salvo depois da
   // montagem (o checkout salva sem recarregar a página).
   useEffect(() => {
-    setOrder(backendDown ? readLastOrder(viewerId) : null);
+    setOrders(backendDown ? readRecentOrders(viewerId) : []);
   }, [backendDown, viewerId]);
 
-  if (!backendDown || !order || pathname === LAST_ORDER_PATH) return null;
+  if (!backendDown || orders.length === 0 || pathname === LAST_ORDER_PATH) {
+    return null;
+  }
+  const [latest] = orders;
 
   return (
     <div
@@ -48,14 +51,23 @@ export function LastOrderNotice() {
     >
       <div className="mx-auto flex max-w-3xl flex-wrap items-center gap-x-4 gap-y-2">
         <p className="flex-1 text-[14px] leading-snug">
-          O Beara está fora do ar agora. Seu último pedido na{" "}
-          <strong>{order.store.name}</strong> está salvo neste aparelho.
+          {orders.length === 1 ? (
+            <>
+              O Beara está fora do ar agora. Seu pedido na{" "}
+              <strong>{latest.store.name}</strong> está salvo neste aparelho.
+            </>
+          ) : (
+            <>
+              O Beara está fora do ar agora. Seus {orders.length} pedidos
+              recentes estão salvos neste aparelho.
+            </>
+          )}
         </p>
         <Link
           href={LAST_ORDER_PATH}
           className="rounded-lg bg-amber-900 px-3 py-2 text-[13px] font-bold text-white hover:bg-amber-800 dark:bg-amber-200 dark:text-amber-950"
         >
-          Ver meu pedido
+          {orders.length === 1 ? "Ver meu pedido" : "Ver meus pedidos"}
         </Link>
       </div>
     </div>

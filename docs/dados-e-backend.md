@@ -158,7 +158,7 @@ endereço da anterior (LDMF-556). O cookie sai com `Secure` em https.
 | `ui-store` | Estado de interface | Não |
 
 Fora do Zustand, o `last-order` (`src/lib/last-order.ts`) guarda no
-`localStorage` o último pedido do cliente por 12 horas, sem dado pessoal,
+`localStorage` os pedidos recentes do cliente (até 10, cada um por 12 horas), sem dado pessoal,
 para a página `/last-order` funcionar com o back fora do ar. O aviso que
 leva até ela aparece quando o proxy responde 502, 503 ou 504
 (`src/lib/backend-status.ts`).

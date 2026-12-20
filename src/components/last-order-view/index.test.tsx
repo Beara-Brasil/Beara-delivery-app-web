@@ -81,6 +81,15 @@ describe("LastOrderView", () => {
     expect(screen.queryByRole("link", { name: "Acompanhar em Meus pedidos" })).toBeNull();
   });
 
+  it("mostra todos os pedidos recentes, do mais novo para o mais antigo", async () => {
+    saveLastOrder({ ...ORDER, orderId: "order-1", orderNumber: 1 }, Date.now() - 60_000);
+    saveLastOrder({ ...ORDER, orderId: "order-2", orderNumber: 2 });
+    render(<LastOrderView />);
+
+    const numbers = await screen.findAllByText(/^nº \d+$/);
+    expect(numbers.map((n) => n.textContent)).toEqual(["nº 2", "nº 1"]);
+  });
+
   it("sem pedido salvo, diz que não há nenhum", async () => {
     render(<LastOrderView />);
     expect(

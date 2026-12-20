@@ -2,9 +2,11 @@ import { afterEach, describe, expect, it } from "vitest";
 
 import {
   LAST_ORDER_MAX_AGE_MS,
+  RECENT_ORDERS_LIMIT,
   clearLastOrder,
   lastOrderPaymentLabel,
   readLastOrder,
+  readRecentOrders,
   saveLastOrder,
   toLastOrderItems,
 } from "./last-order";
@@ -114,5 +116,65 @@ describe("lastOrderPaymentLabel", () => {
     expect(lastOrderPaymentLabel("online_mercado_pago", "DELIVERY")).toBe(
       "Pix ou cartão online (Mercado Pago)",
     );
+  });
+});
+
+describe("vários pedidos recentes", () => {
+  const order = (orderId: string, orderNumber: number) => ({
+    ...ORDER,
+    orderId,
+    orderNumber,
+  });
+
+  it("guarda todos, do mais novo para o mais antigo", () => {
+    saveLastOrder(order("order-1", 1), NOW);
+    saveLastOrder(order("order-2", 2), NOW + 60_000);
+    saveLastOrder(order("order-3", 3), NOW + 120_000);
+
+    expect(
+      readRecentOrders("user-1", NOW + 180_000).map((o) => o.orderNumber),
+    ).toEqual([3, 2, 1]);
+    expect(readLastOrder("user-1", NOW + 180_000)?.orderNumber).toBe(3);
+  });
+
+  it("o mesmo pedido salvo de novo não duplica", () => {
+    saveLastOrder(order("order-1", 1), NOW);
+    saveLastOrder(order("order-1", 1), NOW + 1000);
+
+    expect(readRecentOrders("user-1", NOW + 2000)).toHaveLength(1);
+  });
+
+  it("guarda no máximo 10", () => {
+    for (let i = 1; i <= 12; i++) {
+      saveLastOrder(order(`order-${i}`, i), NOW + i * 1000);
+    }
+
+    const orders = readRecentOrders("user-1", NOW + 20_000);
+    expect(orders).toHaveLength(RECENT_ORDERS_LIMIT);
+    expect(orders[0].orderNumber).toBe(12);
+  });
+
+  it("cada pedido vence nas suas 12 horas", () => {
+    saveLastOrder(order("order-1", 1), NOW);
+    saveLastOrder(order("order-2", 2), NOW + 60 * 60 * 1000);
+
+    expect(
+      readRecentOrders("user-1", NOW + LAST_ORDER_MAX_AGE_MS + 1).map(
+        (o) => o.orderNumber,
+      ),
+    ).toEqual([2]);
+  });
+
+  it("lê o formato antigo, de um pedido só", () => {
+    localStorage.setItem(
+      KEY,
+      JSON.stringify({
+        ...ORDER,
+        version: 1,
+        savedAt: new Date(NOW).toISOString(),
+      }),
+    );
+
+    expect(readRecentOrders("user-1", NOW)).toHaveLength(1);
   });
 });

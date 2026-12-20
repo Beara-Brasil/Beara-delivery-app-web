@@ -1,5 +1,5 @@
 /**
- * Último pedido do cliente, guardado no próprio aparelho.
+ * Pedidos recentes do cliente, guardados no próprio aparelho.
  *
  * Serve para a página de emergência (`/last-order`): quando o back cai, o
  * site continua no ar (Vercel), mas o restaurante perde a lista de pedidos.
@@ -10,14 +10,19 @@
  * cliente, observações escritas por ele e qualquer dado de pagamento além da
  * forma escolhida. O telefone guardado é o da loja.
  *
- * Fica 12 horas. Sai antes disso no "Sair" do menu (auth-provider) e quando
- * outra conta entra no aparelho (`readLastOrder`).
+ * Guarda os pedidos das últimas 12 horas, até 10, do mais novo para o mais
+ * antigo: com só o último, quem fez dois pedidos perdia o primeiro. Cada
+ * pedido sai depois de 12 horas. Todos saem no "Sair" do menu
+ * (auth-provider) e quando outra conta entra no aparelho (`readRecentOrders`).
  */
 
 import { ONLINE_PAYMENT_OPTION } from "@/lib/online-payment";
 import { STORAGE_KEYS, storageManager } from "@/utils/storage-manager";
 
 export const LAST_ORDER_MAX_AGE_MS = 12 * 60 * 60 * 1000;
+
+/** Quantos pedidos ficam guardados, no máximo. */
+export const RECENT_ORDERS_LIMIT = 10;
 
 export interface LastOrderItem {
   name: string;
@@ -109,20 +114,9 @@ export function lastOrderPaymentLabel(
   return `${label} na ${fulfillmentType === "PICKUP" ? "retirada" : "entrega"}`;
 }
 
-export function saveLastOrder(
-  order: Omit<LastOrder, "version" | "savedAt">,
-  now = Date.now(),
-) {
-  const record: LastOrder = {
-    version: 1,
-    savedAt: new Date(now).toISOString(),
-    ...order,
-  };
-  storageManager.local.set(STORAGE_KEYS.LAST_ORDER, record);
-}
-
-export function clearLastOrder() {
-  storageManager.local.remove(STORAGE_KEYS.LAST_ORDER);
+interface StoredOrders {
+  version: 2;
+  orders: LastOrder[];
 }
 
 function isLastOrder(value: unknown): value is LastOrder {
@@ -139,36 +133,92 @@ function isLastOrder(value: unknown): value is LastOrder {
 }
 
 /**
- * Último pedido para quem está usando o aparelho, ou null.
+ * Lê o que está guardado. Aceita o formato antigo, de um pedido só, para não
+ * perder o pedido de quem já tinha um salvo. Conteúdo ilegível é apagado.
+ */
+function loadStoredOrders(): LastOrder[] | null {
+  const stored = storageManager.local.get<unknown>(STORAGE_KEYS.LAST_ORDER);
+  if (stored === null) return null;
+  if (isLastOrder(stored)) return [stored];
+
+  const list = stored as Partial<StoredOrders>;
+  if (list?.version === 2 && Array.isArray(list.orders)) {
+    return list.orders.filter(isLastOrder);
+  }
+  clearLastOrder();
+  return null;
+}
+
+function writeStoredOrders(orders: LastOrder[]) {
+  if (orders.length === 0) {
+    clearLastOrder();
+    return;
+  }
+  const record: StoredOrders = { version: 2, orders };
+  storageManager.local.set(STORAGE_KEYS.LAST_ORDER, record);
+}
+
+function isExpired(order: LastOrder, now: number): boolean {
+  const savedAt = Date.parse(order.savedAt);
+  return (
+    !Number.isFinite(savedAt) ||
+    now - savedAt > LAST_ORDER_MAX_AGE_MS ||
+    savedAt > now + 60_000
+  );
+}
+
+/** Junta o pedido novo aos guardados (o mais novo primeiro). */
+export function saveLastOrder(
+  order: Omit<LastOrder, "version" | "savedAt">,
+  now = Date.now(),
+) {
+  const record: LastOrder = {
+    version: 1,
+    savedAt: new Date(now).toISOString(),
+    ...order,
+  };
+  const kept = (loadStoredOrders() ?? []).filter(
+    (stored) =>
+      !isExpired(stored, now) &&
+      stored.ownerId === record.ownerId &&
+      (record.orderId === null || stored.orderId !== record.orderId),
+  );
+  writeStoredOrders([record, ...kept].slice(0, RECENT_ORDERS_LIMIT));
+}
+
+export function clearLastOrder() {
+  storageManager.local.remove(STORAGE_KEYS.LAST_ORDER);
+}
+
+/**
+ * Pedidos recentes para quem está usando o aparelho, do mais novo para o mais
+ * antigo.
  *
  * `viewerId` é a conta logada. Null (sem conta) ainda mostra: quando o back
  * cai, a checagem de sessão do boot deixa o cliente deslogado no front, e é
- * justamente aí que a página precisa funcionar. Outra conta logada apaga o
- * pedido. Vencido (12 h) ou ilegível também apaga.
+ * justamente aí que a página precisa funcionar. Pedido de outra conta logada
+ * é apagado, e pedido com mais de 12 horas também.
  */
+export function readRecentOrders(
+  viewerId: string | null,
+  now = Date.now(),
+): LastOrder[] {
+  const stored = loadStoredOrders();
+  if (stored === null) return [];
+
+  const visible = stored.filter(
+    (order) =>
+      !isExpired(order, now) &&
+      (viewerId === null || order.ownerId === viewerId),
+  );
+  if (visible.length !== stored.length) writeStoredOrders(visible);
+  return visible;
+}
+
+/** O pedido mais novo, ou null. */
 export function readLastOrder(
   viewerId: string | null,
   now = Date.now(),
 ): LastOrder | null {
-  const stored = storageManager.local.get<unknown>(STORAGE_KEYS.LAST_ORDER);
-  if (stored === null) return null;
-
-  if (!isLastOrder(stored)) {
-    clearLastOrder();
-    return null;
-  }
-
-  const savedAt = Date.parse(stored.savedAt);
-  const expired =
-    !Number.isFinite(savedAt) ||
-    now - savedAt > LAST_ORDER_MAX_AGE_MS ||
-    savedAt > now + 60_000;
-  const otherAccount = viewerId !== null && viewerId !== stored.ownerId;
-
-  if (expired || otherAccount) {
-    clearLastOrder();
-    return null;
-  }
-
-  return stored;
+  return readRecentOrders(viewerId, now)[0] ?? null;
 }
