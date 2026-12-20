@@ -162,6 +162,8 @@ interface BackendCartVariation {
 }
 
 interface BackendCartItem {
+  /** Id da linha no back (usado para apagar só esta linha). */
+  id?: string;
   productId: string;
   unitPrice: number;
   quantity: number;
@@ -214,6 +216,131 @@ const buildCartItemKey = (
   }
   return `${productId}::${variationPart}::${addOnPart}`;
 };
+
+/** Tamanhos de uma linha do back, no formato da chave de linha. */
+const backendItemVariations = (item: BackendCartItem) =>
+  (item.variations || [])
+    .map((v) => {
+      const varId =
+        v.productVariationId || v.productVariation?.id || v.variation?.id || v.id;
+      return varId ? { productVariationId: varId } : null;
+    })
+    .filter((v): v is { productVariationId: string } => Boolean(v));
+
+/** Complementos de uma linha do back, no formato da chave de linha. */
+const backendItemAddOns = (item: BackendCartItem) =>
+  (item.addOns || [])
+    .map((a) => {
+      const addOnId =
+        a.productAddOnsId ||
+        a.productAddOn?.id ||
+        a.productAddOns?.id ||
+        a.addOn?.id ||
+        a.id;
+      return addOnId
+        ? { productAddOnsId: addOnId, quantity: a.quantity || 1 }
+        : null;
+    })
+    .filter(
+      (a): a is { productAddOnsId: string; quantity: number } => Boolean(a),
+    );
+
+const backendItemKey = (item: BackendCartItem) =>
+  buildCartItemKey(
+    item.productId,
+    backendItemVariations(item),
+    backendItemAddOns(item),
+    item.flavors,
+  );
+
+/**
+ * Teto do back para `:quantity` nas rotas de remoção (MAX_CART_QUANTITY,
+ * order-item.md). Pedir mais que isso numa chamada dá 400.
+ */
+const MAX_REMOVE_PER_REQUEST = 99;
+
+function splitRemoval(total: number): number[] {
+  const parts: number[] = [];
+  for (let left = total; left > 0; left -= MAX_REMOVE_PER_REQUEST) {
+    parts.push(Math.min(left, MAX_REMOVE_PER_REQUEST));
+  }
+  return parts;
+}
+
+/**
+ * Tira `quantity` unidades de UMA linha do carrinho (produto + tamanho +
+ * complementos), não do produto inteiro.
+ *
+ * A rota antiga, por produto, tira da linha mais recente do produto - com dois
+ * tamanhos do mesmo prato, o "–" e a lixeira mexiam no tamanho errado e a
+ * quantidade "voltava" no próximo sync. Aqui lemos o carrinho do back, achamos
+ * as linhas com a mesma chave e apagamos cada uma pelo id dela
+ * (`DELETE .../items/:orderItemId/:quantity`), em partes de até 99.
+ *
+ * A rota por produto só fica como reserva: leitura do carrinho falhou ou a
+ * linha do back veio sem id (carrinho antigo).
+ */
+async function removeLineFromBackend(params: {
+  userId: string;
+  orderId: string;
+  lineKey: string;
+  productId: string;
+  quantity: number;
+  signal?: AbortSignal;
+}): Promise<{ success: boolean; message?: string }> {
+  const { userId, orderId, lineKey, productId, quantity, signal } = params;
+
+  const cart = await apiService.orders.viewOrder(userId, orderId);
+  // Carrinho que já não existe no back: nada a apagar.
+  if (cart?.status === 404) return { success: true };
+
+  const backendItems = cart?.success
+    ? ((cart.data as BackendCart | undefined)?.orderedItems ?? [])
+    : null;
+
+  let remaining = quantity;
+
+  if (backendItems) {
+    // Da mais recente para a mais antiga, como o back faz.
+    const lines = [...backendItems]
+      .reverse()
+      .filter((item) => backendItemKey(item) === lineKey);
+    const canTargetLines = lines.every(
+      (line) => typeof line.id === "string" && line.id.length > 0,
+    );
+
+    if (canTargetLines) {
+      for (const line of lines) {
+        if (remaining <= 0) break;
+        const taken = Math.min(remaining, line.quantity || 1);
+        for (const part of splitRemoval(taken)) {
+          const response = await apiService.orderItems.removeCartLine(
+            orderId,
+            line.id as string,
+            part,
+            signal,
+          );
+          if (!response?.success) return response ?? { success: false };
+        }
+        remaining -= taken;
+      }
+      // O que sobrar o back já não tem nesta linha: não tira de outro tamanho.
+      return { success: true };
+    }
+  }
+
+  for (const part of splitRemoval(remaining)) {
+    const response = await apiService.orderItems.removeProductFromCart(
+      userId,
+      orderId,
+      productId,
+      part,
+      signal,
+    );
+    if (!response?.success) return response ?? { success: false };
+  }
+  return { success: true };
+}
 
 export const useCartActions = () => {
   const router = useRouter();
@@ -418,33 +545,8 @@ export const useCartActions = () => {
               0,
             );
 
-            const variations = (item.variations || [])
-              .map((v) => {
-                const varId =
-                  v.productVariationId ||
-                  v.productVariation?.id ||
-                  v.variation?.id ||
-                  v.id;
-                return varId ? { productVariationId: varId } : null;
-              })
-              .filter((v): v is { productVariationId: string } => Boolean(v));
-
-            const addOns = (item.addOns || [])
-              .map((a) => {
-                const addOnId =
-                  a.productAddOnsId ||
-                  a.productAddOn?.id ||
-                  a.productAddOns?.id ||
-                  a.addOn?.id ||
-                  a.id;
-                return addOnId
-                  ? { productAddOnsId: addOnId, quantity: a.quantity || 1 }
-                  : null;
-              })
-              .filter(
-                (a): a is { productAddOnsId: string; quantity: number } =>
-                  Boolean(a),
-              );
+            const variations = backendItemVariations(item);
+            const addOns = backendItemAddOns(item);
 
             // Nome pode vir aninhado de formas diferentes dependendo do
             // include do backend - tenta os formatos conhecidos e ignora
@@ -1089,6 +1191,16 @@ export const useCartActions = () => {
   /**
    * Remove um item do carrinho (OPTIMISTIC - instantâneo)
    */
+  /**
+   * Depois de uma escrita que falhou (erro ou tempo esgotado), o back pode ter
+   * aplicado a mudança mesmo assim. Desfazer só na tela deixava o carrinho do
+   * back maior que o da tela - e o teto de 30 conferia o número errado.
+   * Relê o carrinho do back para a tela voltar a mostrar o que vale.
+   */
+  const resyncAfterFailedWrite = () => {
+    void syncCartFromBackendRef.current().catch(() => undefined);
+  };
+
   const handleRemoveFromCart = async (itemId: string) => {
     if (!user?.id || !orderId) return;
 
@@ -1149,15 +1261,20 @@ export const useCartActions = () => {
       return;
     }
 
+    // Apaga a LINHA (este tamanho), não o produto: pelo produto, a lixeira
+    // tirava do outro tamanho e esta linha voltava no próximo sync. Acima de
+    // 99 o back recusa numa chamada só, então vai em partes.
     const request = enqueueQuantityRequest(itemId, () =>
-      apiService.orderItems
-        .removeProductFromCart(
-          userId,
-          currentOrderId,
-          item.productId,
-          quantityToRemove,
-        )
-        .then(() => undefined)
+      removeLineFromBackend({
+        userId,
+        orderId: currentOrderId,
+        lineKey: item.id,
+        productId: item.productId,
+        quantity: quantityToRemove,
+      })
+        .then((response) => {
+          if (!response.success) throw new Error(response.message);
+        })
         .catch(() => {
           const currentItems = useCartStore.getState().items;
           setItems([...currentItems, item]);
@@ -1167,6 +1284,7 @@ export const useCartActions = () => {
           }
 
           toast.error("Erro ao remover. Tente novamente.");
+          resyncAfterFailedWrite();
         }),
     );
     trackQuantityWrite(request);
@@ -1214,6 +1332,7 @@ export const useCartActions = () => {
       );
       setItems(revertedItems);
       toast.error(message || "Erro ao atualizar. Tente novamente.");
+      resyncAfterFailedWrite();
     };
 
     const request = enqueueQuantityRequest(itemId, async () => {
@@ -1242,13 +1361,14 @@ export const useCartActions = () => {
               },
               abortController.signal,
             )
-            : await apiService.orderItems.removeProductFromCart(
+            : await removeLineFromBackend({
               userId,
-              currentOrderId,
-              currentItem.productId,
-              Math.abs(diff),
-              abortController.signal,
-            );
+              orderId: currentOrderId,
+              lineKey: itemId,
+              productId: currentItem.productId,
+              quantity: Math.abs(diff),
+              signal: abortController.signal,
+            });
 
         if (!response.success) {
           revertQuantity(response.message);
@@ -1286,10 +1406,15 @@ export const useCartActions = () => {
 
     // Se a quantidade estiver aumentando, valida contra o estoque se disponível
     if (newQuantity > item.quantity) {
+      // Teto pelo carrinho de AGORA (store), não pelo do último desenho da
+      // tela: em toques rápidos, a tela ainda mostrava o número antigo e cada
+      // toque passava pelo teto (LDMF-333).
+      const liveItems = useCartStore.getState().items;
+      const liveItem = liveItems.find((i) => i.id === itemId) ?? item;
       const limitError = getQuantityLimitError(
-        items,
+        liveItems,
         item.productId,
-        newQuantity - item.quantity,
+        newQuantity - liveItem.quantity,
       );
       if (limitError) {
         toast.error(limitError);

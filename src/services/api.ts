@@ -1786,6 +1786,26 @@ export const apiService = {
       );
     },
 
+    /**
+     * Tira `quantity` (1 a 99) de UMA linha do carrinho, pelo id da linha no
+     * back. Outras linhas do mesmo produto (outro tamanho) não mudam
+     * (order-item.md do back).
+     */
+    removeCartLine: (
+      orderId: string,
+      orderItemId: string,
+      quantity: number,
+      signal?: AbortSignal,
+    ) =>
+      apiRequest<void>(
+        "DELETE",
+        `/order-item/cart/${encodeOrderId(orderId)}/items/${encodeURIComponent(orderItemId)}/${quantity}`,
+        undefined,
+        true,
+        false,
+        signal,
+      ),
+
     removeProductFromCart: (
       _customerId: string,
       orderId: string,
