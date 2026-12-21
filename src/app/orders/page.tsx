@@ -19,6 +19,10 @@ import {
 } from "lucide-react";
 
 import { MainHeader } from "@/components/main-header";
+import {
+  MobilePageBar,
+  MobilePageBarButton,
+} from "@/components/mobile-page-bar";
 import { PaymentReturnBanner } from "@/components/orders/payment-return-banner";
 import { CancelOrderButton } from "@/components/orders/cancel-order-button";
 import { PayOrderButton } from "@/components/payment/pay-order-button";
@@ -290,7 +294,7 @@ function OrderHistoryContent() {
 
   if (error) {
     return (
-      <OrdersShell cartItems={totalItems}>
+      <OrdersShell cartItems={totalItems} onRefresh={refreshHistory}>
         <div className="mx-auto flex min-h-[65vh] max-w-md items-center justify-center px-4">
           <Card className="w-full border-border bg-card p-6 text-center shadow-sm">
             <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-xl bg-red-50 dark:bg-red-950/40 text-red-500 dark:text-red-400">
@@ -314,10 +318,11 @@ function OrderHistoryContent() {
   }
 
   return (
-    <OrdersShell cartItems={totalItems}>
-      <main className="px-3 pb-20 pt-24 sm:px-5 sm:pt-28 md:pb-10">
+    <OrdersShell cartItems={totalItems} onRefresh={refreshHistory}>
+      <main className="px-3 pb-20 pt-[72px] sm:px-5 md:pb-10 md:pt-28">
         <div className="mx-auto max-w-[1160px]">
-          <div className="mb-5 flex items-center justify-between gap-3">
+          {/* No celular o título fica na `MobilePageBar`. */}
+          <div className="mb-5 hidden items-center justify-between gap-3 md:flex">
             <div className="flex min-w-0 items-center gap-2">
               <button
                 type="button"
@@ -500,9 +505,11 @@ function OrderFilterTabs({
 function OrdersShell({
   children,
   cartItems,
+  onRefresh,
 }: {
   children: React.ReactNode;
   cartItems: number;
+  onRefresh: () => void;
 }) {
   const router = useRouter();
 
@@ -511,7 +518,18 @@ function OrdersShell({
       showBlobs={false}
       className="min-h-screen bg-muted py-0"
     >
+      {/* No celular, a barra "voltar + título" toma o lugar do cabeçalho
+          principal; o atualizar só existe nesta tela. */}
+      <MobilePageBar
+        title="Meus pedidos"
+        actions={
+          <MobilePageBarButton label="Atualizar pedidos" onClick={onRefresh}>
+            <RefreshCw className="h-[18px] w-[18px]" aria-hidden="true" />
+          </MobilePageBarButton>
+        }
+      />
       <MainHeader
+        className="max-md:hidden"
         cartItems={cartItems}
         onCartClick={() => router.push("/cart")}
         showSearch={false}
@@ -826,7 +844,8 @@ function EmptyOrdersState({ onExplore }: { onExplore: () => void }) {
 
 function OrdersPageSkeleton() {
   return (
-    <div className="min-h-screen bg-muted pt-24">
+    <div className="min-h-screen bg-muted pt-[72px] md:pt-24">
+      <MobilePageBar title="Meus pedidos" />
       <div className="mx-auto max-w-[1160px] space-y-4 px-3 sm:px-5">
         <div className="h-8 w-64 animate-pulse rounded bg-muted" />
         <div className="h-10 w-full animate-pulse rounded bg-muted" />

@@ -8,6 +8,7 @@ import { useProfileManagement } from "@/hooks/use-profile-management";
 import { GradientButton } from "@/components/ui/custom";
 import { AnimatedBackground } from "@/components/ui/animated-background";
 import { MainHeader } from "@/components/main-header";
+import { MobilePageBar } from "@/components/mobile-page-bar";
 import { Skeleton } from "@/components/ui/skeleton";
 import { DataCard } from "@/components/data-card";
 import { Addresses } from "@/components/profile/addresses";
@@ -31,7 +32,11 @@ function ProfileShell({
       showBlobs={false}
       className="min-h-screen bg-muted py-0"
     >
+      {/* No celular, a barra "voltar + título" toma o lugar do cabeçalho
+          principal e do título no conteúdo. */}
+      <MobilePageBar title="Meu Perfil" />
       <MainHeader
+        className="max-md:hidden"
         cartItems={cartItems}
         onCartClick={() => router.push("/cart")}
         showSearch={false}
@@ -123,7 +128,8 @@ export function ProfileWrapper() {
   if (!isMounted || !hasHydrated) {
     return (
       <div className="min-h-screen bg-muted">
-        <div className="max-w-4xl mx-auto px-4 py-8 space-y-8">
+        <MobilePageBar title="Meu Perfil" />
+        <div className="max-w-4xl mx-auto px-4 py-8 space-y-8 max-md:pt-[72px]">
           <Skeleton className="h-24 w-full rounded-xl" />
           <Skeleton className="h-64 w-full rounded-xl" />
           <Skeleton className="h-48 w-full rounded-xl" />
@@ -140,7 +146,8 @@ export function ProfileWrapper() {
   if (isLoadingProfile) {
     return (
       <div className="min-h-screen bg-muted">
-        <div className="max-w-4xl mx-auto px-4 py-8 space-y-8">
+        <MobilePageBar title="Meu Perfil" />
+        <div className="max-w-4xl mx-auto px-4 py-8 space-y-8 max-md:pt-[72px]">
           <div className="space-y-4">
             <Skeleton className="h-8 w-48 rounded-xl" />
             <Skeleton className="h-4 w-64 rounded-xl" />
@@ -156,7 +163,7 @@ export function ProfileWrapper() {
   if (profileError) {
     return (
       <ProfileShell cartItems={totalItems}>
-        <div className="flex min-h-[70vh] items-center justify-center pt-24">
+        <div className="flex min-h-[70vh] items-center justify-center pt-[72px] md:pt-24">
           <div className="text-center max-w-md p-6">
             <div className="text-red-500 dark:text-red-400 text-6xl mb-4">
               ⚠️
@@ -176,9 +183,10 @@ export function ProfileWrapper() {
 
   return (
     <ProfileShell cartItems={totalItems}>
-      <div className="max-w-4xl mx-auto px-4 pb-8 pt-24 space-y-8">
-        {/* Título + voltar (mesmo padrão de /orders) */}
-        <div className="flex items-center gap-2">
+      <div className="max-w-4xl mx-auto px-4 pb-8 pt-[72px] space-y-8 md:pt-24">
+        {/* Título + voltar (mesmo padrão de /orders). No celular o título
+            fica na `MobilePageBar`. */}
+        <div className="hidden items-center gap-2 md:flex">
           <button
             type="button"
             onClick={() => router.back()}
