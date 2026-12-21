@@ -2,6 +2,7 @@
 
 import { soundManager } from "@/lib/sound";
 import { VolumeX } from "lucide-react";
+import { usePathname } from "next/navigation";
 import { useEffect, useSyncExternalStore } from "react";
 
 const subscribe = (cb: () => void) => soundManager.subscribe(cb);
@@ -13,6 +14,7 @@ const subscribe = (cb: () => void) => soundManager.subscribe(cb);
  * toque (em qualquer lugar da página, não só nele) ou se o som for desligado.
  */
 export function SoundUnlockNotice() {
+  const pathname = usePathname();
   const blocked = useSyncExternalStore(
     subscribe,
     () => soundManager.isAudioBlocked(),
@@ -29,7 +31,9 @@ export function SoundUnlockNotice() {
     soundManager.watchAudioState();
   }, []);
 
-  if (!blocked || muted) return null;
+  // Em /saved-orders (servidor fora do ar) não chega pedido nem toca som, e o
+  // botão tampava a lista.
+  if (!blocked || muted || pathname === "/saved-orders") return null;
 
   return (
     <button

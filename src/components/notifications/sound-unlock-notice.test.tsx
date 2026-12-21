@@ -8,6 +8,9 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const state = { blocked: true, muted: false };
 const unlock = vi.fn();
+let pathname = "/kitchen";
+
+vi.mock("next/navigation", () => ({ usePathname: () => pathname }));
 
 vi.mock("@/lib/sound", () => ({
   soundManager: {
@@ -29,6 +32,14 @@ describe("SoundUnlockNotice (LDMF-458)", () => {
     unlock.mockClear();
     state.blocked = true;
     state.muted = false;
+    pathname = "/kitchen";
+  });
+
+  it("na página dos pedidos salvos (servidor fora), não tampa a lista", () => {
+    pathname = "/saved-orders";
+    render(<SoundUnlockNotice />);
+
+    expect(aviso()).not.toBeInTheDocument();
   });
 
   it("com o áudio bloqueado, pede um toque pra ativar o som", () => {

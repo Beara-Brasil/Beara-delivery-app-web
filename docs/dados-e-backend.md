@@ -157,9 +157,23 @@ endereço da anterior (LDMF-556). O cookie sai com `Secure` em https.
 | `courier-position-store` (em `src/features/courier/stores/`) | Última posição do entregador | Não |
 | `ui-store` | Estado de interface | Não |
 
+Fora do Zustand, o `last-order` (`src/lib/last-order.ts`) guarda no
+`localStorage` os pedidos recentes do cliente (até 10, cada um por 12 horas), sem dado pessoal,
+para a página `/last-order` funcionar com o back fora do ar. O aviso que
+leva até ela aparece quando o proxy responde 502, 503 ou 504
+(`src/lib/backend-status.ts`).
+
 Regra de bolso: dado do servidor vai no TanStack Query; o Zustand guarda o
 que é do navegador (sessão, preferências, ids). Nunca grave dado pessoal no
 `localStorage`.
+
+Também fora do Zustand, o `team-open-orders` (`src/lib/team-offline-orders.ts`)
+guarda no `localStorage` da equipe os pedidos em aberto da loja por 12 horas,
+sem dado pessoal do cliente, para a página `/saved-orders` funcionar com o
+back fora do ar. Quem salva é a Cozinha (`use-kitchen-orders`) e a tela de
+Pedidos do Financeiro. A faixa que leva até ela (`team-orders-notice`, no
+`AppFrame`) aparece quando o proxy responde 502, 503 ou 504
+(`src/lib/backend-status.ts`).
 
 ## Tempo real (socket.io)
 

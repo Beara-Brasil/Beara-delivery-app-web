@@ -4,6 +4,7 @@ import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 
 import { AppNavRail } from "@/components/app-nav-rail";
+import { TeamOrdersNotice } from "@/components/team-orders-notice";
 import { BottomBar } from "@/components/ui/bottom-bar";
 import { hasAppRail } from "@/constants/app-rail-routes";
 import { isBottomBarHidden } from "@/constants/bottom-bar-routes";
@@ -30,6 +31,9 @@ export function AppFrame({ children }: { children: ReactNode }) {
           hasRail && "transition-[padding] duration-200 ease-out md:pl-(--app-rail)",
         )}
       >
+        {/* Back fora do ar com pedidos da loja salvos no aparelho: leva à
+            /saved-orders (src/lib/team-offline-orders.ts). */}
+        <TeamOrdersNotice />
         {children}
       </div>
       {hasRail && <AppNavRail />}

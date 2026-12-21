@@ -35,6 +35,7 @@ import {
   toDateBackendFormat,
 } from "@/utils";
 import { reportApiFailure } from "@/lib/monitoring";
+import { reportBackendResponse } from "@/lib/backend-status";
 import type { User as AuthUser } from "@/stores/auth-store";
 
 // Tipos e enums do contrato com o back ficam em ./api-types (só para deixar
@@ -378,6 +379,10 @@ async function apiRequest<T>(
     }
 
     const response = await fetch(`${API_BASE_URL}${endpoint}`, config);
+
+    // 502/503/504 do proxy = back fora do ar: liga o aviso do último pedido
+    // salvo no aparelho. Qualquer outra resposta desliga (src/lib/backend-status.ts).
+    reportBackendResponse(response.status);
 
     if (response.status === 401 && requiresAuth) {
       if (!silentUnauthorized && typeof window !== "undefined") {
@@ -1780,6 +1785,26 @@ export const apiService = {
         signal,
       );
     },
+
+    /**
+     * Tira `quantity` (1 a 99) de UMA linha do carrinho, pelo id da linha no
+     * back. Outras linhas do mesmo produto (outro tamanho) não mudam
+     * (order-item.md do back).
+     */
+    removeCartLine: (
+      orderId: string,
+      orderItemId: string,
+      quantity: number,
+      signal?: AbortSignal,
+    ) =>
+      apiRequest<void>(
+        "DELETE",
+        `/order-item/cart/${encodeOrderId(orderId)}/items/${encodeURIComponent(orderItemId)}/${quantity}`,
+        undefined,
+        true,
+        false,
+        signal,
+      ),
 
     removeProductFromCart: (
       _customerId: string,

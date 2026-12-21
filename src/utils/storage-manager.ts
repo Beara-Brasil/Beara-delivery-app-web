@@ -55,11 +55,18 @@ export const STORAGE_KEYS = {
 
   // Cart
   CART_ORDER_ID: 'cart-order-id',
+  // Pedidos em aberto da loja, para as telas da equipe quando o back cair
+  // (src/lib/team-offline-orders.ts). Sem dado pessoal do cliente (LDMF-424).
+  TEAM_OPEN_ORDERS: 'team-open-orders',
 
   // Checkout: troca temporária do endereço padrão durante a finalização de
   // uma entrega. Guardada para ser desfeita se a aba fechar no meio do
   // caminho - ver src/lib/default-address.ts.
   PENDING_DEFAULT_ADDRESS: 'pending-default-address',
+
+  // Último pedido do cliente, para a página de emergência quando o back cair
+  // (src/lib/last-order.ts). Sem dado pessoal do cliente (LDMF-424).
+  LAST_ORDER: 'last-order',
 
   // Session temporary data
   SESSION_CONTEXT: 'session-context',

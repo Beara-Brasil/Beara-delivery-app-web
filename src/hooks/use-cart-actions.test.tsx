@@ -57,6 +57,7 @@ vi.mock("@/services/api", async (importOriginal) => {
       orderItems: {
         addProductToCart: vi.fn(),
         removeProductFromCart: vi.fn(),
+        removeCartLine: vi.fn(),
       },
       productAddOns: { getAllPublic: vi.fn() },
       productVariations: { getAllPublic: vi.fn() },
@@ -2143,6 +2144,182 @@ describe("useCartActions", () => {
         expect(useCartStore.getState().restaurant).toEqual({ id: "rA", name: "Loja A" });
         expect(useCartStore.getState().items.map((i) => i.productId)).toEqual(["prod-a"]);
       });
+    });
+  });
+
+  describe("dois tamanhos do mesmo prato: apagar e diminuir por linha", () => {
+    const SMALL = "prod-1::v-p::";
+    const LARGE = "prod-1::v-g::";
+    const SMALL_LINE_ID = "11111111-1111-4111-8111-111111111111";
+    const LARGE_LINE_ID = "22222222-2222-4222-8222-222222222222";
+
+    const cartLine = (id: string, quantity: number, label: string): CartItem => ({
+      id,
+      productId: "prod-1",
+      name: "Sorvete",
+      price: 10,
+      quantity,
+      restaurantId: "r1",
+      restaurantName: "Sorveteria",
+      variationLabel: label,
+      variations: [{ productVariationId: id === SMALL ? "v-p" : "v-g" }],
+    });
+
+    const backendCart = (small: number, large: number) => ({
+      success: true,
+      data: {
+        id: "cart:user-1",
+        companyId: "r1",
+        orderedItems: [
+          {
+            id: SMALL_LINE_ID,
+            productId: "prod-1",
+            unitPrice: 10,
+            quantity: small,
+            variations: [{ productVariationId: "v-p" }],
+          },
+          {
+            id: LARGE_LINE_ID,
+            productId: "prod-1",
+            unitPrice: 10,
+            quantity: large,
+            variations: [{ productVariationId: "v-g" }],
+          },
+        ],
+      },
+    });
+
+    function setupTwoSizes(small: number, large: number) {
+      login();
+      vi.mocked(apiService.orders.viewOrder).mockResolvedValue(
+        backendCart(small, large) as never,
+      );
+      vi.mocked(apiService.productAddOns.getAllPublic).mockResolvedValue({
+        success: true,
+        data: [],
+      });
+      vi.mocked(apiService.productVariations.getAllPublic).mockResolvedValue({
+        success: true,
+        data: [],
+      });
+      vi.mocked(apiService.orderItems.removeCartLine).mockResolvedValue({
+        success: true,
+      });
+      act(() => {
+        useCartStore.getState().setOrderId("cart:user-1");
+        useCartStore
+          .getState()
+          .setRestaurant({ id: "r1", name: "Sorveteria" } as never);
+        useCartStore
+          .getState()
+          .setItems([
+            cartLine(SMALL, small, "Pequeno"),
+            cartLine(LARGE, large, "Grande"),
+          ]);
+      });
+      return renderCartActions();
+    }
+
+    it("a lixeira apaga só a linha do tamanho, em partes de até 99", async () => {
+      const { result } = setupTwoSizes(130, 2);
+
+      await act(async () => {
+        await result.current.handleRemoveFromCart(SMALL);
+      });
+      await waitFor(() =>
+        expect(apiService.orderItems.removeCartLine).toHaveBeenCalledTimes(2),
+      );
+
+      expect(
+        vi.mocked(apiService.orderItems.removeCartLine).mock.calls.map(
+          ([orderId, lineId, quantity]) => [orderId, lineId, quantity],
+        ),
+      ).toEqual([
+        ["cart:user-1", SMALL_LINE_ID, 99],
+        ["cart:user-1", SMALL_LINE_ID, 31],
+      ]);
+      expect(apiService.orderItems.removeProductFromCart).not.toHaveBeenCalled();
+      expect(useCartStore.getState().items.map((i) => i.id)).toEqual([LARGE]);
+    });
+
+    it("o \"–\" num tamanho não mexe no outro", async () => {
+      const { result } = setupTwoSizes(5, 2);
+
+      await act(async () => {
+        await result.current.handleUpdateQuantity(LARGE, 1);
+      });
+      await act(() => sleep(350));
+      await waitFor(() =>
+        expect(apiService.orderItems.removeCartLine).toHaveBeenCalledTimes(1),
+      );
+
+      expect(
+        vi.mocked(apiService.orderItems.removeCartLine).mock.calls[0].slice(0, 3),
+      ).toEqual(["cart:user-1", LARGE_LINE_ID, 1]);
+      expect(apiService.orderItems.removeProductFromCart).not.toHaveBeenCalled();
+    });
+
+    it("linha do back sem id (carrinho antigo) cai na rota por produto, em partes", async () => {
+      const { result } = setupTwoSizes(130, 2);
+      vi.mocked(apiService.orders.viewOrder).mockResolvedValue({
+        success: true,
+        data: {
+          id: "cart:user-1",
+          companyId: "r1",
+          orderedItems: [
+            {
+              productId: "prod-1",
+              unitPrice: 10,
+              quantity: 130,
+              variations: [{ productVariationId: "v-p" }],
+            },
+          ],
+        },
+      } as never);
+      vi.mocked(apiService.orderItems.removeProductFromCart).mockResolvedValue({
+        success: true,
+      });
+
+      await act(async () => {
+        await result.current.handleRemoveFromCart(SMALL);
+      });
+      await waitFor(() =>
+        expect(apiService.orderItems.removeProductFromCart).toHaveBeenCalledTimes(2),
+      );
+
+      expect(
+        vi
+          .mocked(apiService.orderItems.removeProductFromCart)
+          .mock.calls.map((call) => call[3]),
+      ).toEqual([99, 31]);
+    });
+
+    it("falha ao aumentar relê o carrinho do back em vez de só desfazer na tela", async () => {
+      const { result } = setupTwoSizes(5, 2);
+      // O back aplicou o "+" mas a resposta não chegou: ele tem 6.
+      vi.mocked(apiService.orders.viewOrder).mockResolvedValue(
+        backendCart(6, 2) as never,
+      );
+      vi.mocked(apiService.orderItems.addProductToCart).mockRejectedValue(
+        new Error("tempo esgotado"),
+      );
+      const readsBefore = vi.mocked(apiService.orders.viewOrder).mock.calls.length;
+
+      await act(async () => {
+        await result.current.handleUpdateQuantity(SMALL, 6);
+      });
+      await act(() => sleep(350));
+
+      await waitFor(() =>
+        expect(
+          vi.mocked(apiService.orders.viewOrder).mock.calls.length,
+        ).toBeGreaterThan(readsBefore),
+      );
+      await waitFor(() =>
+        expect(
+          useCartStore.getState().items.find((i) => i.id === SMALL)?.quantity,
+        ).toBe(6),
+      );
     });
   });
 });

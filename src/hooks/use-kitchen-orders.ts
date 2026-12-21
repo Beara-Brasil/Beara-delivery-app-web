@@ -27,6 +27,7 @@ import {
 import { getPeriodRange, isSameLocalDay } from "@/components/kitchen/helpers";
 import { useSound } from "@/hooks/use-sound";
 import { acknowledgeOrder } from "@/lib/order-alerts";
+import { saveTeamOrders } from "@/lib/team-offline-orders";
 import { socketAuthProvider } from "@/lib/socket-auth";
 import {
   advanceKitchenOrderStatus,
@@ -179,6 +180,7 @@ function toColumnState(
 
 export function useKitchenOrders() {
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
+  const companyId = useAuthStore((state) => state.user?.companyId ?? null);
   const queryClient = useQueryClient();
 
   const soundEnabled = usePreferencesStore((state) => state.kitchenSoundEnabled);
@@ -246,6 +248,26 @@ export function useKitchenOrders() {
   useAutoPaging(orderedQuery);
   useAutoPaging(productionQuery);
   useAutoPaging(readyQuery);
+
+  // ─── Cópia no aparelho para quando o back cair ─────────────────────────────
+  // Novos, Em preparo e Prontos inteiros (todas as páginas) e sem erro: só
+  // assim a cópia troca a anterior. Eventos do socket mudam o `data` e salvam
+  // de novo. Sem dado pessoal do cliente (src/lib/team-offline-orders.ts).
+  const openColumnsComplete = [orderedQuery, productionQuery, readyQuery].every(
+    (query) => query.isSuccess && !query.hasNextPage,
+  );
+  const orderedData = orderedQuery.data;
+  const productionData = productionQuery.data;
+  const readyData = readyQuery.data;
+
+  useEffect(() => {
+    if (!companyId || !openColumnsComplete) return;
+    saveTeamOrders({
+      companyId,
+      source: "kitchen",
+      orders: [...flatten(orderedData), ...flatten(productionData), ...flatten(readyData)],
+    });
+  }, [companyId, openColumnsComplete, orderedData, productionData, readyData]);
 
   const columns = Object.fromEntries(
     KITCHEN_COLUMNS.map((config) => [
