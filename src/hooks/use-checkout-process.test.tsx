@@ -1848,3 +1848,60 @@ describe("useCheckoutProcess - loja do carrinho antes de finalizar (LDMF-317)", 
     );
   });
 });
+
+describe("useCheckoutProcess - último pedido salvo no aparelho", () => {
+  beforeEach(() => {
+    localStorage.removeItem("last-order");
+    finishOrder.mockReset();
+    finishOrder.mockResolvedValue({
+      success: true,
+      data: { id: "order-1", orderNumber: 6, totalValue: 40.9, totalShipping: 5 },
+    });
+    openCart.mockReset();
+    paymentsCreate.mockReset();
+    paymentsCreate.mockResolvedValue({ success: true, data: {} });
+    resetAddressMocks();
+    addressesQuery = ADDRESSES_WITH_DEFAULT;
+    seedAddressBook(ADDRESSES_WITH_DEFAULT);
+  });
+
+  afterEach(() => {
+    localStorage.removeItem("last-order");
+  });
+
+  it("guarda loja, número, itens, forma de pagamento e total, sem dado pessoal", async () => {
+    await submitWith((h) => {
+      h.setOrderType("delivery");
+      h.setPaymentMethod("pix_on_delivery");
+    });
+
+    const stored = localStorage.getItem("last-order") ?? "";
+    expect(JSON.parse(stored).orders[0]).toMatchObject({
+      ownerId: "user-1",
+      orderId: "order-1",
+      orderNumber: 6,
+      store: { id: "comp-1", name: "Lanchonete do Bear", phone: null },
+      fulfillmentType: "DELIVERY",
+      paymentLabel: "Pix na entrega",
+      items: [{ name: "xTudo", quantity: 1, unitPrice: 35.9, details: [] }],
+      // Taxa de entrega gravada pelo back (POST /order/:id).
+      deliveryFee: 5,
+      total: 40.9,
+    });
+    // Telefone, CPF e endereço do cliente não vão para o aparelho (LDMF-424).
+    expect(stored).not.toContain("11999999999");
+    expect(stored).not.toContain("12345678900");
+    expect(stored).not.toContain("Praça da Sé");
+  });
+
+  it("não guarda nada quando o finalizar falha", async () => {
+    finishOrder.mockResolvedValue({ success: false, message: "Erro" });
+
+    await submitWith((h) => {
+      h.setOrderType("pickup");
+      h.setPaymentMethod("pix_on_delivery");
+    });
+
+    expect(localStorage.getItem("last-order")).toBeNull();
+  });
+});

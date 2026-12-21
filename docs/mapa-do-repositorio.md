@@ -64,6 +64,7 @@ O acesso vem de `src/middleware.ts`. "Visitante" é quem não fez login.
 | `/checkout` | Finalizar pedido | Cliente e visitante |
 | `/orders` | Meus pedidos | Cliente |
 | `/order-status` | Acompanhar um pedido (com rastreio do entregador) | Todos (não está no middleware) |
+| `/last-order` | Pedidos recentes salvos no aparelho, para quando o back cair (não chama o back) | Todos (não está no middleware) |
 | `/profile` | Meu perfil (staff não vê endereços nem histórico, LDMF-481) | Qualquer pessoa logada |
 
 ### Restaurante (gestão)
