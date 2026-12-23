@@ -156,10 +156,9 @@ export default function TermsPage() {
           </li>
           <li>
             <strong>Como a comissão é cobrada.</strong> Nos pedidos pagos pelo
-            app, a comissão é retida automaticamente no pagamento.{" "}
-            {/* A DEFINIR (LDMF-598): regra da comissão nos pedidos pagos na
-                entrega ou na retirada. Não publicar com este marcador. */}
-            [Pedidos pagos na entrega ou na retirada: A DEFINIR.]
+            app, a comissão é retida automaticamente no pagamento. Nos pedidos
+            pagos na entrega ou na retirada, a comissão é cobrada do
+            restaurante à parte, nas condições do contrato.
           </li>
           <li>
             <strong>Contrato.</strong> As condições comerciais completas estão
