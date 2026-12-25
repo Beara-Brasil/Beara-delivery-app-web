@@ -4,6 +4,7 @@ import {
   type Product,
   type RecentProduct,
 } from "@/services/api";
+import { minSellableModifierByProduct } from "@/lib/product-variation";
 import type { Restaurant, UserLocation } from "@/types/restaurant";
 import { parseDeliveryMaxMinutes } from "@/utils/format-delivery-fee";
 
@@ -16,6 +17,11 @@ export interface NewDish {
   originalPrice: number | null;
   /** 0 quando não há promoção. */
   discountPercent: number;
+  /**
+   * O prato tem tamanhos: `price` já é o do tamanho mais barato à venda e o
+   * card mostra "A partir de", igual ao cardápio da loja.
+   */
+  isFromPrice: boolean;
   imageUrl: string | null;
   createdAt: string | null;
   /** Produto cru, é o que o modal `CustomizeOrder` recebe. */
@@ -77,6 +83,7 @@ function toNewDish(
     discountPercent: hasPromo
       ? Math.round(((fullPrice - promo) / fullPrice) * 100)
       : 0,
+    isFromPrice: false,
     imageUrl: product.imageURL?.[0]?.url || null,
     createdAt: extra.createdAt ?? null,
     product,
@@ -110,6 +117,54 @@ function interleave<T>(groups: T[][], limit: number): T[] {
   }
 
   return out;
+}
+
+/**
+ * Soma ao preço de cada prato o menor acréscimo entre os tamanhos à venda,
+ * com o mesmo critério do card do cardápio (`menu-items-list`). Sem isso a
+ * Novidade mostrava o preço base, que o cliente não consegue pedir quando
+ * nenhum tamanho custa só o preço base. Se os tamanhos de uma loja não
+ * vierem, os pratos dela ficam com o preço base, como antes.
+ */
+async function applySizePrices(dishes: NewDish[]): Promise<NewDish[]> {
+  const companyIds = [...new Set(dishes.map((dish) => dish.restaurant.id))];
+  if (companyIds.length === 0) return dishes;
+
+  const results = await Promise.allSettled(
+    companyIds.map((companyId) =>
+      apiService.productVariations.getAllPublic(companyId),
+    ),
+  );
+
+  const modifierByProduct = new Map<string, number>();
+  results.forEach((result) => {
+    if (result.status !== "fulfilled" || !result.value.success) return;
+    const variations = Array.isArray(result.value.data)
+      ? result.value.data
+      : [];
+    minSellableModifierByProduct(variations).forEach((modifier, productId) =>
+      modifierByProduct.set(productId, modifier),
+    );
+  });
+
+  return dishes.map((dish) => {
+    const modifier = modifierByProduct.get(dish.id);
+    if (modifier === undefined) return dish;
+
+    const price = dish.price + modifier;
+    const originalPrice =
+      dish.originalPrice === null ? null : dish.originalPrice + modifier;
+
+    return {
+      ...dish,
+      price,
+      originalPrice,
+      discountPercent: originalPrice
+        ? Math.round(((originalPrice - price) / originalPrice) * 100)
+        : 0,
+      isFromPrice: true,
+    };
+  });
 }
 
 async function fetchRecentFromBackend(
@@ -191,7 +246,7 @@ export async function getNewDishes(
   location?: UserLocation | null,
 ): Promise<NewDish[]> {
   const fromBackend = await fetchRecentFromBackend(location);
-  if (fromBackend) return fromBackend;
+  const dishes = fromBackend ?? (await aggregateFromStores(restaurants));
 
-  return aggregateFromStores(restaurants);
+  return applySizePrices(dishes);
 }
