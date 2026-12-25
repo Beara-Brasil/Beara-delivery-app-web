@@ -288,4 +288,12 @@ export default withSentryConfig(nextConfig, {
   // Eventos passam por /monitoring no proprio dominio, senao bloqueador de
   // anuncio derruba a requisicao pro sentry.io e o erro some.
   tunnelRoute: '/monitoring',
+  // O app nao liga tracing (sem tracesSampleRate) nem debug: esse codigo so
+  // pesava no bundle. A captura de erro continua igual.
+  webpack: {
+    treeshake: {
+      removeDebugLogging: true,
+      removeTracing: true,
+    },
+  },
 });

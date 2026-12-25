@@ -3,7 +3,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 
-import { CustomizeOrder } from "@/components/customize-order/customize-order";
+import { CustomizeOrder, loadCustomizeOrder } from "@/components/customize-order/lazy";
+import { useIdlePreload } from "@/hooks/use-idle-preload";
 import { useNewDishes } from "@/hooks/use-new-dishes";
 import { cn } from "@/lib/utils";
 import { useAuthStore } from "@/stores";
@@ -74,6 +75,7 @@ export function NewDishesSection({
   loading,
   hasUserLocation,
 }: Props) {
+  useIdlePreload(loadCustomizeOrder);
   const { data: dishes = [], isLoading: loadingDishes } = useNewDishes(
     restaurants,
     location,

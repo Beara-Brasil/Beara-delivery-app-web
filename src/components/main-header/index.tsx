@@ -40,15 +40,28 @@ import {
 } from "lucide-react";
 import { usePathname, useRouter } from "next/navigation";
 import { type ReactNode, useEffect, useRef, useState } from "react";
-import {
-  DeliveryAddressForm,
-  type SavedDeliveryLocation,
-} from "./delivery-address-form";
+import dynamic from "next/dynamic";
+import type { SavedDeliveryLocation } from "./delivery-address-form";
 import { ThemeToggle } from "../ui/theme-toggle";
+import { useIdlePreload } from "@/hooks/use-idle-preload";
 import { useSyncedUserLocation } from "@/hooks/use-synced-user-location";
 import Link from "next/link";
 import { BearDeliveryLogo } from "../ui/bear-delivery-logo";
 import Image from "next/image";
+
+// Leva zod e react-hook-form: so baixa quando a pessoa vai trocar o endereco.
+const loadDeliveryAddressForm = () => import("./delivery-address-form");
+const DeliveryAddressForm = dynamic(
+  () => loadDeliveryAddressForm().then((mod) => mod.DeliveryAddressForm),
+  {
+    ssr: false,
+    loading: () => (
+      <SheetTitle className="py-10 text-center text-sm font-semibold text-muted-foreground">
+        Carregando endereço...
+      </SheetTitle>
+    ),
+  },
+);
 
 const DEFAULT_LOCATION_LABEL = "Escolha seu endereço";
 
@@ -170,6 +183,8 @@ export function MainHeader({
   const [locationLabel, setLocationLabel] = useState(DEFAULT_LOCATION_LABEL);
   const [locationOpen, setLocationOpen] = useState(false);
   const [isChangingLocation, setIsChangingLocation] = useState(false);
+  // Adianta o formulario enquanto a pessoa ainda le a folha de endereco.
+  useIdlePreload(loadDeliveryAddressForm, locationOpen);
   const [locationLoading, setLocationLoading] = useState(false);
   const [locationError, setLocationError] = useState("");
 

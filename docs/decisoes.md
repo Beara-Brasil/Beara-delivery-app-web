@@ -20,6 +20,8 @@ Legenda da última coluna:
 | Sem `backdrop-blur` no `Card`, no header e nos elementos fixos | Cada desfoque vira uma camada de GPU. No PC, o cardápio rolando caiu de 1823 para 338 ms de GPU a cada 3 s | LDMF-475 | ✅ Não use `backdrop-blur` em lista nem em elemento fixo |
 | Manchas do fundo paradas (sem `animate-pulse`) | A animação contínua mantinha a GPU ocupada com a tela parada | LDMF-476 | ✅ Evite animação infinita, principalmente dentro de card |
 | Sentry sem Session Replay | O Replay dobrava o travamento ao abrir a tela e somava 2 a 4 MB por aba | LDMF-477 | ✅ |
+| Sentry sem o código de tracing e de debug (`webpack.treeshake` no `next.config.mjs`) | O app não configura `tracesSampleRate`, então esse código só pesava. O JS comum a todas as telas caiu de 171 para 141 kB, junto com o item de baixo. A captura de erro continua; pode se perder a ligação entre um erro do navegador e o do servidor | Sem card | 🔁 Para medir desempenho pelo Sentry, tire o `removeTracing` |
+| Login, modal do prato, formulário de endereço do cabeçalho e gráfico do Dashboard carregam sob demanda (`next/dynamic`); os três primeiros são adiantados com `useIdlePreload` | Entravam no carregamento inicial sem aparecer na tela. A home caiu de 381 para 276 kB e o Dashboard de 403 para 260 kB. O socket do aviso de pedido novo ficou de fora de propósito: um arquivo que falhasse ao baixar deixaria a loja sem alarme | Sem card | ✅ Importe o modal do prato de `customize-order/lazy` |
 | Mudança visual pequena é aceita quando há ganho de desempenho | Ex.: o header ficou quase branco em vez de translúcido | LDMF-479 | ✅ |
 
 ## Repositório
