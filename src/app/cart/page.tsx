@@ -16,6 +16,7 @@ import {
 import { toast } from "sonner";
 
 import { MainHeader } from "@/components/main-header";
+import { MobilePageBar } from "@/components/mobile-page-bar";
 import { AnimatedBackground } from "@/components/ui/animated-background";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -176,7 +177,9 @@ export default function CartPage() {
   if (items.length === 0) {
     return (
       <AnimatedBackground showBlobs={false} className="bg-muted py-0">
+        <MobilePageBar title="Seu carrinho" />
         <MainHeader
+          className="max-md:hidden"
           cartItems={totalItems}
           onCartClick={handleCartClick}
           showSearch={false}
@@ -185,7 +188,7 @@ export default function CartPage() {
           showOrders
           showNotifications
         />
-        <main className="px-3 pb-16 pt-24 sm:px-5">
+        <main className="px-3 pb-16 pt-[72px] sm:px-5 md:pt-24">
           <div className="mx-auto flex min-h-[70vh] max-w-[1160px] items-center justify-center">
             <Card className="w-full max-w-md border-border bg-card p-8 text-center shadow-sm">
               <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-brand-50 dark:bg-brand-950/40 text-brand-500">
@@ -213,7 +216,11 @@ export default function CartPage() {
 
   return (
     <AnimatedBackground showBlobs={false} className="bg-muted py-0">
+      {/* No celular, a barra "voltar + título" toma o lugar do cabeçalho
+          principal e do título no conteúdo. */}
+      <MobilePageBar title="Seu carrinho" />
       <MainHeader
+        className="max-md:hidden"
         cartItems={totalItems}
         onCartClick={handleCartClick}
         showSearch={false}
@@ -223,9 +230,9 @@ export default function CartPage() {
         showNotifications
       />
 
-      <main className="px-3 pb-16 pt-20 sm:px-5 sm:pt-24">
+      <main className="px-3 pb-16 pt-[72px] sm:px-5 md:pt-24">
         <div className="mx-auto max-w-[1160px]">
-          <div className="mb-4 flex items-center gap-2">
+          <div className="mb-4 hidden items-center gap-2 md:flex">
             <button
               type="button"
               onClick={() => router.back()}
@@ -549,7 +556,8 @@ export default function CartPage() {
 
 function CartPageSkeleton() {
   return (
-    <div className="min-h-screen bg-muted pt-24">
+    <div className="min-h-screen bg-muted pt-[72px] md:pt-24">
+      <MobilePageBar title="Seu carrinho" />
       <div className="mx-auto max-w-[1160px] space-y-3 px-3 sm:px-5">
         <div className="h-7 w-48 animate-pulse rounded bg-muted" />
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
