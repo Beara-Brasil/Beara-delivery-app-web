@@ -1,10 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { API_BASE_URL } from "@/lib/api-config";
 import { SESSION_COOKIE } from "@/lib/session";
-import {
-  OUTAGE_SIMULATION_COOKIE,
-  isOutageSimulationAllowed,
-} from "@/lib/outage-simulation";
 
 export const dynamic = "force-dynamic";
 
@@ -78,14 +74,6 @@ async function handler(
   // Id novo a cada chamada, para cruzar o log do back com o do front. O que
   // vier do navegador é descartado: não dá para forjar a atribuição.
   const requestId = crypto.randomUUID();
-
-  // TEMPORÁRIO (PR 338), REMOVER ANTES DO MERGE: queda simulada no preview.
-  if (
-    isOutageSimulationAllowed() &&
-    request.cookies.get(OUTAGE_SIMULATION_COOKIE)?.value === "1"
-  ) {
-    return gatewayError(502, "Não foi possível falar com o servidor.", requestId);
-  }
 
   const headers = new Headers();
   for (const name of FORWARDED_HEADERS) {

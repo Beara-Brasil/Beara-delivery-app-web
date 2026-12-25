@@ -11,6 +11,7 @@ import type { Restaurant } from "@/types/restaurant";
 
 const getRecentProducts = vi.fn();
 const getProductsByCompany = vi.fn();
+const getAllPublicVariations = vi.fn();
 
 vi.mock("@/services/api", async () => {
   const actual =
@@ -22,6 +23,10 @@ vi.mock("@/services/api", async () => {
       getRecentProducts: (...args: unknown[]) => getRecentProducts(...args),
       getProductsByCompany: (...args: unknown[]) =>
         getProductsByCompany(...args),
+      productVariations: {
+        ...actual.apiService.productVariations,
+        getAllPublic: (...args: unknown[]) => getAllPublicVariations(...args),
+      },
     },
   };
 });
@@ -73,6 +78,9 @@ describe("getNewDishes", () => {
     vi.resetModules();
     getRecentProducts.mockReset();
     getProductsByCompany.mockReset();
+    getAllPublicVariations.mockReset();
+    // Sem tamanhos cadastrados por padrão: o preço fica o base.
+    getAllPublicVariations.mockResolvedValue({ success: true, data: [] });
   });
 
   it("cai na agregação por loja quando /product/recent responde 404 e intercala as lojas", async () => {
@@ -220,5 +228,71 @@ describe("getNewDishes", () => {
     const dishes = await getNewDishes([store("a"), store("b")]);
 
     expect(dishes.map((dish) => dish.id)).toEqual(["b1"]);
+  });
+  it("soma o tamanho mais barato à venda e marca 'a partir de', igual ao cardápio", async () => {
+    const { getNewDishes } = await import("./new-dishes");
+    getRecentProducts.mockResolvedValue(notFound);
+    getProductsByCompany.mockResolvedValue({
+      success: true,
+      data: {
+        data: [
+          product("p1", "a", { salePrice: 45 }),
+          product("p2", "a", { salePrice: 30 }),
+        ],
+        meta: { page: 1, limit: 6, total: 2, totalPages: 1 },
+      },
+    });
+    const variation = (
+      id: string,
+      productId: string,
+      priceModifier: number,
+      overrides: Record<string, unknown> = {},
+    ) => ({
+      id,
+      name: `Tamanho ${id}`,
+      priceModifier,
+      isAvailable: true,
+      stockQuantity: 10,
+      productId,
+      created_at: "",
+      updated_at: "",
+      ...overrides,
+    });
+    getAllPublicVariations.mockResolvedValue({
+      success: true,
+      data: [
+        variation("v1", "p1", 45),
+        variation("v2", "p1", 5),
+        // tamanho sem estoque não ancora o preço
+        variation("v3", "p1", 0, { stockQuantity: 0 }),
+        variation("v4", "p1", 2, { isAvailable: false }),
+      ],
+    });
+
+    const dishes = await getNewDishes([store("a")]);
+
+    expect(getAllPublicVariations).toHaveBeenCalledWith("a");
+    const p1 = dishes.find((dish) => dish.id === "p1");
+    const p2 = dishes.find((dish) => dish.id === "p2");
+    expect(p1).toMatchObject({ price: 50, isFromPrice: true });
+    // prato sem tamanhos fica com o preço base
+    expect(p2).toMatchObject({ price: 30, isFromPrice: false });
+  });
+
+  it("se os tamanhos da loja não vierem, mostra o preço base", async () => {
+    const { getNewDishes } = await import("./new-dishes");
+    getRecentProducts.mockResolvedValue(notFound);
+    getProductsByCompany.mockResolvedValue({
+      success: true,
+      data: {
+        data: [product("p1", "a", { salePrice: 45 })],
+        meta: { page: 1, limit: 6, total: 1, totalPages: 1 },
+      },
+    });
+    getAllPublicVariations.mockRejectedValue(new Error("rede"));
+
+    const dishes = await getNewDishes([store("a")]);
+
+    expect(dishes[0]).toMatchObject({ price: 45, isFromPrice: false });
   });
 });

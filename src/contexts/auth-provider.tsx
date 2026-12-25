@@ -1,6 +1,7 @@
 "use client";
 
-import AuthModal from "@/components/auth-modal";
+import dynamic from "next/dynamic";
+import { useIdlePreload } from "@/hooks/use-idle-preload";
 import { clearLastOrder } from "@/lib/last-order";
 import { clearUserLocation } from "@/lib/user-location-cookie-base";
 import { apiService, type RawAuthUser } from "@/services/api";
@@ -12,6 +13,9 @@ import {
   useState,
   type ReactNode,
 } from "react";
+
+const loadAuthModal = () => import("@/components/auth-modal");
+const AuthModal = dynamic(loadAuthModal, { ssr: false });
 
 interface AuthContextType {
   isAuthenticated: boolean;
@@ -63,8 +67,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     "login",
   );
 
+  // Monta na primeira abertura e continua montado, para a animacao de fechar
+  // rodar e o cadastro em andamento terminar, como quando era fixo.
+  const [hasOpenedAuthModal, setHasOpenedAuthModal] = useState(false);
+  if (isAuthModalOpen && !hasOpenedAuthModal) setHasOpenedAuthModal(true);
+
   // Usar Zustand store como fonte única da verdade
   const authStore = useAuthStore();
+  // Quem esta logado raramente abre o modal: so adianta para visitante.
+  useIdlePreload(loadAuthModal, !authStore.isAuthenticated);
   const storeLogout = useAuthStore((s) => s.logout);
 
   // Listen for 401 unauthorized events from API layer
@@ -201,12 +212,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }}
     >
       {children}
-      <AuthModal
-        isOpen={isAuthModalOpen}
-        onClose={hideAuthModal}
-        onAuthSuccess={(userData) => login(userData)}
-        defaultTab={authModalTab}
-      />
+      {hasOpenedAuthModal && (
+        <AuthModal
+          isOpen={isAuthModalOpen}
+          onClose={hideAuthModal}
+          onAuthSuccess={(userData) => login(userData)}
+          defaultTab={authModalTab}
+        />
+      )}
     </AuthContext.Provider>
   );
 }

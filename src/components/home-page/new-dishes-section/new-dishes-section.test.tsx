@@ -52,6 +52,7 @@ function dish(id: string, overrides: Partial<NewDish> = {}): NewDish {
     price: 42.9,
     originalPrice: null,
     discountPercent: 0,
+    isFromPrice: false,
     imageUrl: null,
     createdAt: null,
     product: {
@@ -101,6 +102,15 @@ describe("NewDishesSection", () => {
     expect(screen.getByText("NOVO")).toBeInTheDocument();
     expect(screen.getByText("DeCasa Pizzaria")).toBeInTheDocument();
     expect(screen.getByText("R$ 42,90")).toBeInTheDocument();
+    expect(screen.queryByText("A partir de")).not.toBeInTheDocument();
+  });
+
+  it("prato com tamanhos mostra 'A partir de' antes do preço", () => {
+    dishes = [dish("p1", { price: 50, isFromPrice: true })];
+    renderSection();
+
+    expect(screen.getByText("A partir de")).toBeInTheDocument();
+    expect(screen.getByText("R$ 50,00")).toBeInTheDocument();
   });
 
   it("esconde os chips quando nenhum prato tem frete, tempo ou promoção", () => {

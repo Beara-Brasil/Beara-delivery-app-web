@@ -157,6 +157,11 @@ export function NewDishCard({ dish, index, onOpen }: Props) {
 
         <div className="mt-2.5 flex items-center justify-between gap-2">
           <div className="flex min-w-0 items-baseline gap-1.5">
+            {dish.isFromPrice && (
+              <span className="shrink-0 text-[11px] font-medium text-muted-foreground">
+                A partir de
+              </span>
+            )}
             <span className="text-[14.5px] font-extrabold text-foreground">
               {formatCurrency(dish.price)}
             </span>
