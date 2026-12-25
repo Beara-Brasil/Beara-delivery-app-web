@@ -31,7 +31,8 @@ import { StockQuantityInput } from "@/components/ui/stock-quantity-input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 import { isUnlimitedStock, UNLIMITED_STOCK } from "@/lib/unlimited-stock";
-import { CustomizeOrder } from "@/components/customize-order/customize-order";
+import { CustomizeOrder, loadCustomizeOrder } from "@/components/customize-order/lazy";
+import { useIdlePreload } from "@/hooks/use-idle-preload";
 import { MenuAppPreview } from "@/components/menu-app-preview";
 import { useMenuManagement, type MenuModalTab } from "@/hooks/use-menu-management";
 import { useProductAddOns } from "@/hooks/use-product-add-ons";
@@ -1302,6 +1303,7 @@ function MenuManagementContent() {
 }
 
 export default function MenuManagementPage() {
+  useIdlePreload(loadCustomizeOrder);
   return (
     <ProtectedRoute allowedRoles={["owner", "admin", "manager"]}>
       <MenuManagementContent />

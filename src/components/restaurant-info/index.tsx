@@ -13,7 +13,8 @@ import {
   UtensilsCrossed,
 } from "lucide-react";
 
-import { CustomizeOrder } from "@/components/customize-order/customize-order";
+import { CustomizeOrder, loadCustomizeOrder } from "@/components/customize-order/lazy";
+import { useIdlePreload } from "@/hooks/use-idle-preload";
 import { MainHeader } from "@/components/main-header";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -73,6 +74,7 @@ const RESTAURANT_TABS: Array<{
 ];
 
 export default function RestaurantPage() {
+  useIdlePreload(loadCustomizeOrder);
   const router = useRouter();
   const params = useParams();
   const companyId = params.id as string;

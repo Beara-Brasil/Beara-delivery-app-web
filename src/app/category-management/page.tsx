@@ -23,7 +23,8 @@ import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
-import { CustomizeOrder } from "@/components/customize-order/customize-order";
+import { CustomizeOrder, loadCustomizeOrder } from "@/components/customize-order/lazy";
+import { useIdlePreload } from "@/hooks/use-idle-preload";
 import { MenuItemsList } from "@/components/menu-items-list";
 import { useCategoryManagement } from "@/hooks/use-category-management";
 import { useCompanyProducts } from "@/hooks/use-products";
@@ -762,6 +763,7 @@ function CategoryManagementContent() {
 }
 
 export default function CategoryManagementPage() {
+  useIdlePreload(loadCustomizeOrder);
   return (
     <ProtectedRoute allowedRoles={["owner", "admin", "manager"]}>
       <CategoryManagementContent />
