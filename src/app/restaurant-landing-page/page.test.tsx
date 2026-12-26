@@ -2,7 +2,7 @@ import { fireEvent, render, screen, within } from "@testing-library/react";
 import type { ReactElement } from "react";
 import { describe, expect, it, vi } from "vitest";
 import TermsPage from "../terms/page";
-import RestaurantLandingPage from "./page";
+import RestaurantLandingPage, { metadata } from "./page";
 
 // next/font só funciona no build do Next; no teste basta a classe da variável.
 vi.mock("@/components/beara-delivery/fonts", () => ({
@@ -66,6 +66,29 @@ describe("RestaurantLandingPage", () => {
     const { container } = render(<RestaurantLandingPage />);
 
     expect(container.textContent).not.toMatch(/Beara Entregas/i);
+  });
+
+  // Sai no dia da abertura, junto com as frases marcadas em content.ts
+  // (as trocas estão em docs/decisoes.md).
+  it("texto da inauguração: não pede o horário antes da abertura", () => {
+    const { container } = render(<RestaurantLandingPage />);
+    const texto = container.textContent ?? "";
+
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(/em inauguração/);
+    expect(texto).toMatch(/cadastro é aberto para todo o Brasil/);
+    // Loja com horário salvo já aceita pedidos: o texto não pode mandar preencher.
+    expect(texto).toMatch(/O horário de funcionamento fica por último/);
+    expect(texto).toMatch(/Até a abertura, deixe o horário em branco/);
+    expect(texto).not.toMatch(/Defina também o horário|Comece a vender/);
+  });
+
+  it("não promete o que falta: entrega pela Beara, frete sem dúvida do cliente nem pedidos na prévia do link", () => {
+    const { container } = render(<RestaurantLandingPage />);
+
+    expect(container.textContent).not.toMatch(/responder um a um|Tudo o que o restaurante precisa|Mais pedidos/i);
+    // Os pedidos do topo são fictícios: o painel diz que é exemplo.
+    expect(screen.getByText("Painel de pedidos").parentElement).toHaveTextContent("Painel de pedidos(exemplo)");
+    expect(metadata.description).not.toMatch(/receba pedidos/i);
   });
 
   it("abre e fecha as perguntas frequentes com aria-expanded", () => {

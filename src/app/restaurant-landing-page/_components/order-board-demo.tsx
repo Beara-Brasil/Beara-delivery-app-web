@@ -60,9 +60,13 @@ export function OrderBoardDemo() {
       </div>
 
       <div className="relative z-[1] flex w-full max-w-[560px] flex-col gap-3 rounded-[22px] bg-(--bd-surface) p-3.5 text-(--bd-ink) shadow-[0_40px_80px_-30px_var(--bd-shadow)] lg:[transform:perspective(1400px)_rotateY(-6deg)_rotateX(3deg)]">
-        <div className="flex items-center justify-between px-1 py-0.5">
-          <strong className="bd-display text-lg">Painel de pedidos</strong>
-          <span className="flex items-center gap-1.5 text-xs font-semibold text-(--bd-accent)">
+        <div className="flex items-center justify-between gap-2 px-1 py-0.5">
+          {/* No celular não cabe tudo numa linha: "(exemplo)" desce inteiro. */}
+          <div className="flex flex-wrap items-baseline gap-x-1.5">
+            <strong className="bd-display text-lg">Painel de pedidos</strong>
+            <span className="text-xs text-(--bd-muted)">(exemplo)</span>
+          </div>
+          <span className="flex shrink-0 items-center gap-1.5 text-xs font-semibold text-(--bd-accent)">
             <span className="size-2 rounded-full bg-[#22C55E]" aria-hidden />
             Loja aberta
           </span>
