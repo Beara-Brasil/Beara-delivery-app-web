@@ -10,7 +10,10 @@ import { LOGIN_HREF, STEPS } from "@/app/restaurant-landing-page/content";
 
 import { RegisterForm } from "./_components/register-form";
 
-const REGISTER_DESCRIPTION = "Cadastre seu restaurante no Beara Delivery. Sem taxa de adesão.";
+// Comissão: mesma regra dos Termos (/terms) e da landing. Mudou lá, muda aqui
+// e no texto do topo da tela.
+const REGISTER_DESCRIPTION =
+  "Cadastre seu restaurante no Beara Delivery. 5% por pedido, sem mensalidade nem taxa de adesão. Taxa do Mercado Pago à parte nos pagamentos online.";
 
 // Prévia do link própria: sem ela, valia o texto do app para clientes.
 export const metadata: Metadata = {
@@ -69,7 +72,11 @@ export default function RestaurantRegisterPage() {
             Cadastre seu restaurante.
           </h1>
           <p className="relative m-0 max-w-[40ch] text-[17px] leading-normal text-(--bd-hero-soft)">
-            Leva poucos minutos e a conta fica pronta na hora. Sem taxa de adesão.
+            Leva poucos minutos e a conta fica pronta na hora.
+          </p>
+          <p className="relative m-0 max-w-[46ch] text-[15px] leading-snug text-(--bd-hero-soft)">
+            A comissão é de 5% sobre o valor total de cada pedido, incluindo a taxa de entrega, sem mensalidade nem
+            taxa de adesão. Nos pagamentos online, a taxa do Mercado Pago é à parte.
           </p>
 
           {/* No celular, os passos saem: o formulário precisa aparecer logo. */}

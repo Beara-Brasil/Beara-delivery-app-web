@@ -51,8 +51,8 @@ export const ADVANTAGES = [
     text: "Atualize o status dos pedidos e edite o cardápio pelo celular ou pelo computador.",
   },
   {
-    // Mesma regra da seção de comissão dos Termos (/terms). Mudou lá, muda aqui
-    // e na pergunta "Quanto custa para participar?".
+    // Mesma regra da seção de comissão dos Termos (/terms). Mudou lá, muda aqui,
+    // na pergunta "Quanto custa para participar?" e no cadastro (/restaurant-register).
     title: "5% por pedido, sem mensalidade",
     text: "A comissão é sobre o valor total do pedido, com a taxa de entrega. Nos pagamentos online, a taxa do Mercado Pago é à parte.",
   },
