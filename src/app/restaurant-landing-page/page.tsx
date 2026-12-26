@@ -11,7 +11,7 @@ import { ADVANTAGES, HERO, REGISTER_HREF, STEPS } from "./content";
 
 const LANDING_TITLE = "Beara Delivery para restaurantes";
 const LANDING_DESCRIPTION =
-  "Cadastre seu restaurante no Beara Delivery e receba pedidos de clientes da sua região.";
+  "Cadastre seu restaurante no Beara Delivery e organize seus pedidos num só painel.";
 
 // A prévia do link (WhatsApp, redes) não herda o título da página: sem o
 // `openGraph` daqui, ela mostrava o texto do app para clientes.
@@ -93,7 +93,7 @@ export default function RestaurantLandingPage() {
         >
           <div className="flex max-w-[640px] flex-col gap-3">
             <span className={kicker}>COMO FUNCIONA</span>
-            <h2 className={sectionTitle}>Do cadastro ao primeiro pedido.</h2>
+            <h2 className={sectionTitle}>Do cadastro à loja pronta.</h2>
           </div>
           <ol className="m-0 grid list-none grid-cols-[repeat(auto-fit,minmax(min(100%,240px),1fr))] gap-4 p-0">
             {STEPS.map((step, index) => {
@@ -132,9 +132,9 @@ export default function RestaurantLandingPage() {
           <div className="mx-auto grid max-w-[1240px] grid-cols-[repeat(auto-fit,minmax(min(100%,400px),1fr))] items-start gap-[clamp(32px,5vw,64px)] px-4 py-[clamp(64px,8vw,104px)] sm:px-[clamp(16px,4vw,40px)]">
             <div className="flex flex-col gap-3 md:sticky md:top-[100px]">
               <span className={kicker}>VANTAGENS</span>
-              <h2 className={sectionTitle}>Mais pedidos, menos dor de cabeça.</h2>
+              <h2 className={sectionTitle}>Você cozinha e entrega. O painel organiza.</h2>
               <p className="m-0 max-w-[40ch] text-lg leading-[1.55] text-(--bd-muted)">
-                Tudo o que o restaurante precisa para vender por delivery, num só lugar.
+                Cardápio, pedidos e cozinha no mesmo painel.
               </p>
             </div>
             <ul className="m-0 flex list-none flex-col border-t-2 border-(--bd-ink) p-0">

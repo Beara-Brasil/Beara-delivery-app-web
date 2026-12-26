@@ -2,6 +2,9 @@
 // que o app faz hoje: frete estimado por endereço (o tempo de entrega está
 // escondido, LDMF-534), entrega feita pelo próprio restaurante e nenhuma
 // promoção ativa. Prometer o que não existe já virou problema antes.
+//
+// Texto da inauguração: as frases marcadas com "ABERTURA" vencem no dia em que
+// a Beara abrir. O que entra no lugar está em docs/decisoes.md.
 
 export const REGISTER_HREF = "/restaurant-register";
 export const LOGIN_HREF = "/?openAuth=true";
@@ -14,10 +17,12 @@ export const NAV_LINKS = [
 
 export const HERO = {
   kicker: ">_ SEJA UM PARCEIRO BEARA",
-  title: "Seu restaurante no app que a cidade já usa.",
-  text: "Receba pedidos de clientes perto de você, com o frete calculado pelo endereço. Você cozinha, o painel organiza os pedidos.",
+  // ABERTURA: título e a última frase do texto.
+  title: "A Beara está em inauguração. Venha abrir com a gente.",
+  text: "Pedidos online para o seu restaurante: você cozinha e entrega, o painel organiza os pedidos. Começamos por Castelo e região, e o cadastro é aberto para todo o Brasil.",
 } as const;
 
+// Os passos aparecem também no cadastro (/restaurant-register), no computador.
 export const STEPS = [
   {
     title: "Cadastre a loja",
@@ -25,22 +30,25 @@ export const STEPS = [
   },
   {
     title: "Monte o cardápio",
-    text: "Fotos, preços e categorias. Defina também o horário de funcionamento.",
+    text: "Categorias, preços e fotos reais dos seus pratos.",
   },
   {
-    title: "Comece a vender",
-    text: "Com o cardápio e o horário prontos, os pedidos chegam direto no seu painel.",
+    title: "Deixe a loja pronta",
+    // ABERTURA: a frase do horário. Preencher o horário abre a loja para pedidos.
+    text: "Preencha o endereço e conecte o Mercado Pago para receber online. O horário de funcionamento fica por último: é ele que abre a loja para pedidos, e a gente combina o dia com você.",
   },
 ].map((step, i) => ({ ...step, n: String(i + 1).padStart(2, "0") }));
 
 export const ADVANTAGES = [
   {
-    title: "Clientes da sua região",
-    text: "Você define o raio de entrega e recebe pedidos de quem está dentro dele.",
+    // Mesma regra da seção de comissão dos Termos (/terms). Mudou lá, muda aqui,
+    // na pergunta "Quanto custa para participar?" e no cadastro (/restaurant-register).
+    title: "5% por pedido, sem mensalidade",
+    text: "A comissão é sobre o valor total do pedido, com a taxa de entrega. Não tem taxa de adesão. Nos pagamentos online, a taxa do Mercado Pago é à parte.",
   },
   {
     title: "Frete calculado por endereço",
-    text: "O cliente vê o frete antes de pedir, sem você precisar responder um a um.",
+    text: "O sistema calcula o frete pelo endereço do cliente, sem você precisar fazer a conta.",
   },
   {
     title: "Cozinha organizada",
@@ -56,24 +64,26 @@ export const FAQ = [
   {
     question: "Preciso ter entregador próprio?",
     answer:
-      "Sim. Por enquanto, a entrega é feita pelo próprio restaurante. Em breve, o Beara Entregas vai ajudar nessa parte.",
+      "Sim, a entrega é por conta do restaurante. Pode ser entregador seu ou contratado por você.",
   },
   {
     question: "Quanto custa para participar?",
     answer:
-      "Não tem taxa de adesão: você cadastra a loja sem pagar nada. Para receber pagamentos online, conecte a conta Mercado Pago do restaurante no painel.",
+      "A Beara cobra 5% sobre o valor total de cada pedido, incluindo a taxa de entrega. Não tem mensalidade nem taxa de adesão: você cadastra a loja sem pagar nada. Para receber pagamentos online, conecte a conta Mercado Pago do restaurante no painel. Nesses pedidos, o Mercado Pago cobra a própria taxa, separada dos 5%.",
   },
   {
     // Sem prometer que a loja aparece na hora: a lista do app não mostra toda
     // loja recém-cadastrada (Kauan, 28/11).
+    // ABERTURA: a frase dos pedidos.
     question: "Em quanto tempo consigo começar?",
     answer:
-      "O cadastro é imediato e você já entra no painel. Lá você monta o cardápio e o horário de funcionamento para começar a receber pedidos.",
+      "O cadastro é imediato: você confirma o e-mail e já entra no painel para montar o cardápio. Os pedidos começam na abertura, e a gente combina o dia com você.",
   },
   {
+    // ABERTURA: a última frase sai.
     question: "Como abro e fecho a loja?",
     answer:
-      "A loja abre e fecha sozinha, pelo horário de funcionamento que você define no painel.",
+      "A loja abre e fecha sozinha, pelo horário de funcionamento que você define no painel. Até a abertura, deixe o horário em branco.",
   },
   {
     question: "Já tenho conta de cliente. Preciso criar outra?",
