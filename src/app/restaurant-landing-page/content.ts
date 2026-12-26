@@ -50,18 +50,24 @@ export const ADVANTAGES = [
     title: "Painel simples",
     text: "Atualize o status dos pedidos e edite o cardápio pelo celular ou pelo computador.",
   },
+  {
+    // Mesma regra da seção de comissão dos Termos (/terms). Mudou lá, muda aqui,
+    // na pergunta "Quanto custa para participar?" e no cadastro (/restaurant-register).
+    title: "5% por pedido, sem mensalidade",
+    text: "A comissão é sobre o valor total do pedido, com a taxa de entrega. Nos pagamentos online, a taxa do Mercado Pago é à parte.",
+  },
 ].map((item, i) => ({ ...item, n: String(i + 1).padStart(2, "0") }));
 
 export const FAQ = [
   {
     question: "Preciso ter entregador próprio?",
     answer:
-      "Sim. Por enquanto, a entrega é feita pelo próprio restaurante. Em breve, o Beara Entregas vai ajudar nessa parte.",
+      "Sim. A entrega dos pedidos é feita pelo próprio restaurante.",
   },
   {
     question: "Quanto custa para participar?",
     answer:
-      "Não tem taxa de adesão: você cadastra a loja sem pagar nada. Para receber pagamentos online, conecte a conta Mercado Pago do restaurante no painel.",
+      "A Beara cobra 5% sobre o valor total de cada pedido, incluindo a taxa de entrega. Não tem mensalidade nem taxa de adesão: você cadastra a loja sem pagar nada. Para receber pagamentos online, conecte a conta Mercado Pago do restaurante no painel. Nesses pedidos, o Mercado Pago cobra a própria taxa, separada dos 5%.",
   },
   {
     // Sem prometer que a loja aparece na hora: a lista do app não mostra toda
