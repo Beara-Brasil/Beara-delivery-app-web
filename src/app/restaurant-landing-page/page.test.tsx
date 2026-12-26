@@ -40,6 +40,9 @@ describe("RestaurantLandingPage", () => {
     expect(texto).not.toMatch(/tempo de entrega/i);
     expect(texto).not.toMatch(/promo|desconto|frete grátis/i);
     expect(texto).not.toMatch(/equipe revisa/i);
+    // Afirmação de público sem fonte, e o frete só tem valor ao finalizar o pedido.
+    expect(texto).not.toMatch(/a cidade já usa/i);
+    expect(texto).not.toMatch(/vê o frete antes/i);
     // A lista do app não mostra toda loja recém-cadastrada.
     expect(texto).not.toMatch(/aparece para (os )?clientes|mostra sua loja/i);
   });
