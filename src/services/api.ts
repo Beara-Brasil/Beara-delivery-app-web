@@ -34,7 +34,6 @@ import {
   getErrorMessage,
   toDateBackendFormat,
 } from "@/utils";
-import { reportApiFailure } from "@/lib/monitoring";
 import { reportBackendResponse } from "@/lib/backend-status";
 import type { User as AuthUser } from "@/stores/auth-store";
 
@@ -412,7 +411,6 @@ async function apiRequest<T>(
       try {
         result = await response.json();
       } catch (_parseError) {
-        reportApiFailure({ method, endpoint, status: response.status });
         return {
           success: false,
           message: `Erro ao processar resposta do servidor (Status ${response.status})`,
@@ -431,8 +429,6 @@ async function apiRequest<T>(
             method,
           });
         }
-
-        reportApiFailure({ method, endpoint, status: response.status });
 
         return {
           success: false,
@@ -523,13 +519,6 @@ async function apiRequest<T>(
         });
       }
 
-      reportApiFailure({
-        method,
-        endpoint,
-        status: response.status,
-        message: errorMessage,
-      });
-
       return {
         success: false,
         message: errorMessage,
@@ -548,8 +537,6 @@ async function apiRequest<T>(
     if (error instanceof DOMException && error.name === "AbortError") {
       throw error;
     }
-
-    reportApiFailure({ method, endpoint });
 
     return {
       success: false,

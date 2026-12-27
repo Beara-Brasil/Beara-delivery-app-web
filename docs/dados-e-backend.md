@@ -36,7 +36,6 @@ if (res.success && res.data) {
 - 401 numa chamada autenticada dispara o evento `auth:unauthorized`, que
   abre o login. Com `silentUnauthorized`, não abre (usado em GETs que
   visitante também faz).
-- Falha é reportada ao Sentry por `reportApiFailure`.
 
 ### 2. Autenticação: cookie, não token no navegador
 

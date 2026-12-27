@@ -1,4 +1,3 @@
-import { withSentryConfig } from '@sentry/nextjs/config';
 import { defaultApiUrl } from './src/lib/api-defaults.mjs';
 
 /**
@@ -33,7 +32,6 @@ export function getApiAndSocketOrigins(apiUrl) {
  * Origens cobertas:
  * - O próprio site ('self')
  * - Backend / WebSocket (bearsystem.tech e NEXT_PUBLIC_API_URL em https e wss)
- * - Sentry (*.sentry.io, *.ingest.sentry.io, *.ingest.us.sentry.io)
  * - Imagens R2 (*.r2.dev) e S3 (*.s3.amazonaws.com, like-delivery.s3.us-east-2.amazonaws.com)
  * - Imagens de demonstração (Unsplash, Casa e Culinária, Sportlife)
  * - Leaflet e OpenStreetMap (tile.openstreetmap.org, *.tile.openstreetmap.org, nominatim)
@@ -106,10 +104,6 @@ export function buildContentSecurityPolicy({
     "'self'",
     ...apiOrigins,
     ...devConnectOrigins,
-    'https://*.ingest.sentry.io',
-    'https://*.ingest.us.sentry.io',
-    'https://*.sentry.io',
-    'https://sentry.io',
     'https://nominatim.openstreetmap.org',
     'https://api.bigdatacloud.net',
     'https://*.bigdatacloud.net',
@@ -132,7 +126,6 @@ export function buildContentSecurityPolicy({
 
   const workerSrc = [
     "'self'",
-    'blob:', // Sentry Session Replay usa Web Worker via blob URL
   ];
 
   const directives = [
@@ -270,30 +263,4 @@ const nextConfig = {
   },
 };
 
-export default withSentryConfig(nextConfig, {
-  org: process.env.SENTRY_ORG,
-  project: process.env.SENTRY_PROJECT,
-  // Segredo: so existe no build da Vercel. Sem ele o build passa, so nao
-  // sobe source map (a stack no painel fica minificada).
-  authToken: process.env.SENTRY_AUTH_TOKEN,
-  silent: !process.env.CI,
-  // Sobe mais arquivos do bundle do cliente: stack legivel tambem em chunk
-  // de dependencia.
-  widenClientFileUpload: true,
-  // Source map vai pro Sentry e sai do deploy: o codigo-fonte nao fica
-  // publico no site.
-  sourcemaps: {
-    deleteSourcemapsAfterUpload: true,
-  },
-  // Eventos passam por /monitoring no proprio dominio, senao bloqueador de
-  // anuncio derruba a requisicao pro sentry.io e o erro some.
-  tunnelRoute: '/monitoring',
-  // O app nao liga tracing (sem tracesSampleRate) nem debug: esse codigo so
-  // pesava no bundle. A captura de erro continua igual.
-  webpack: {
-    treeshake: {
-      removeDebugLogging: true,
-      removeTracing: true,
-    },
-  },
-});
+export default nextConfig;
