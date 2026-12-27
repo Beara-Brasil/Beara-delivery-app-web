@@ -29,6 +29,8 @@ Antes de todo commit, rode `next lint`, `next build` e `vitest run`
 | --- | --- | --- |
 | `NEXT_PUBLIC_API_URL` | Navegador (sockets) e servidor (proxy) | URL do back NestJS |
 | `API_URL` | Só servidor (proxy e rotas `/api/auth/*`) | Se existir, vence a de cima no servidor |
+| `NEXT_PUBLIC_SENTRY_DSN` | Navegador, servidor e edge | Sem ele o Sentry fica desligado |
+| `SENTRY_ORG`, `SENTRY_PROJECT`, `SENTRY_AUTH_TOKEN` | Só no build | Sobem os source maps. O token é segredo |
 | `CSP_ENFORCE`, `CSP_REPORT_URI` | `next.config.mjs` | A CSP roda em modo "só relata" por padrão (LDMF-426) |
 | `NEXT_PUBLIC_KITCHEN_MOCK` | Cozinha | Enche a cozinha com pedidos falsos, para medir desempenho. Não liga quando `NEXT_PUBLIC_VERCEL_ENV` é `production` (LDMF-556) |
 | `NEXT_PUBLIC_DELIVERY_TRACKING_DEBUG` | Rastreio da entrega | Liga os logs do socket de rastreio |
