@@ -4,9 +4,9 @@ import type { PageGuide } from "@/components/bili-guide/types";
  * Ajuda do Cardápio. Cada `target` é o `data-guide` de um elemento
  * da tela: mudou o item, confira o texto dele aqui.
  *
- * As duas abas usam o mesmo guia: só entra o que está na aba aberta. O que
- * fica dentro das janelas (custo, tamanhos, lote) é explicado no botão que
- * abre a janela, porque com ela aberta não dá para tocar em Ajuda.
+ * As duas abas usam o mesmo guia: só entra o que está na aba aberta. A janela
+ * do prato tem a própria Ajuda (`dish-guide.ts`). A do ingrediente ainda não:
+ * os campos dela são explicados no botão que a abre.
  */
 export const menuGuide: PageGuide = {
   intro: {
@@ -33,39 +33,8 @@ export const menuGuide: PageGuide = {
     },
     {
       target: "adicionar-prato",
-      title: "Custo e Venda",
-      what: "Na janela do prato, Custo é quanto você gasta para fazer. Venda é o que o cliente paga.",
-      why: "é com o custo que o Dashboard calcula a margem.",
-      warning: "o custo é obrigatório, mesmo sem o asterisco.",
-    },
-    {
-      target: "adicionar-prato",
-      title: "Qtd. Estoque",
-      what: "É quantos você tem para vender. Cada pedido desconta sozinho, e pedido cancelado devolve. Se você faz na hora, marque Não controlo estoque deste prato.",
-      why: "evita vender o que acabou.",
-    },
-    {
-      target: "adicionar-prato",
-      title: "Tamanhos",
-      what: "É a segunda aba da janela do prato. Cada tamanho tem seu preço e seu estoque.",
-      warning:
-        "Mín. é o menor preço aceito: um tamanho não pode custar menos que a Venda do prato.",
-    },
-    {
-      target: "adicionar-prato",
-      title: "Sabores por pizza",
-      what: "Em Tamanhos, diz quantos sabores o cliente pode escolher naquela pizza. Para dividir, as outras pizzas da categoria precisam ter um tamanho com o mesmo nome.",
-    },
-    {
-      target: "adicionar-prato",
-      title: "Proporção da receita e massa",
-      what: "Em Tamanhos, a proporção é quanto da receita inteira aquele tamanho gasta. Baixar massa desconta uma massa por pizza, mesmo meio a meio. Só importa para quem controla ingredientes.",
-      why: "a pizza pequena gasta menos que a grande.",
-    },
-    {
-      target: "adicionar-prato",
-      title: "Complementos",
-      what: "É a terceira aba da janela do prato. São extras cobrados à parte, como queijo a mais.",
+      title: "Adicionar Prato",
+      what: "Abre a janela do prato, com preço, estoque, tamanhos e complementos. Lá dentro também tem um botão Ajuda, e eu explico cada campo.",
     },
     {
       target: "disponivel",
@@ -75,9 +44,8 @@ export const menuGuide: PageGuide = {
     },
     {
       target: "editar-prato",
-      title: "Receita e baixa de ingredientes",
-      what: "Em Editar, liga o prato aos ingredientes. Baixa é descontar do estoque a cada venda. É opcional.",
-      warning: "ingrediente sem saldo impede o cliente de fechar o pedido.",
+      title: "Editar",
+      what: "Abre a mesma janela, com o que já está salvo e a mesma Ajuda. A receita de ingredientes fica aqui, porque só aparece em prato já criado.",
     },
     // Aba Ingredientes
     {

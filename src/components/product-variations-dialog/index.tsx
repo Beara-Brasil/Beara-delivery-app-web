@@ -474,7 +474,7 @@ export function ProductVariationsPanel({
         </p>
 
         {!editingId && openSuggestions.length > 0 && (
-          <div className="grid gap-1.5">
+          <div data-guide="tamanho-sugestoes" className="grid gap-1.5">
             <p className="text-[11px] font-bold text-foreground">
               Usar um tamanho que já existe nesta categoria
             </p>
@@ -518,7 +518,10 @@ export function ProductVariationsPanel({
         )}
 
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-[minmax(0,1fr)_104px_76px_auto] sm:items-start">
-          <div className="col-span-2 grid gap-1 sm:col-span-1">
+          <div
+            data-guide="tamanho-nome"
+            className="col-span-2 grid gap-1 sm:col-span-1"
+          >
             <Label className="text-[11px] font-bold text-foreground">
               Nome do tamanho
             </Label>
@@ -553,7 +556,7 @@ export function ProductVariationsPanel({
                 </p>
               )}
           </div>
-          <div className="grid gap-1">
+          <div data-guide="tamanho-preco" className="grid gap-1">
             <Label className="text-[11px] font-bold text-foreground">
               Preço
             </Label>
@@ -577,7 +580,7 @@ export function ProductVariationsPanel({
               </p>
             )}
           </div>
-          <div className="grid gap-1">
+          <div data-guide="tamanho-estoque" className="grid gap-1">
             <Label className="text-[11px] font-bold text-foreground">
               Estoque
             </Label>
@@ -636,6 +639,7 @@ export function ProductVariationsPanel({
           ) : (
             <button
               type="button"
+              data-guide="tamanho-e-pizza"
               disabled={isSalePriceMissing}
               onClick={() => setPizzaOptionsOpen((v) => !v)}
               className="flex w-full items-center justify-between px-3 py-2.5 text-left text-[11.5px] font-bold text-foreground disabled:opacity-50"
@@ -693,6 +697,7 @@ export function ProductVariationsPanel({
             )}
             <Button
               type="button"
+              data-guide="tamanho-adicionar"
               onClick={handleSubmit}
               disabled={
                 isSalePriceMissing ||
