@@ -56,6 +56,24 @@ function isFixed(element: HTMLElement) {
   return false;
 }
 
+/** A janela em que o item está, quando a ajuda abre de dentro de uma. */
+const modalOf = (element: HTMLElement | null) =>
+  element?.closest<HTMLElement>('[role="dialog"], [role="alertdialog"]') ??
+  null;
+
+/** A parte da janela que rola em volta do item, se houver. */
+function scrollAreaIn(modal: HTMLElement, element: HTMLElement) {
+  for (
+    let node = element.parentElement;
+    node && modal.contains(node);
+    node = node.parentElement
+  ) {
+    const canScroll = /auto|scroll/.test(getComputedStyle(node).overflowY);
+    if (canScroll && node.scrollHeight > node.clientHeight) return node;
+  }
+  return null;
+}
+
 function boxAround(element: HTMLElement): Box {
   const rect = element.getBoundingClientRect();
   return {
@@ -71,8 +89,11 @@ type View = "intro" | "list" | number;
 export interface BiliGuideProps {
   guide: PageGuide;
   onClose: () => void;
-  /** Cabeçalho grudado no topo: o item precisa parar abaixo dele. */
-  headerRef: RefObject<HTMLElement | null>;
+  /**
+   * Cabeçalho grudado no topo: o item precisa parar abaixo dele. Dentro de
+   * uma janela não se aplica: lá quem rola é o conteúdo dela.
+   */
+  headerRef?: RefObject<HTMLElement | null>;
   /** Quem recebe o foco quando a ajuda fecha. */
   returnFocusRef: RefObject<HTMLElement | null>;
 }
@@ -157,12 +178,30 @@ function GuideScene({
       };
       const fullWidth = Math.min(BLOCK_WIDTH, width - 16);
 
-      const element = item && findTarget(item.target);
-      if (element && !instant && !isFixed(element)) {
+      const element = item ? findTarget(item.target) : null;
+      const modal = modalOf(element);
+      if (element && modal && !instant) {
+        // Item de dentro de uma janela: a página fica parada e quem rola é o
+        // conteúdo da janela. O que está fora dele (abas, rodapé) não anda.
+        const area = scrollAreaIn(modal, element);
+        if (area) {
+          const top = area.getBoundingClientRect().top;
+          const box = boxAround(element);
+          const gap = gapBelowHeader({
+            target: box,
+            view: { width, height },
+            block: measure(fullWidth),
+            bili: biliSize,
+            header: top,
+          });
+          const room = Math.max(0, area.clientHeight - box.height);
+          area.scrollTop += box.y - top - Math.min(gap, room);
+        }
+      } else if (element && !instant && !isFixed(element)) {
         // Primeiro as listas que rolam por dentro (Categorias) e as tabelas
         // mais largas que a tela; depois a página, com a conta do cabeçalho.
         element.scrollIntoView?.({ block: "nearest", inline: "nearest" });
-        const header = headerRef.current?.offsetHeight ?? 0;
+        const header = headerRef?.current?.offsetHeight ?? 0;
         const box = boxAround(element);
         const gap = gapBelowHeader({
           target: box,
@@ -241,12 +280,23 @@ function GuideScene({
     window.addEventListener("resize", refresh);
     const observer = new ResizeObserver(refresh);
     observer.observe(document.body);
+    // Dentro de uma janela: o teclado do celular fecha quando a ajuda abre, e
+    // a janela muda de altura e de lugar, com uma transição. O `resize` da
+    // página não avisa disso.
+    const modal = items[0] ? modalOf(findTarget(items[0].target)) : null;
+    if (modal) {
+      observer.observe(modal);
+      modal.addEventListener("transitionend", refresh);
+      window.visualViewport?.addEventListener("resize", refresh);
+    }
     return () => {
       clearTimeout(timer);
       window.removeEventListener("resize", refresh);
+      modal?.removeEventListener("transitionend", refresh);
+      window.visualViewport?.removeEventListener("resize", refresh);
       observer.disconnect();
     };
-  }, [place]);
+  }, [items, place]);
 
   useEffect(() => () => motionRef.current?.stop(), []);
 

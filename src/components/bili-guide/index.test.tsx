@@ -204,6 +204,92 @@ describe("BiliGuide - lista que rola por dentro", () => {
   });
 });
 
+describe("BiliGuide - dentro de uma janela", () => {
+  const rect = (top: number, height: number) =>
+    ({ left: 20, top, width: 300, height }) as DOMRect;
+  const inDialog: PageGuide = {
+    intro: { title: "Oi, eu sou o Bili!", what: "A janela de teste." },
+    items: [
+      { target: "aba", title: "Abas", what: "Não rolam." },
+      { target: "campo", title: "Campo", what: "Rola com a janela." },
+    ],
+  };
+
+  function setupDialog() {
+    // Janela com a área que rola começando em 160 px, e o campo lá embaixo.
+    let scrollTop = 0;
+    vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(
+      function (this: Element) {
+        if (this.id === "area") return rect(160, 300);
+        if (this.textContent === "campo") return rect(900 - scrollTop, 60);
+        return rect(100, 36);
+      },
+    );
+    render(
+      <div role="dialog" data-testid="janela">
+        <p data-guide="aba">aba</p>
+        <div id="area" style={{ overflowY: "auto" }}>
+          <p data-guide="campo">campo</p>
+        </div>
+      </div>,
+    );
+    const area = document.getElementById("area") as HTMLElement;
+    Object.defineProperties(area, {
+      scrollHeight: { value: 1200 },
+      clientHeight: { value: 300 },
+      scrollTop: {
+        get: () => scrollTop,
+        set: (value: number) => {
+          scrollTop = value;
+        },
+      },
+    });
+    const view = render(
+      <BiliGuide
+        guide={inDialog}
+        onClose={vi.fn()}
+        returnFocusRef={createRef()}
+      />,
+    );
+    return { area, view, moveTo: (value: number) => (scrollTop = value) };
+  }
+  const guideBox = () =>
+    screen.getByRole("dialog", { name: /Bili|Abas|Campo/ });
+  const tap = (name: string) =>
+    fireEvent.click(within(guideBox()).getByRole("button", { name }));
+
+  it("rola o conteúdo da janela até o campo, e a página fica parada", () => {
+    const { area } = setupDialog();
+    tap("Começar");
+    expect(area.scrollTop).toBe(0);
+
+    tap("Próximo");
+    const top = 900 - area.scrollTop;
+    // Inteiro dentro da área que rola (160 a 460).
+    expect(top).toBeGreaterThanOrEqual(160);
+    expect(top + 60).toBeLessThanOrEqual(460);
+    expect(screen.getByTestId("guide-ring").style.transform).toBe(
+      `translate(14px, ${top - 6}px)`,
+    );
+    expect(window.scrollTo).not.toHaveBeenCalled();
+  });
+
+  it("acompanha o campo quando a janela muda de lugar (teclado fechou)", () => {
+    vi.useFakeTimers();
+    const { area, moveTo } = setupDialog();
+    tap("Começar");
+    tap("Próximo");
+    const before = 900 - area.scrollTop;
+
+    moveTo(area.scrollTop - 50);
+    fireEvent.transitionEnd(screen.getByTestId("janela"));
+    act(() => vi.advanceTimersByTime(200));
+    expect(screen.getByTestId("guide-ring").style.transform).toBe(
+      `translate(14px, ${before + 50 - 6}px)`,
+    );
+  });
+});
+
 describe("BiliGuide - teclado e foco", () => {
   it("o foco vai para o título a cada passo, com o texto ligado a ele", () => {
     setup();
