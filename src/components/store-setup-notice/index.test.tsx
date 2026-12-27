@@ -78,7 +78,7 @@ describe("Aviso de cadastro incompleto", () => {
 
     expect(await screen.findByText("Cadastro incompleto")).toBeInTheDocument();
     expect(
-      screen.getByText(/falta horário de funcionamento e conta Mercado Pago/),
+      screen.getByText(/falta conta Mercado Pago e horário de funcionamento/),
     ).toBeInTheDocument();
     expect(screen.queryByText(/oculta/i)).not.toBeInTheDocument();
   });
