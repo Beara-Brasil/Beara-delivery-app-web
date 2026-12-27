@@ -165,7 +165,10 @@ export function ProductAddOnsPanel({
   return (
     <div className="space-y-3">
       <div className="grid gap-2 rounded-[10px] border border-border bg-muted p-3">
-        <div className="grid grid-cols-[1fr_120px] gap-2">
+        <div
+          data-guide="complemento-campos"
+          className="grid grid-cols-[1fr_120px] gap-2"
+        >
           <div className="grid gap-1">
             <Label className="text-[11px] font-bold text-foreground">
               Nome *
@@ -206,7 +209,10 @@ export function ProductAddOnsPanel({
         </div>
 
         <div className="flex items-center justify-between gap-2">
-          <label className="flex items-center gap-2 text-[11.5px] font-semibold text-foreground">
+          <label
+            data-guide="complemento-disponivel"
+            className="flex items-center gap-2 text-[11.5px] font-semibold text-foreground"
+          >
             <input
               type="checkbox"
               checked={form.isAvailable}
@@ -234,6 +240,7 @@ export function ProductAddOnsPanel({
             )}
             <Button
               type="button"
+              data-guide="complemento-adicionar"
               onClick={handleSubmit}
               disabled={
                 isSaving ||

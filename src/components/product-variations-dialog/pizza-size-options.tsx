@@ -67,7 +67,7 @@ export function PizzaSizeOptions({
 
   return (
     <div className="grid gap-4 p-3">
-      <div className="grid gap-2">
+      <div data-guide="tamanho-sabores" className="grid gap-2">
         <Label className="text-[11.5px] font-bold text-foreground">
           Quantos sabores o cliente pode escolher neste tamanho?
         </Label>
@@ -108,7 +108,7 @@ export function PizzaSizeOptions({
         )}
       </div>
 
-      <div className="grid gap-2">
+      <div data-guide="tamanho-receita" className="grid gap-2">
         <Label className="text-[11.5px] font-bold text-foreground">
           Proporção da receita para este tamanho
         </Label>
@@ -174,7 +174,7 @@ export function PizzaSizeOptions({
         >
           Baixar massa do estoque?
         </Label>
-        <div className="flex gap-2">
+        <div data-guide="tamanho-massa" className="flex gap-2">
           <select
             id="var-dough-ingredient"
             value={values.doughIngredientId}

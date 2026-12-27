@@ -84,6 +84,7 @@ export function ProductRecipeSection({
     <div className="rounded-xl border border-border bg-muted/30">
       <button
         type="button"
+        data-guide="prato-receita"
         onClick={() => setOpen((v) => !v)}
         className="flex w-full items-center justify-between px-3.5 py-2.5 text-left"
       >

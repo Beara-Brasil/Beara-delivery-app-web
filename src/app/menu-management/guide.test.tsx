@@ -121,7 +121,7 @@ describe("Ajuda do Cardápio", () => {
   it("cada aba explica só o que é dela", async () => {
     render(<MenuManagementPage />);
     const names = await openGuideList();
-    expect(names).toContain("Sabores por pizza");
+    expect(names).toContain("Duplicar");
     expect(names).not.toContain("Lote");
   });
 
@@ -139,13 +139,23 @@ describe("Ajuda do Cardápio", () => {
     ]);
   });
 
-  it("loja nova, sem prato: ainda explica custo, estoque e tamanhos", async () => {
+  it("os campos do prato ficam só na Ajuda da janela dele", async () => {
+    render(<MenuManagementPage />);
+    expect(await openGuideList()).toEqual([
+      "Pratos e Ingredientes",
+      "Prévia",
+      "Duplicar",
+      "Adicionar Prato",
+      "Disponível",
+      "Editar",
+    ]);
+  });
+
+  it("loja nova, sem prato: ainda mostra onde começar", async () => {
     show([]);
     render(<MenuManagementPage />);
     const names = await openGuideList();
-    expect(names).toEqual(
-      expect.arrayContaining(["Custo e Venda", "Qtd. Estoque", "Tamanhos"]),
-    );
+    expect(names).toContain("Adicionar Prato");
     expect(names).not.toContain("Disponível");
   });
 
