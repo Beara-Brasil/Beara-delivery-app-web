@@ -239,6 +239,9 @@ function KpiCell({
   );
 }
 
+/** Texto da Ajuda: só baixa quando a pessoa toca no botão. */
+const loadGuide = () => import("./guide").then((mod) => mod.cashRegisterGuide);
+
 /** Cartão de seção do design novo: cabeçalho com ícone + título + subtítulo. */
 function SectionCard({
   icon: Icon,
@@ -246,6 +249,7 @@ function SectionCard({
   subtitle,
   aside,
   className,
+  guideTarget,
   children,
 }: {
   icon: LucideIcon;
@@ -253,6 +257,8 @@ function SectionCard({
   subtitle?: string;
   aside?: ReactNode;
   className?: string;
+  /** Marca o cabeçalho para a Ajuda (guide.ts) apontar. */
+  guideTarget?: string;
   children: ReactNode;
 }) {
   return (
@@ -262,7 +268,10 @@ function SectionCard({
         className,
       )}
     >
-      <div className="flex flex-wrap items-center gap-x-2 gap-y-1 border-b border-border px-4 py-3">
+      <div
+        data-guide={guideTarget}
+        className="flex flex-wrap items-center gap-x-2 gap-y-1 border-b border-border px-4 py-3"
+      >
         <Icon className="h-4 w-4 shrink-0 text-brand-500" />
         <h2 className="text-[13.5px] font-semibold text-foreground">{title}</h2>
         {subtitle && (
@@ -658,6 +667,7 @@ export default function CashRegisterPage() {
       mainClassName="p-4 pb-20 sm:p-6 md:pb-10 lg:px-8"
       subtitle="Abertura, fechamento e movimentos financeiros"
       action={{ label: "Atualizar", onClick: handleRefresh }}
+      guide={loadGuide}
     >
       <div className="mx-auto max-w-7xl">
 
@@ -666,7 +676,10 @@ export default function CashRegisterPage() {
         ) : isRegisterOpen && register ? (
           <div className="flex flex-col gap-4">
             {/* Faixa de caixa aberto */}
-            <div className="flex flex-wrap items-center gap-x-5 gap-y-3 rounded-lg border border-border bg-card px-4 py-3">
+            <div
+              data-guide="caixa-aberto"
+              className="flex flex-wrap items-center gap-x-5 gap-y-3 rounded-lg border border-border bg-card px-4 py-3"
+            >
               <div className="flex items-center gap-2">
                 <span className="h-2 w-2 shrink-0 rounded-full bg-success ring-[3px] ring-success/20" />
                 <span className="whitespace-nowrap text-[13.5px] font-bold text-foreground">
@@ -686,7 +699,7 @@ export default function CashRegisterPage() {
                     {formatTime(register.openedAt)}
                   </span>
                 </span>
-                <span className="whitespace-nowrap">
+                <span data-guide="fundo-de-troco" className="whitespace-nowrap">
                   <span className="text-muted-foreground">Fundo de troco </span>
                   <span className="font-semibold tabular-nums text-foreground">
                     {formatCurrency(register.openingBalance)}
@@ -697,6 +710,7 @@ export default function CashRegisterPage() {
                   aqui ficam só no desktop, no cabeçalho. */}
               <div className="hidden gap-2 md:ml-auto md:flex">
                 <Button
+                  data-guide="entrada"
                   onClick={() => openMovementDialog("sale")}
                   className="h-[34px] gap-1.5 rounded-md border border-border bg-card px-3 text-[13px] font-semibold text-emerald-700 hover:bg-emerald-50 dark:text-emerald-400 dark:hover:bg-emerald-950/40"
                 >
@@ -704,6 +718,7 @@ export default function CashRegisterPage() {
                   Entrada
                 </Button>
                 <Button
+                  data-guide="saida"
                   onClick={() => openMovementDialog("refund")}
                   className="h-[34px] gap-1.5 rounded-md border border-border bg-card px-3 text-[13px] font-semibold text-red-600 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-950/40"
                 >
@@ -758,7 +773,10 @@ export default function CashRegisterPage() {
                 {summaryLoading ? (
                   <Skeleton className="h-[86px] w-full rounded-lg" />
                 ) : (
-                  <div className="grid grid-cols-1 divide-y divide-border overflow-hidden rounded-lg border border-border bg-card sm:grid-cols-2 sm:divide-x sm:divide-y-0">
+                  <div
+                    data-guide="entradas-e-saidas"
+                    className="grid grid-cols-1 divide-y divide-border overflow-hidden rounded-lg border border-border bg-card sm:grid-cols-2 sm:divide-x sm:divide-y-0"
+                  >
                     <KpiCell
                       label="Entradas"
                       value={summaryValue(
@@ -785,6 +803,7 @@ export default function CashRegisterPage() {
                   icon={CreditCard}
                   title="Por forma de pagamento"
                   subtitle="valores líquidos"
+                  guideTarget="por-forma-de-pagamento"
                 >
                   {summaryLoading ? (
                     <div className="space-y-2 p-4">
@@ -867,7 +886,7 @@ export default function CashRegisterPage() {
                 {/* O valor aparece direto; o ⓘ abre a composição (fundo de troco
                     + dinheiro do turno) sob demanda, sem ocupar altura - era a
                     dúvida de onde saía o R$ do fundo de troco. */}
-                <div className="px-4 pt-4">
+                <div data-guide="esperado-na-gaveta" className="px-4 pt-4">
                   <div className="flex items-baseline justify-between gap-3">
                     <span className="flex items-center gap-1 text-[13px] font-semibold text-foreground">
                       Esperado na gaveta
@@ -945,6 +964,7 @@ export default function CashRegisterPage() {
 
                 <div className="mt-3 border-t border-border p-4 [@media(min-width:800px)]:mt-auto">
                   <Button
+                    data-guide="fechar-caixa"
                     onClick={() => setDialog("close-register")}
                     disabled={closeMutation.isPending}
                     className="h-9 w-full gap-1.5 rounded-md bg-selected text-[13px] font-semibold text-selected-foreground transition-colors hover:bg-selected-hover disabled:cursor-not-allowed disabled:opacity-50"
@@ -963,6 +983,7 @@ export default function CashRegisterPage() {
               icon={List}
               title="Extrato de movimentos"
               subtitle="lançamentos deste caixa"
+              guideTarget="extrato"
               aside={
                 <div className="flex flex-wrap items-center justify-end gap-2">
                   <span className="rounded bg-muted px-2 py-0.5 text-[11.5px] font-semibold tabular-nums text-muted-foreground">
@@ -1216,7 +1237,10 @@ export default function CashRegisterPage() {
           // entra abaixo do aviso sem reorganizar o resto.
           <div className="flex flex-col gap-4">
             {/* Faixa de caixa fechado */}
-            <div className="flex flex-wrap items-center gap-x-5 gap-y-3 rounded-lg border border-border bg-card px-4 py-3">
+            <div
+              data-guide="caixa-fechado"
+              className="flex flex-wrap items-center gap-x-5 gap-y-3 rounded-lg border border-border bg-card px-4 py-3"
+            >
               <div className="flex items-center gap-2">
                 <span className="h-2 w-2 shrink-0 rounded-full bg-muted-foreground/60 ring-[3px] ring-muted" />
                 <span className="whitespace-nowrap text-[13.5px] font-bold text-foreground">
@@ -1237,7 +1261,7 @@ export default function CashRegisterPage() {
               className="w-full max-w-md"
             >
               <div className="flex flex-col gap-3 p-4">
-                <div>
+                <div data-guide="abrir-fundo-de-troco">
                   <FieldLabel>Fundo de troco</FieldLabel>
                   <div className="relative">
                     <span className="pointer-events-none absolute left-[11px] top-1/2 -translate-y-1/2 text-[11.5px] font-bold text-muted-foreground">
@@ -1255,6 +1279,7 @@ export default function CashRegisterPage() {
                   </p>
                 </div>
                 <Button
+                  data-guide="abrir-caixa"
                   onClick={handleOpenRegister}
                   disabled={openMutation.isPending || !openingBalance}
                   className="h-9 w-full gap-1.5 rounded-md bg-brand-500 text-[13px] font-semibold text-white transition-colors hover:bg-brand-600 disabled:cursor-not-allowed disabled:opacity-50"
@@ -1274,6 +1299,7 @@ export default function CashRegisterPage() {
       {isRegisterOpen && register && (
         <div className="fixed inset-x-4 bottom-[calc(4rem+env(safe-area-inset-bottom)+0.5rem)] z-40 flex gap-2 md:hidden">
           <Button
+            data-guide="entrada"
             onClick={() => openMovementDialog("sale")}
             className="h-12 flex-1 gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 text-sm font-bold text-emerald-700 shadow-lg hover:bg-emerald-100 dark:border-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300 dark:hover:bg-emerald-950"
           >
@@ -1281,6 +1307,7 @@ export default function CashRegisterPage() {
             Entrada
           </Button>
           <Button
+            data-guide="saida"
             onClick={() => openMovementDialog("refund")}
             className="h-12 flex-1 gap-1.5 rounded-xl border border-red-200 bg-red-50 text-sm font-bold text-red-600 shadow-lg hover:bg-red-100 dark:border-red-800 dark:bg-red-950/60 dark:text-red-300 dark:hover:bg-red-950"
           >
