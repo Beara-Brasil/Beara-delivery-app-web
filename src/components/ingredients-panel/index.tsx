@@ -216,6 +216,7 @@ export function IngredientsPanel() {
 
         <Button
           type="button"
+          data-guide="adicionar-ingrediente"
           onClick={openCreate}
           className="h-[34px] cursor-pointer rounded-[9px] bg-brand-500 px-4 text-[12.5px] font-extrabold text-white hover:bg-brand-600"
         >
@@ -281,6 +282,7 @@ export function IngredientsPanel() {
                     </div>
                     <Badge
                       variant="secondary"
+                      data-guide="saldo-do-ingrediente"
                       className="shrink-0 text-[10px] font-bold"
                     >
                       {item.stockQuantity} {unit}

@@ -30,15 +30,14 @@ export const cashRegisterGuide: PageGuide = {
     {
       target: "abrir-caixa",
       title: "Abrir caixa",
-      what: "Começa o turno. O botão libera depois que você digita o fundo de troco.",
-      why: "quem abre fica responsável pelo turno e é quem vê os totais.",
+      what: "Começa o turno. O botão libera depois que você digita o fundo de troco. Quem abre fica responsável e é quem vê os totais.",
     },
     // Caixa aberto
     {
       target: "caixa-aberto",
       title: "Caixa aberto",
-      what: "O turno começou. Aqui aparece quem abriu e a que horas.",
-      why: "cada turno tem um responsável. Só quem abriu vê os totais e anota entrada ou saída.",
+      what: "O turno começou. Aqui aparece quem abriu e a que horas. Só quem abriu vê os totais e anota entrada ou saída.",
+      why: "fica claro quem responde pelo dinheiro do turno.",
     },
     {
       target: "fundo-de-troco",
@@ -75,20 +74,19 @@ export const cashRegisterGuide: PageGuide = {
     {
       target: "entradas-e-saidas",
       title: "Entradas e Saídas",
-      what: "Entradas somam vendas e suprimentos. Saídas somam sangrias e reembolsos.",
-      why: "mostra quanto entrou e quanto saiu no turno.",
+      what: "É quanto entrou e quanto saiu no turno. Entradas somam vendas e suprimentos. Saídas somam sangrias e reembolsos.",
     },
     {
       target: "por-forma-de-pagamento",
       title: "Valor líquido",
       what: "É o que entrou menos o que saiu, em cada forma de pagamento.",
-      why: "só o Dinheiro está na gaveta. Pix e cartão não estão.",
+      why: "Pix e cartão não ficam na gaveta, então cada forma é conferida separada.",
     },
     {
       target: "esperado-na-gaveta",
       title: "Esperado na gaveta",
       what: "É o fundo de troco, mais o dinheiro que entrou, menos o que saiu.",
-      why: "é o número para comparar com as notas que você contou.",
+      why: "comparando com as notas que você contou, dá para ver se sobrou ou faltou.",
     },
     {
       target: "fechar-caixa",
@@ -100,7 +98,7 @@ export const cashRegisterGuide: PageGuide = {
       target: "extrato",
       title: "Extrato de movimentos",
       what: "É a lista do que entrou e saiu. Automático veio de um pagamento. Manual foi alguém que anotou.",
-      why: "se a conta não bater, procure aqui.",
+      why: "se a conta não bater, é aqui que dá para achar o erro.",
     },
   ],
 };

@@ -40,6 +40,43 @@ const ARM = 36;
 const clamp = (value: number, min: number, max: number) =>
   Math.max(min, Math.min(max, value));
 
+/** De que lado do item o Bili cabe apontando. */
+function sidesThatFit(target: Box, viewWidth: number, biliWidth: number) {
+  const needed = biliWidth + ARM + 4;
+  return {
+    fitsRight: viewWidth - target.x - target.width - EDGE >= needed,
+    fitsLeft: target.x - EDGE >= needed,
+  };
+}
+
+/**
+ * Quanto deixar entre o cabeçalho e o item ao rolar a página até ele. Com o
+ * Bili ao lado, ele é mais alto que o item e subiria por cima do nome da tela:
+ * o item para mais embaixo, se o bloco de texto ainda couber.
+ */
+export function gapBelowHeader({
+  target,
+  view,
+  block,
+  bili,
+  header,
+}: {
+  target: Box;
+  view: { width: number; height: number };
+  block: { height: number };
+  bili: { width: number; height: number };
+  header: number;
+}): number {
+  const smallest = view.height < 420 ? 6 : 16;
+  const { fitsRight, fitsLeft } = sidesThatFit(target, view.width, bili.width);
+  if (!fitsRight && !fitsLeft) return smallest;
+  const fits =
+    header + EDGE + bili.height + GAP + block.height + EDGE <= view.height;
+  return fits
+    ? Math.max(smallest, EDGE + (bili.height - target.height) / 2)
+    : smallest;
+}
+
 /**
  * Onde ficam o Bili e o bloco de texto sem cobrir o item explicado. Conta
  * pura, para poder testar: o jsdom não calcula layout.
@@ -80,9 +117,7 @@ export function placeGuide({
 
   if (!blockOnly) {
     // 1) Item estreito: o Bili fica do lado e o bloco embaixo ou em cima.
-    const needed = bili.width + ARM + 4;
-    const fitsRight = view.width - right - EDGE >= needed;
-    const fitsLeft = target.x - EDGE >= needed;
+    const { fitsRight, fitsLeft } = sidesThatFit(target, view.width, bili.width);
     if (fitsRight || fitsLeft) {
       const onLeft = fitsLeft && (!fitsRight || centerX > view.width / 2);
       const biliX = onLeft ? target.x - bili.width - ARM : right + ARM;

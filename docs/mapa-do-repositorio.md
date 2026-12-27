@@ -93,7 +93,10 @@ As telas de gestão usam a casca `AdminPageLayout`
 O botão Ajuda dessa casca abre um modal ou, nas telas que passam a prop
 `guide`, o Bili (`src/components/bili-guide`), que anda até cada item e
 explica o que é. O texto fica em `guide.ts`, ao lado da `page.tsx`, e cada
-item explicado leva `data-guide` na tela. Hoje só o Caixa tem guia.
+item explicado leva `data-guide` na tela. Todas as telas do painel têm guia,
+menos a Cozinha. O que fica dentro de uma janela é explicado no botão que a
+abre, porque com a janela aberta não dá para tocar em Ajuda. O `guide.test.tsx`
+de cada tela confere se todo item marcado tem texto e o contrário.
 
 As telas do cliente com o cabeçalho fixo (`MainHeader`) ganham no PC o menu
 lateral `app-nav-rail`, com os mesmos destinos da barra de baixo do celular

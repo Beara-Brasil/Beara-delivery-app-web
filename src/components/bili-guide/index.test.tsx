@@ -183,6 +183,27 @@ describe("BiliGuide - item na tela", () => {
   });
 });
 
+describe("BiliGuide - lista que rola por dentro", () => {
+  // O jsdom não tem scrollIntoView.
+  const original = Element.prototype.scrollIntoView;
+  afterEach(() => {
+    Element.prototype.scrollIntoView = original;
+  });
+
+  it("traz o item para a vista antes de rolar a página", () => {
+    const calls: string[] = [];
+    Element.prototype.scrollIntoView = function (this: Element) {
+      calls.push(this.textContent ?? "");
+    };
+    vi.mocked(window.scrollTo).mockImplementation(() => {
+      calls.push("página");
+    });
+    setup();
+    fireEvent.click(button("Começar"));
+    expect(calls).toEqual(["um", "página"]);
+  });
+});
+
 describe("BiliGuide - teclado e foco", () => {
   it("o foco vai para o título a cada passo, com o texto ligado a ele", () => {
     setup();

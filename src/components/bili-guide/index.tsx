@@ -22,7 +22,7 @@ import {
   type BiliMotion,
 } from "./motion";
 import { BILI_HEIGHT, BILI_WIDTH } from "./pieces";
-import { placeGuide, type Box } from "./placement";
+import { gapBelowHeader, placeGuide, type Box } from "./placement";
 import type { PageGuide, PageGuideItem } from "./types";
 
 /** Folga entre o item e o contorno, em px. */
@@ -150,17 +150,28 @@ function GuideScene({
         `${Math.max(96, height - biliHeight - 150)}px`,
       );
 
+      const measure = (blockWidth: number) => {
+        block.style.width = `${blockWidth}px`;
+        block.dataset.narrow = String(blockWidth < NARROW_BLOCK);
+        return { width: blockWidth, height: block.offsetHeight };
+      };
+      const fullWidth = Math.min(BLOCK_WIDTH, width - 16);
+
       const element = item && findTarget(item.target);
       if (element && !instant && !isFixed(element)) {
-        const headerHeight = headerRef.current?.offsetHeight ?? 0;
-        const gap = height < 420 ? 6 : 16;
-        window.scrollTo(
-          0,
-          Math.max(
-            0,
-            boxAround(element).y + window.scrollY - headerHeight - gap,
-          ),
-        );
+        // Primeiro as listas que rolam por dentro (Categorias) e as tabelas
+        // mais largas que a tela; depois a página, com a conta do cabeçalho.
+        element.scrollIntoView?.({ block: "nearest", inline: "nearest" });
+        const header = headerRef.current?.offsetHeight ?? 0;
+        const box = boxAround(element);
+        const gap = gapBelowHeader({
+          target: box,
+          view: { width, height },
+          block: measure(fullWidth),
+          bili: biliSize,
+          header,
+        });
+        window.scrollTo(0, Math.max(0, box.y + window.scrollY - header - gap));
       }
       const target = element ? boxAround(element) : null;
 
@@ -174,12 +185,6 @@ function GuideScene({
       if (instant && key === placedRef.current) return;
       placedRef.current = key;
 
-      const measure = (blockWidth: number) => {
-        block.style.width = `${blockWidth}px`;
-        block.dataset.narrow = String(blockWidth < NARROW_BLOCK);
-        return { width: blockWidth, height: block.offsetHeight };
-      };
-      const fullWidth = Math.min(BLOCK_WIDTH, width - 16);
       const base = { target, view: { width, height }, bili: biliSize };
 
       let placement = placeGuide({ ...base, block: measure(fullWidth) });

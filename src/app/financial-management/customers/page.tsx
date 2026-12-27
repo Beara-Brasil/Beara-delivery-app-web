@@ -121,6 +121,9 @@ function CustomerAvatar({
   );
 }
 
+// A Ajuda com o Bili: o texto só baixa quando a pessoa toca no botão.
+const loadGuide = () => import("./guide").then((mod) => mod.customersGuide);
+
 export default function CustomersPage() {
   const { isAuthenticated } = useAuthStore();
   const [page, setPage] = useState(1);
@@ -191,6 +194,7 @@ export default function CustomersPage() {
     <AdminPageLayout
       title="Clientes"
       icon={Users}
+      guide={loadGuide}
       mainClassName="p-4 pb-20 sm:p-6 md:pb-10 lg:px-8"
       // O contador que ficava aqui já aparece no cartão "Total de clientes".
       action={{
@@ -209,7 +213,10 @@ export default function CustomersPage() {
             ))
           ) : (
             <>
-              <div className="bg-card rounded-xl border border-border p-4">
+              <div
+                data-guide="total-de-clientes"
+                className="bg-card rounded-xl border border-border p-4"
+              >
                 <p className="text-xs text-muted-foreground mb-1">Total de clientes</p>
                 <p className="text-2xl font-bold text-blue-600 dark:text-blue-400">{total}</p>
               </div>
@@ -225,7 +232,7 @@ export default function CustomersPage() {
 
         {/* Busca e filtro */}
         <div className="flex flex-col gap-4 sm:flex-row sm:items-start">
-          <div className="w-full sm:w-72">
+          <div className="w-full sm:w-72" data-guide="busca">
             <div className="relative">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
               <Input
@@ -242,7 +249,7 @@ export default function CustomersPage() {
             </p>
           </div>
 
-          <div className="w-full sm:w-44">
+          <div className="w-full sm:w-44" data-guide="ativo-e-inativo">
             <select
               aria-label="Filtrar por status"
               value={statusFilter}
@@ -309,7 +316,10 @@ export default function CustomersPage() {
                       <span className="text-xs text-muted-foreground">
                         {formatCustomerPhone(customer.phone) ?? "Sem telefone"}
                       </span>
-                      <span className="shrink-0 text-xs text-muted-foreground">
+                      <span
+                        data-guide="cliente-desde"
+                        className="shrink-0 text-xs text-muted-foreground"
+                      >
                         Desde {formatCustomerSince(customer)}
                       </span>
                     </div>
@@ -334,7 +344,10 @@ export default function CustomersPage() {
                       <th className="text-left px-4 py-3 text-xs font-semibold text-muted-foreground uppercase tracking-wide">
                         Status
                       </th>
-                      <th className="text-left px-4 py-3 text-xs font-semibold text-muted-foreground uppercase tracking-wide">
+                      <th
+                        data-guide="cliente-desde"
+                        className="text-left px-4 py-3 text-xs font-semibold text-muted-foreground uppercase tracking-wide"
+                      >
                         Cliente Desde
                       </th>
                     </tr>

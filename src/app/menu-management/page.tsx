@@ -74,6 +74,9 @@ const fieldClassName =
 const textareaClassName =
   "min-h-[64px] rounded-[10px] border-border bg-card text-xs sm:text-sm shadow-none resize-none focus-visible:ring-1 focus-visible:ring-brand-500";
 
+// A Ajuda com o Bili: o texto só baixa quando a pessoa toca no botão.
+const loadGuide = () => import("./guide").then((mod) => mod.menuGuide);
+
 function MenuManagementContent() {
   const [selectedImages, setSelectedImages] = useState<File[]>([]);
   const [imagePreviews, setImagePreviews] = useState<string[]>([]);
@@ -540,12 +543,14 @@ function MenuManagementContent() {
     <AdminPageLayout
       title="Cardápio"
       icon={UtensilsCrossed}
+      guide={loadGuide}
       mainClassName="px-4 pb-20 pt-5 sm:px-6 md:pb-10 lg:px-8 lg:pt-[26px]"
       subtitle="Pratos e itens que o cliente vê no app"
     >
       <div className="mx-auto max-w-[1180px]">
         <div
           role="tablist"
+          data-guide="abas"
           aria-label="Seções do cardápio"
           className="mb-4 inline-flex rounded-xl border border-border bg-card p-1"
         >
@@ -604,6 +609,7 @@ function MenuManagementContent() {
             <Button
               type="button"
               variant="outline"
+              data-guide="previa"
               onClick={() => setShowPreview(true)}
               className="h-[34px] flex-1 cursor-pointer rounded-[9px] border-border bg-card px-3 text-[12.5px] font-bold text-foreground shadow-none transition-colors hover:border-brand-200 dark:hover:border-brand-800 hover:bg-card hover:text-brand-500 sm:flex-none"
             >
@@ -625,6 +631,7 @@ function MenuManagementContent() {
             <Button
               type="button"
               variant="outline"
+              data-guide="duplicar"
               onClick={() => setIsDuplicateMode((prev) => !prev)}
               disabled={
                 !!duplicatingProductId ||
@@ -642,6 +649,7 @@ function MenuManagementContent() {
             </Button>
 
             <Button
+              data-guide="adicionar-prato"
               onClick={() => {
                 resetImageState();
                 handleOpenCreateModal();

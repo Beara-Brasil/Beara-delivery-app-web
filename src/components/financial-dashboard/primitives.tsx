@@ -15,12 +15,15 @@ export const cardClass =
 export function BandTitle({
   children,
   hint,
+  guide,
 }: {
   children: ReactNode;
   hint?: ReactNode;
+  /** Marca do item na Ajuda (data-guide). */
+  guide?: string;
 }) {
   return (
-    <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2">
+    <div data-guide={guide} className="mb-2 flex flex-wrap items-baseline justify-between gap-2">
       <h2 className="text-[13px] font-extrabold text-foreground">{children}</h2>
       {hint && (
         <span className="text-[11px] font-semibold text-muted-foreground">{hint}</span>
@@ -88,15 +91,18 @@ export function MetricCard({
   sub,
   delta,
   emphasis = false,
+  guide,
 }: {
   label: string;
   value: ReactNode;
   sub?: ReactNode;
   delta?: ReactNode;
   emphasis?: boolean;
+  /** Marca do item na Ajuda (data-guide). */
+  guide?: string;
 }) {
   return (
-    <div className={cn(cardClass, emphasis && "border-brand-200 dark:border-brand-800 bg-brand-50 dark:bg-brand-950/40")}>
+    <div data-guide={guide} className={cn(cardClass, emphasis && "border-brand-200 dark:border-brand-800 bg-brand-50 dark:bg-brand-950/40")}>
       <div className="flex items-baseline justify-between gap-2">
         <span className="text-[11.5px] font-semibold text-muted-foreground">
           {label}

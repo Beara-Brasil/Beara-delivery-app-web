@@ -59,6 +59,9 @@ const FILTER_OPTIONS: { value: FilterStatus; label: string }[] = [
   { value: "CANCELED", label: "Cancelado" },
 ]
 
+// A Ajuda com o Bili: o texto só baixa quando a pessoa toca no botão.
+const loadGuide = () => import("./guide").then((mod) => mod.ordersGuide);
+
 export default function OrdersPage() {
   const { isAuthenticated } = useAuthStore()
   const companyId = useAuthStore((state) => state.user?.companyId ?? null)
@@ -118,6 +121,7 @@ export default function OrdersPage() {
     <AdminPageLayout
       title="Pedidos"
       icon={ClipboardList}
+      guide={loadGuide}
       mainClassName="p-4 pb-20 sm:p-6 md:pb-10 lg:px-8"
       action={{
         label: "Atualizar",
@@ -131,12 +135,12 @@ export default function OrdersPage() {
           {/* Summary cards */}
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
             {[
-              { label: "Total", value: counts.total, color: "text-foreground" },
-              { label: "Em andamento", value: counts.pending, color: "text-brand-600 dark:text-brand-400" },
-              { label: "Concluídos", value: counts.completed, color: "text-green-600 dark:text-green-400" },
-              { label: "Cancelados", value: counts.canceled, color: "text-red-600 dark:text-red-400" },
-            ].map(({ label, value, color }) => (
-              <div key={label} className="bg-card rounded-xl border border-border p-4">
+              { label: "Total", guide: "total", value: counts.total, color: "text-foreground" },
+              { label: "Em andamento", guide: "em-andamento", value: counts.pending, color: "text-brand-600 dark:text-brand-400" },
+              { label: "Concluídos", guide: "concluidos", value: counts.completed, color: "text-green-600 dark:text-green-400" },
+              { label: "Cancelados", guide: "cancelados", value: counts.canceled, color: "text-red-600 dark:text-red-400" },
+            ].map(({ label, guide, value, color }) => (
+              <div key={label} data-guide={guide} className="bg-card rounded-xl border border-border p-4">
                 <p className="text-xs text-muted-foreground mb-1">{label}</p>
                 <p className={`text-2xl font-bold ${color}`}>{value}</p>
               </div>
@@ -149,7 +153,10 @@ export default function OrdersPage() {
               value={filterStatus}
               onValueChange={(v) => setFilterStatus(v as FilterStatus)}
             >
-              <SelectTrigger className="w-full rounded-xl sm:w-52">
+              <SelectTrigger
+                data-guide="filtro-de-status"
+                className="w-full rounded-xl sm:w-52"
+              >
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>

@@ -147,6 +147,7 @@ export function AdminDishCard({
             {/* Disponibilidade como switch: deixa claro que liga/desliga o
               prato no app, em vez de parecer so um rotulo de status. */}
             <label
+              data-guide={duplicateMode ? undefined : "disponivel"}
               title={
                 isAvailable
                   ? "Clique para desativar este prato"
@@ -197,6 +198,8 @@ export function AdminDishCard({
           )}
           <button
             type="button"
+            // No modo Duplicar o botão some da vista, mas segue ocupando espaço.
+            data-guide={duplicateMode ? undefined : "editar-prato"}
             onClick={() => onEdit?.(dish)}
             disabled={!onEdit}
             aria-label={`Editar ${dish.name}`}
