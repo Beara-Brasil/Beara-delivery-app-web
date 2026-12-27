@@ -14,7 +14,7 @@ import { hasRoutePermission } from "@/utils/permissions";
  * design virou "endereço da loja": o restaurante não configura área nem
  * taxa, o frete é a regra fixa do back calculada a partir do endereço.
  */
-export type StoreSetupStepId = "menu" | "address" | "hours" | "mercado-pago";
+export type StoreSetupStepId = "menu" | "address" | "mercado-pago" | "hours";
 
 export interface StoreSetupStep {
   id: StoreSetupStepId;
@@ -56,21 +56,23 @@ const STEP_DEFINITIONS: Omit<StoreSetupStep, "done" | "canComplete">[] = [
     href: "/company-profile",
   },
   {
-    id: "hours",
-    title: "Definir horário de funcionamento",
-    short: "horário de funcionamento",
-    description:
-      "Os clientes só conseguem pedir nos horários em que a loja está aberta.",
-    cta: "Definir",
-    href: "/company-profile",
-  },
-  {
     id: "mercado-pago",
     title: "Conectar conta Mercado Pago",
     short: "conta Mercado Pago",
     description: "Necessário para receber pagamentos por Pix e cartão pelo app.",
     cta: "Conectar",
     href: "/financial-management/settings",
+  },
+  // O horário fica por último de propósito: com um dia salvo, a loja passa a
+  // aceitar pedidos. A ordem é só a da lista, nenhum passo trava o outro.
+  {
+    id: "hours",
+    title: "Definir horário de funcionamento",
+    short: "horário de funcionamento",
+    description:
+      "Depois de salvar, a loja passa a aceitar pedidos nesses horários. Deixe para quando estiver tudo pronto.",
+    cta: "Definir",
+    href: "/company-profile",
   },
 ];
 

@@ -78,7 +78,7 @@ describe("Aviso de cadastro incompleto", () => {
 
     expect(await screen.findByText("Cadastro incompleto")).toBeInTheDocument();
     expect(
-      screen.getByText(/falta horário de funcionamento e conta Mercado Pago/),
+      screen.getByText(/falta conta Mercado Pago e horário de funcionamento/),
     ).toBeInTheDocument();
     expect(screen.queryByText(/oculta/i)).not.toBeInTheDocument();
   });
@@ -97,6 +97,10 @@ describe("Aviso de cadastro incompleto", () => {
       "href",
       "/company-profile",
     );
+    // Salvar o horário faz a loja aceitar pedidos: o passo avisa antes do toque.
+    expect(
+      screen.getByText(/Depois de salvar, a loja passa a aceitar pedidos/),
+    ).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Conectar" })).toHaveAttribute(
       "href",
       "/financial-management/settings",
