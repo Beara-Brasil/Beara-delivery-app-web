@@ -16,8 +16,7 @@ export const companyProfileGuide: PageGuide = {
     {
       target: "pagina-publica",
       title: "Ver página pública",
-      what: "Abre a página da loja do jeito que o cliente vê.",
-      why: "é bom conferir depois de cada mudança.",
+      what: "Abre a página da loja do jeito que o cliente vê. Confira depois de cada mudança.",
     },
     {
       target: "capa-e-logo",
@@ -59,8 +58,7 @@ export const companyProfileGuide: PageGuide = {
     {
       target: "formas-de-pagamento",
       title: "Formas de Pagamento",
-      what: "Marque só o que você aceita na entrega ou na retirada. O cliente só vê as marcadas.",
-      why: "o pagamento online é à parte e se liga em Configurações.",
+      what: "Marque só o que você aceita na entrega ou na retirada. O cliente só vê as marcadas. O pagamento online é à parte e se liga em Configurações.",
     },
     {
       target: "endereco",

@@ -9,7 +9,10 @@ export interface PageGuideItem {
   title: string;
   /** O que é. */
   what: string;
-  /** Por que existe. */
+  /**
+   * Por que existe ou o que a pessoa ganha. Precisa responder "por quê?".
+   * Dica, regra ou passo a seguir é informação: vai no `what`, sem rótulo.
+   */
   why?: string;
   /** O que dá errado se a pessoa não souber. */
   warning?: string;

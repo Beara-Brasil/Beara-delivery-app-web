@@ -20,8 +20,8 @@ export const teamGuide: PageGuide = {
     {
       target: "convidar",
       title: "Gerente",
-      what: "É uma das funções do convite. Cuida do cardápio, da equipe, da cozinha e do financeiro.",
-      why: "ajuda a tocar a loja, mas não abre o Perfil da Empresa.",
+      what: "É uma das funções do convite. Cuida do cardápio, da equipe, da cozinha e do financeiro. Não abre o Perfil da Empresa.",
+      why: "ajuda a tocar a loja quando você não está.",
     },
     {
       target: "convidar",
@@ -32,8 +32,8 @@ export const teamGuide: PageGuide = {
     {
       target: "convidar",
       title: "Financeiro",
-      what: "Vê o caixa, os pagamentos, os pedidos, os clientes e os resultados.",
-      why: "não mexe no cardápio nem na equipe.",
+      what: "Vê o caixa, os pagamentos, os pedidos, os clientes e os resultados. Não mexe no cardápio nem na equipe.",
+      why: "alguém cuida das contas sem mexer no resto da loja.",
     },
     {
       target: "remover",

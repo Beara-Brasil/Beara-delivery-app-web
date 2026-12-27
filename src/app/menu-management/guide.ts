@@ -17,8 +17,7 @@ export const menuGuide: PageGuide = {
     {
       target: "abas",
       title: "Pratos e Ingredientes",
-      what: "Pratos é o que o cliente compra. Ingredientes é o que você gasta para fazer.",
-      why: "controlar ingredientes é opcional. Dá para vender só com os pratos.",
+      what: "Pratos é o que o cliente compra. Ingredientes é o que você gasta para fazer. Controlar ingredientes é opcional: dá para vender só com os pratos.",
     },
     // Aba Pratos
     {
@@ -29,8 +28,8 @@ export const menuGuide: PageGuide = {
     {
       target: "duplicar",
       title: "Duplicar",
-      what: "Copia um prato com tamanhos, complementos e foto. Toque aqui e depois no prato.",
-      why: "a cópia já vem indisponível, para você trocar o nome antes de vender.",
+      what: "Copia um prato com tamanhos, complementos e foto. Toque aqui e depois no prato. A cópia já vem indisponível, para você trocar o nome antes de vender.",
+      why: "poupa tempo quando um prato é parecido com outro.",
     },
     {
       target: "adicionar-prato",
@@ -42,8 +41,8 @@ export const menuGuide: PageGuide = {
     {
       target: "adicionar-prato",
       title: "Qtd. Estoque",
-      what: "É quantos você tem para vender. Cada pedido desconta sozinho, e pedido cancelado devolve.",
-      why: "evita vender o que acabou. Se você faz na hora, marque Não controlo estoque deste prato.",
+      what: "É quantos você tem para vender. Cada pedido desconta sozinho, e pedido cancelado devolve. Se você faz na hora, marque Não controlo estoque deste prato.",
+      why: "evita vender o que acabou.",
     },
     {
       target: "adicionar-prato",
@@ -55,14 +54,13 @@ export const menuGuide: PageGuide = {
     {
       target: "adicionar-prato",
       title: "Sabores por pizza",
-      what: "Em Tamanhos, diz quantos sabores o cliente pode escolher naquela pizza.",
-      why: "para dividir, as outras pizzas da categoria precisam ter um tamanho com o mesmo nome.",
+      what: "Em Tamanhos, diz quantos sabores o cliente pode escolher naquela pizza. Para dividir, as outras pizzas da categoria precisam ter um tamanho com o mesmo nome.",
     },
     {
       target: "adicionar-prato",
       title: "Proporção da receita e massa",
-      what: "Em Tamanhos, a proporção é quanto da receita inteira aquele tamanho gasta. Baixar massa desconta uma massa por pizza, mesmo meio a meio.",
-      why: "só importa para quem controla ingredientes.",
+      what: "Em Tamanhos, a proporção é quanto da receita inteira aquele tamanho gasta. Baixar massa desconta uma massa por pizza, mesmo meio a meio. Só importa para quem controla ingredientes.",
+      why: "a pizza pequena gasta menos que a grande.",
     },
     {
       target: "adicionar-prato",
@@ -115,8 +113,8 @@ export const menuGuide: PageGuide = {
     {
       target: "saldo-do-ingrediente",
       title: "Saldo do ingrediente",
-      what: "É o que ainda resta. Diminui sozinho quando vende um prato ligado a ele.",
-      why: "quando chegar compra nova, toque em Editar e atualize o número.",
+      what: "É o que ainda resta. Diminui sozinho quando vende um prato ligado a ele. Quando chegar compra nova, toque em Editar e atualize o número.",
+      why: "dá para ver o que está acabando antes de faltar.",
     },
   ],
 };

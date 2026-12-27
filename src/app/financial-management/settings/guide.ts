@@ -26,8 +26,7 @@ export const settingsGuide: PageGuide = {
     {
       target: "por-operacao",
       title: "Customização por operação",
-      what: "Escolhe uma forma diferente para suprimento, venda, reembolso ou sangria.",
-      why: "a sangria vem sem forma marcada, para você dizer de onde o dinheiro sai.",
+      what: "Escolhe uma forma diferente para suprimento, venda, reembolso ou sangria. A sangria vem sem forma marcada, para você dizer de onde o dinheiro sai.",
     },
     {
       target: "confirmar-fechamento",

@@ -27,21 +27,20 @@ export const financeGuide: PageGuide = {
     {
       target: "pendente",
       title: "Pendente",
-      what: "O pagamento ainda não foi confirmado.",
-      why: "enquanto estiver assim, ele não entra no caixa.",
+      what: "O pagamento ainda não foi confirmado. Enquanto estiver assim, ele não entra no caixa.",
     },
     {
       target: "alterar-forma",
       title: "Alterar",
       what: "Troca a forma de um pagamento pendente. Exemplo: o cliente disse cartão e pagou em dinheiro.",
-      why: "a venda entra no caixa na forma que estiver aqui.",
+      why: "a venda entra no caixa na forma que está aqui. Se estiver errada, a gaveta não bate.",
       warning: "troque antes de confirmar. Depois não dá mais.",
     },
     {
       target: "confirmar",
       title: "Confirmar",
       what: "Toque quando o dinheiro entrou de verdade.",
-      why: "o pagamento fica concluído e, com o caixa aberto, a venda entra no caixa sozinha.",
+      why: "é a confirmação que leva a venda para o caixa, se ele estiver aberto.",
     },
     {
       target: "confirmar",

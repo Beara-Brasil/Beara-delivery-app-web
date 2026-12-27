@@ -32,8 +32,7 @@ export const categoriesGuide: PageGuide = {
     {
       target: "sem-itens",
       title: "Sem itens",
-      what: "A categoria ainda não tem prato, então o cliente não vê.",
-      why: "para ela aparecer, escolha essa categoria em um prato do Cardápio.",
+      what: "A categoria ainda não tem prato, então o cliente não vê. Para ela aparecer, escolha essa categoria em um prato do Cardápio.",
     },
     {
       target: "remover-categoria",

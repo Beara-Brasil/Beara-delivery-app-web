@@ -18,14 +18,12 @@ export const ordersGuide: PageGuide = {
     {
       target: "em-andamento",
       title: "Em andamento",
-      what: "Junta os pedidos recebidos, os que aguardam pagamento, os que estão em produção e os prontos.",
-      why: "são os que ainda não terminaram.",
+      what: "São os que ainda não terminaram: recebidos, aguardando pagamento, em produção e prontos.",
     },
     {
       target: "concluidos",
       title: "Concluídos",
-      what: "São os que já foram entregues ou retirados.",
-      why: "só pedido concluído conta como receita no Dashboard.",
+      what: "São os que já foram entregues ou retirados. Só eles contam como receita no Dashboard.",
     },
     {
       target: "cancelados",
@@ -41,7 +39,7 @@ export const ordersGuide: PageGuide = {
       target: "filtro-de-status",
       title: "Aguard. Pagamento",
       what: "O cliente escolheu pagar online e o pagamento ainda não foi aprovado.",
-      why: "o pedido só vai para a cozinha depois da aprovação.",
+      why: "assim a cozinha não começa um pedido que ainda não foi pago.",
     },
     {
       target: "filtro-de-status",

@@ -13,14 +13,12 @@ export const customersGuide: PageGuide = {
     {
       target: "total-de-clientes",
       title: "Total de clientes",
-      what: "Conta quem já teve um pedido concluído nesta loja.",
-      why: "quem só começou um pedido, ou cancelou, ainda não aparece.",
+      what: "Conta quem já teve um pedido concluído nesta loja. Quem só começou um pedido, ou cancelou, ainda não aparece.",
     },
     {
       target: "busca",
       title: "Busca",
-      what: "Procura por nome, e-mail ou telefone, mas só entre os clientes da página aberta.",
-      why: "se não achar, passe para a próxima página e procure de novo.",
+      what: "Procura por nome, e-mail ou telefone, mas só entre os clientes da página aberta. Se não achar, passe para a próxima página e procure de novo.",
     },
     {
       target: "ativo-e-inativo",

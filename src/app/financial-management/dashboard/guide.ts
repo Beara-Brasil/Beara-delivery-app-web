@@ -16,19 +16,19 @@ export const dashboardGuide: PageGuide = {
       target: "periodo",
       title: "Período",
       what: "Escolha de quando são os números: hoje, 7 dias, o mês ou as datas que você quiser.",
-      why: "o resultado de um dia fraco pode ser bom na semana.",
+      why: "olhar só um dia engana. Um dia fraco pode estar em uma semana boa.",
     },
     {
       target: "precisa-de-atencao",
       title: "Precisa de atenção",
-      what: "Mostra pagamentos que ninguém confirmou e o caixa que está aberto. Toque para ir até lá.",
-      why: "esquecidos, eles bagunçam a conta do dia. Caixa aberto há mais de 12 horas fica em destaque.",
+      what: "Mostra pagamentos que ninguém confirmou e o caixa que está aberto. Toque para ir até lá. Caixa aberto há mais de 12 horas fica em destaque.",
+      why: "esquecidos, eles bagunçam a conta do dia.",
     },
     {
       target: "comparacao",
       title: "Comparação",
       what: "A porcentagem ao lado do número compara com o período anterior do mesmo tamanho. Um traço quer dizer que não há com o que comparar.",
-      why: "mostra se a loja melhorou ou piorou.",
+      why: "o número sozinho não diz se a loja melhorou ou piorou.",
     },
     {
       target: "margem",
@@ -51,8 +51,8 @@ export const dashboardGuide: PageGuide = {
     {
       target: "cancelamento",
       title: "Taxa de cancelamento",
-      what: "Mostra quantos pedidos foram cancelados no período.",
-      why: "se subir, procure o motivo: item em falta, demora, endereço errado.",
+      what: "Mostra quantos pedidos foram cancelados no período. Se subir, procure o motivo: item em falta, demora, endereço errado.",
+      why: "pedido cancelado é venda perdida.",
     },
     {
       target: "receita-presa",
@@ -76,7 +76,7 @@ export const dashboardGuide: PageGuide = {
       target: "top-produtos",
       title: "Top produtos",
       what: "São os 5 produtos mais vendidos no período, com a quantidade de cada um.",
-      why: "são os que não podem faltar.",
+      why: "são os que mais saem, então não podem faltar.",
     },
   ],
 };
