@@ -60,14 +60,11 @@ describe("Content Security Policy (LDMF-426)", () => {
       expect(csp).toMatch(/img-src [^;]*https:\/\/vercel\.com/);
     });
 
-    it("cobre origens de conexão (Sentry, Nominatim, BigDataCloud, BrasilAPI, ViaCEP, IBGE, socket)", () => {
+    it("cobre origens de conexão (Nominatim, BigDataCloud, BrasilAPI, ViaCEP, IBGE, socket)", () => {
       const csp = buildContentSecurityPolicy();
       expect(csp).toMatch(/connect-src [^;]*'self'/);
       expect(csp).toMatch(/connect-src [^;]*https:\/\/bearsystem\.tech/);
       expect(csp).toMatch(/connect-src [^;]*wss:\/\/bearsystem\.tech/);
-      expect(csp).toMatch(/connect-src [^;]*https:\/\/\*\.ingest\.sentry\.io/);
-      expect(csp).toMatch(/connect-src [^;]*https:\/\/\*\.sentry\.io/);
-      expect(csp).toMatch(/connect-src [^;]*https:\/\/sentry\.io/);
       expect(csp).toMatch(/connect-src [^;]*https:\/\/nominatim\.openstreetmap\.org/);
       expect(csp).toMatch(/connect-src [^;]*https:\/\/api\.bigdatacloud\.net/);
       expect(csp).toMatch(/connect-src [^;]*https:\/\/\*\.bigdatacloud\.net/);
@@ -79,12 +76,6 @@ describe("Content Security Policy (LDMF-426)", () => {
       expect(csp).toMatch(/connect-src [^;]*https:\/\/vercel\.live/);
       expect(csp).toMatch(/connect-src [^;]*https:\/\/\*\.pusher\.com/);
       expect(csp).toMatch(/connect-src [^;]*wss:\/\/\*\.pusher\.com/);
-    });
-
-    it("suporta worker blob para Sentry Replay", () => {
-      const csp = buildContentSecurityPolicy();
-      expect(csp).toMatch(/worker-src [^;]*'self'/);
-      expect(csp).toMatch(/worker-src [^;]*blob:/);
     });
 
     it("suporta sons de notificação em media-src", () => {
