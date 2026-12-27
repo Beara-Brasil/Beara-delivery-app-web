@@ -72,7 +72,10 @@ function CategoryStatusToggle({
 }) {
   if (count === 0) {
     return (
-      <span className="inline-flex rounded-[6px] bg-muted px-2 py-0.5 text-[10.5px] font-bold text-muted-foreground">
+      <span
+        data-guide="sem-itens"
+        className="inline-flex rounded-[6px] bg-muted px-2 py-0.5 text-[10.5px] font-bold text-muted-foreground"
+      >
         Sem itens
       </span>
     );
@@ -80,6 +83,7 @@ function CategoryStatusToggle({
 
   return (
     <label
+      data-guide="ativa-ou-oculta"
       title={
         active
           ? "Esconder categoria do app (deixa os itens indisponíveis)"
@@ -147,6 +151,9 @@ function ReorderControl({
     </div>
   );
 }
+
+// A Ajuda com o Bili: o texto só baixa quando a pessoa toca no botão.
+const loadGuide = () => import("./guide").then((mod) => mod.categoriesGuide);
 
 function CategoryManagementContent() {
   const {
@@ -263,6 +270,7 @@ function CategoryManagementContent() {
     <AdminPageLayout
       title="Categorias"
       icon={LayoutGrid}
+      guide={loadGuide}
       mainClassName="p-4 pb-20 sm:p-6 md:pb-10 lg:px-8"
     >
       <div className="mx-auto max-w-7xl">
@@ -281,6 +289,7 @@ function CategoryManagementContent() {
             {canReorder && (
               <button
                 type="button"
+                data-guide="ordenar"
                 onClick={toggleReorderMode}
                 disabled={isSearching && !isReorderMode}
                 title={
@@ -319,6 +328,7 @@ function CategoryManagementContent() {
             </span>
             {/* Desceu do header (LDMF-393): lá fica só o botão único. */}
             <Button
+              data-guide="adicionar-categoria"
               onClick={handleOpenCreateModal}
               className="h-[34px] w-full cursor-pointer rounded-xl bg-brand-500 px-4 text-[12.5px] font-extrabold text-white shadow-[0_4px_12px_var(--tw-shadow-color)] shadow-brand-500/25 hover:bg-brand-600 sm:ml-1 sm:w-auto"
             >
@@ -498,6 +508,7 @@ function CategoryManagementContent() {
                             <Button
                               variant="ghost"
                               size="icon"
+                              data-guide="remover-categoria"
                               onClick={() => handleRequestDelete(category)}
                               className="h-7 w-7 cursor-pointer rounded-[7px] bg-red-50 dark:bg-red-950/40 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/40 hover:text-red-600 dark:hover:text-red-400"
                               aria-label={`Remover ${category.name}`}
@@ -542,7 +553,10 @@ function CategoryManagementContent() {
           </section>
 
           <aside className="rounded-xl border border-border bg-card p-3.5 md:max-h-full md:overflow-y-auto">
-            <div className="flex items-center justify-between gap-3">
+            <div
+              data-guide="previa"
+              className="flex items-center justify-between gap-3"
+            >
               <div>
                 <h2 className="text-[13px] font-extrabold text-foreground">
                   Prévia no app
