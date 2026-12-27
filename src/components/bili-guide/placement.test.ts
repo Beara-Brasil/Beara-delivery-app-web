@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { placeGuide, type Box } from "./placement";
+import { gapBelowHeader, placeGuide, type Box } from "./placement";
 
 const VIEWS = [
   { width: 320, height: 568 },
@@ -119,5 +119,40 @@ describe("placeGuide", () => {
     expect(pose).toBeNull();
     expect(bili).toEqual({ x: 122, y: 166.5 });
     expect(block).toEqual({ x: 10, y: 346.5 });
+  });
+});
+
+describe("gapBelowHeader", () => {
+  const view = { width: 360, height: 673 };
+  const bili = { width: 123, height: 180 };
+  const block = { width: 340, height: 210 };
+  const header = 60;
+  // Botão Duplicar do Cardápio, na metade direita da tela.
+  const duplicar = { x: 171, y: 400, width: 185, height: 52 };
+
+  it("com o Bili ao lado, ele não cobre o cabeçalho", () => {
+    const gap = gapBelowHeader({ target: duplicar, view, block, bili, header });
+    const target = { ...duplicar, y: header + gap };
+    const placement = placeGuide({ target, view, block, bili });
+
+    expect(placement.pose).toBe("pointSide");
+    expect(placement.bili!.y).toBeGreaterThanOrEqual(header);
+    expect(placement.block.y + block.height).toBeLessThanOrEqual(view.height);
+  });
+
+  it("item largo, ou tela sem altura, continua logo abaixo do cabeçalho", () => {
+    const largo = { ...duplicar, x: 10, width: 340 };
+    expect(
+      gapBelowHeader({ target: largo, view, block, bili, header }),
+    ).toBe(16);
+    expect(
+      gapBelowHeader({
+        target: duplicar,
+        view: { width: 360, height: 450 },
+        block,
+        bili,
+        header,
+      }),
+    ).toBe(16);
   });
 });
