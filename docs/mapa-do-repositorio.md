@@ -44,6 +44,7 @@ docs/               Esta documentação
 | Buscar dado para a tela | um hook em `src/hooks/` com TanStack Query |
 | Escrever uma regra sem tela (cálculo, validação) | `src/lib/`, com teste ao lado |
 | Fazer um componente reaproveitável | `src/components/<nome>/index.tsx` |
+| Dar uma Ajuda com o Bili a uma tela | `guide.ts` ao lado da `page.tsx`, `data-guide` nos itens e a prop `guide` do `AdminPageLayout` (exemplo: Caixa) |
 
 **Imports:** use o caminho do arquivo, por exemplo
 `import { useCartActions } from "@/hooks/use-cart-actions"`. O barrel
@@ -88,6 +89,11 @@ O acesso vem de `src/middleware.ts`. "Visitante" é quem não fez login.
 As telas de gestão usam a casca `AdminPageLayout`
 (`src/components/admin-page-layout`) com o menu lateral
 `sidebar-menu-management`, que no PC recolhe para só ícones.
+
+O botão Ajuda dessa casca abre um modal ou, nas telas que passam a prop
+`guide`, o Bili (`src/components/bili-guide`), que anda até cada item e
+explica o que é. O texto fica em `guide.ts`, ao lado da `page.tsx`, e cada
+item explicado leva `data-guide` na tela. Hoje só o Caixa tem guia.
 
 As telas do cliente com o cabeçalho fixo (`MainHeader`) ganham no PC o menu
 lateral `app-nav-rail`, com os mesmos destinos da barra de baixo do celular
