@@ -1,3 +1,4 @@
+import { withSentryConfig } from '@sentry/nextjs/config';
 import { defaultApiUrl } from './src/lib/api-defaults.mjs';
 
 /**
@@ -263,4 +264,25 @@ const nextConfig = {
   },
 };
 
-export default nextConfig;
+export default withSentryConfig(nextConfig, {
+  org: process.env.SENTRY_ORG ?? 'beara',
+  project: process.env.SENTRY_PROJECT ?? 'beara-delivery-web-front',
+  authToken: process.env.SENTRY_AUTH_TOKEN,
+  silent: !process.env.CI,
+  widenClientFileUpload: true,
+  // Source map vai pro Sentry e sai do deploy: o codigo-fonte nao fica
+  // publico no site.
+  sourcemaps: {
+    deleteSourcemapsAfterUpload: true,
+  },
+  // Eventos passam por /monitoring no proprio dominio para evitar bloqueio
+  // por extensoes de anuncio (tambem dispensa abrir sentry.io na CSP).
+  tunnelRoute: '/monitoring',
+  // Sem tracing (sem tracesSampleRate) nem debug no bundle.
+  webpack: {
+    treeshake: {
+      removeDebugLogging: true,
+      removeTracing: true,
+    },
+  },
+});
