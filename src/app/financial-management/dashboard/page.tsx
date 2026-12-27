@@ -19,6 +19,9 @@ import { PeriodSelector } from "@/components/financial-dashboard/period-selector
 import { useFinancialDashboard } from "@/hooks/use-financial-dashboard";
 import { LayoutDashboard } from "lucide-react";
 
+// A Ajuda com o Bili: o texto só baixa quando a pessoa toca no botão.
+const loadGuide = () => import("./guide").then((mod) => mod.dashboardGuide);
+
 export default function FinancialDashboardPage() {
   const dashboard = useFinancialDashboard();
 
@@ -26,6 +29,7 @@ export default function FinancialDashboardPage() {
     <AdminPageLayout
       title="Dashboard"
       icon={LayoutDashboard}
+      guide={loadGuide}
       mainClassName="p-4 pb-20 sm:p-6 md:pb-10 lg:px-8"
       action={{
         label: "Atualizar",

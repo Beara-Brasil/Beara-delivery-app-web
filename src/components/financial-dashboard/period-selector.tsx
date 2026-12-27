@@ -39,7 +39,7 @@ export function PeriodSelector({
     customRange.from > customRange.to;
 
   return (
-    <div className="mb-3.5">
+    <div className="mb-3.5" data-guide="periodo">
       <div className="flex flex-wrap items-center gap-1.5">
         {ORDER.map((option) => (
           <button

@@ -74,6 +74,7 @@ function PreferenceRow({
   description,
   control,
   inline = false,
+  guide,
 }: {
   id: string;
   title: string;
@@ -81,9 +82,12 @@ function PreferenceRow({
   control: ReactNode;
   /** Controle compacto (toggle): fica à direita até no mobile. */
   inline?: boolean;
+  /** Marca do item na Ajuda (data-guide). */
+  guide: string;
 }) {
   return (
     <div
+      data-guide={guide}
       className={
         inline
           ? "grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4 border-b border-border px-4 py-3 last:border-b-0 sm:px-5"
@@ -105,6 +109,9 @@ function PreferenceRow({
     </div>
   );
 }
+
+// A Ajuda com o Bili: o texto só baixa quando a pessoa toca no botão.
+const loadGuide = () => import("./guide").then((mod) => mod.settingsGuide);
 
 export default function SettingsPage() {
   const {
@@ -139,6 +146,7 @@ export default function SettingsPage() {
     <AdminPageLayout
       title="Configurações"
       icon={Settings}
+      guide={loadGuide}
       mainClassName="p-4 pb-20 sm:p-6 md:pb-10 lg:px-8"
       subtitle="Preferências de operação do caixa."
       action={{
@@ -152,7 +160,10 @@ export default function SettingsPage() {
     >
       <div className="mx-auto max-w-2xl space-y-4">
 
-        <div className="flex items-start gap-2 rounded-lg border border-border bg-card px-3 py-2.5 text-[12.5px] text-muted-foreground">
+        <div
+          data-guide="preferencias-locais"
+          className="flex items-start gap-2 rounded-lg border border-border bg-card px-3 py-2.5 text-[12.5px] text-muted-foreground"
+        >
           <Monitor className="mt-0.5 h-3.5 w-3.5 shrink-0" />
           <span>
             Preferências locais: valem apenas{" "}
@@ -193,6 +204,7 @@ export default function SettingsPage() {
 
           <PreferenceRow
             id="default-payment-method"
+            guide="metodo-padrao"
             title="Método de pagamento padrão"
             description="Vale pras operações sem customização. A sangria sempre abre sem método por padrão."
             control={
@@ -227,6 +239,7 @@ export default function SettingsPage() {
           <div className="border-b border-border">
             <button
               type="button"
+              data-guide="por-operacao"
               onClick={() => setCustomOpen((open) => !open)}
               aria-expanded={customOpen}
               className="flex w-full items-center gap-2 px-4 py-3 text-left transition-colors hover:bg-muted sm:px-5"
@@ -309,6 +322,7 @@ export default function SettingsPage() {
 
           <PreferenceRow
             id="confirm-before-close"
+            guide="confirmar-fechamento"
             title="Confirmar antes de fechar o caixa"
             description="Exige uma confirmação extra no fechamento. O fechamento não pode ser desfeito."
             inline
@@ -331,7 +345,10 @@ export default function SettingsPage() {
             aria-labelledby="gateway-heading"
             className="overflow-hidden rounded-lg border border-border bg-card"
           >
-            <div className="flex items-center gap-2 border-b border-border px-4 py-3 sm:px-5">
+            <div
+              data-guide="mercado-pago"
+              className="flex items-center gap-2 border-b border-border px-4 py-3 sm:px-5"
+            >
               <CreditCard className="h-4 w-4 shrink-0 text-brand-500" />
               <h2
                 id="gateway-heading"

@@ -133,6 +133,7 @@ function ChangeMethodLink({ onClick }: { onClick: () => void }) {
   return (
     <button
       type="button"
+      data-guide="alterar-forma"
       onClick={onClick}
       className="shrink-0 cursor-pointer text-[10.5px] font-bold text-brand-600 underline-offset-2 hover:underline dark:text-brand-400"
     >
@@ -140,6 +141,9 @@ function ChangeMethodLink({ onClick }: { onClick: () => void }) {
     </button>
   );
 }
+
+// A Ajuda com o Bili: o texto só baixa quando a pessoa toca no botão.
+const loadGuide = () => import("./guide").then((mod) => mod.financeGuide);
 
 export default function FinancePage() {
   const {
@@ -388,6 +392,7 @@ export default function FinancePage() {
     <AdminPageLayout
       title="Pagamentos"
       icon={DollarSign}
+      guide={loadGuide}
       mainClassName="p-4 pb-20 sm:p-6 md:pb-10 lg:px-8"
       action={{
         label: "Atualizar",
@@ -400,7 +405,7 @@ export default function FinancePage() {
         {/* Resumo: total em pagamentos + quebra por método */}
         <section className="mb-3.5 rounded-[13px] border border-border bg-card p-4">
           <div className="flex items-start justify-between gap-3">
-            <div className="min-w-0">
+            <div className="min-w-0" data-guide="total-em-pagamentos">
               <div className="text-[11.5px] font-semibold text-muted-foreground">
                 Total em pagamentos
               </div>
@@ -536,6 +541,7 @@ export default function FinancePage() {
                         </div>
                       </div>
                       <span
+                        data-guide={isPending(payment) ? "pendente" : undefined}
                         className={cn(
                           "w-fit shrink-0 rounded-md px-2 py-0.5 text-[10.5px] font-extrabold",
                           STATUS_BADGE[payment.status],
@@ -551,7 +557,10 @@ export default function FinancePage() {
                           {getPaymentMethodLabel(payment.paymentMethod)}
                         </span>
                         {payment.paymentTiming && (
-                          <span className="rounded bg-muted px-1.5 py-0.5 text-[9.5px] font-normal text-muted-foreground">
+                          <span
+                            data-guide="quando-paga"
+                            className="rounded bg-muted px-1.5 py-0.5 text-[9.5px] font-normal text-muted-foreground"
+                          >
                             {getPaymentTimingLabel
                               ? getPaymentTimingLabel(payment.paymentTiming)
                               : payment.paymentTiming === PaymentTiming.ON_FULFILLMENT
@@ -587,6 +596,7 @@ export default function FinancePage() {
                         {isPending(payment) && (
                           <>
                             <RowActionButton
+                              data-guide="confirmar"
                               onClick={() => openApproveModal(payment)}
                               className="flex flex-1 items-center justify-center gap-1 bg-zinc-900 text-white hover:bg-zinc-800"
                             >
@@ -594,6 +604,7 @@ export default function FinancePage() {
                               Confirmar
                             </RowActionButton>
                             <RowActionButton
+                              data-guide="rejeitar"
                               onClick={() => openRejectModal(payment)}
                               aria-label="Rejeitar"
                               className="flex items-center justify-center gap-1 bg-red-50 px-3 text-red-600 hover:bg-red-100 dark:bg-red-950/40 dark:text-red-400"
@@ -613,6 +624,7 @@ export default function FinancePage() {
                         )}
                         {isCompleted(payment) && (
                           <RowActionButton
+                            data-guide="reembolsar"
                             onClick={() => openRefundModal(payment)}
                             className="flex-1 border border-border bg-card text-foreground hover:bg-muted"
                           >
@@ -668,7 +680,10 @@ export default function FinancePage() {
                           {getPaymentMethodLabel(payment.paymentMethod)}
                         </div>
                         {payment.paymentTiming && (
-                          <div className="truncate text-[10px] text-muted-foreground">
+                          <div
+                            data-guide="quando-paga"
+                            className="truncate text-[10px] text-muted-foreground"
+                          >
                             {getPaymentTimingLabel
                               ? getPaymentTimingLabel(payment.paymentTiming)
                               : payment.paymentTiming === PaymentTiming.ON_FULFILLMENT
@@ -690,6 +705,7 @@ export default function FinancePage() {
                       </span>
 
                       <span
+                        data-guide={isPending(payment) ? "pendente" : undefined}
                         className={cn(
                           "w-fit rounded-md px-2 py-0.5 text-[10.5px] font-extrabold",
                           STATUS_BADGE[payment.status],
@@ -702,6 +718,7 @@ export default function FinancePage() {
                         {isPending(payment) && (
                           <>
                             <RowActionButton
+                              data-guide="confirmar"
                               onClick={() => openApproveModal(payment)}
                               className="flex items-center justify-center gap-1 bg-zinc-900 text-white hover:bg-zinc-800"
                             >
@@ -709,6 +726,7 @@ export default function FinancePage() {
                               Confirmar
                             </RowActionButton>
                             <RowActionButton
+                              data-guide="rejeitar"
                               onClick={() => openRejectModal(payment)}
                               aria-label="Rejeitar"
                               className="flex items-center justify-center bg-red-50 px-2 text-red-600 hover:bg-red-100 dark:bg-red-950/40 dark:text-red-400"
@@ -727,6 +745,7 @@ export default function FinancePage() {
                         )}
                         {isCompleted(payment) && (
                           <RowActionButton
+                            data-guide="reembolsar"
                             onClick={() => openRefundModal(payment)}
                             className="border border-border bg-card text-foreground hover:bg-muted"
                           >
