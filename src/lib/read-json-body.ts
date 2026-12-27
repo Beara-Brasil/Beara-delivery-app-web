@@ -21,7 +21,7 @@ function reject(status: number, message: string): JsonBodyResult {
  *   um `text/plain` montado como JSON logava a vítima na conta do atacante
  *   (login CSRF).
  * - Corpo que não é um objeto JSON responde 400, em vez de derrubar a rota
- *   com 500 (que ia para o Sentry).
+ *   com 500.
  */
 export async function readJsonBody(request: Request): Promise<JsonBodyResult> {
   const mediaType = (request.headers.get("content-type") ?? "")
