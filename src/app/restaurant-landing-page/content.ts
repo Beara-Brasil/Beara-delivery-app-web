@@ -14,7 +14,7 @@ export const NAV_LINKS = [
 
 export const HERO = {
   kicker: ">_ SEJA UM PARCEIRO BEARA",
-  title: "Seu restaurante no app que a cidade já usa.",
+  title: "Coloque seu restaurante na Beara.",
   text: "Receba pedidos de clientes perto de você, com o frete calculado pelo endereço. Você cozinha, o painel organiza os pedidos.",
 } as const;
 
@@ -40,7 +40,7 @@ export const ADVANTAGES = [
   },
   {
     title: "Frete calculado por endereço",
-    text: "O cliente vê o frete antes de pedir, sem você precisar responder um a um.",
+    text: "O sistema calcula o frete pelo endereço do cliente, sem você precisar fazer a conta.",
   },
   {
     title: "Cozinha organizada",
