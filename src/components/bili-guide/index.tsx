@@ -152,6 +152,9 @@ function GuideScene({
 
       const element = item && findTarget(item.target);
       if (element && !instant && !isFixed(element)) {
+        // Primeiro as listas que rolam por dentro (Categorias) e as tabelas
+        // mais largas que a tela; depois a página, com a conta do cabeçalho.
+        element.scrollIntoView?.({ block: "nearest", inline: "nearest" });
         const headerHeight = headerRef.current?.offsetHeight ?? 0;
         const gap = height < 420 ? 6 : 16;
         window.scrollTo(
