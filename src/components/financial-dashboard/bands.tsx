@@ -75,7 +75,7 @@ export function AttentionBand({ dashboard }: { dashboard: Dashboard }) {
 
   return (
     <section className="mb-4">
-      <BandTitle>Precisa de atenção</BandTitle>
+      <BandTitle guide="precisa-de-atencao">Precisa de atenção</BandTitle>
       <div className="flex flex-col gap-2.5">
         {attention.hasPendingPayments && pendingPayments && (
           <LinkCard
@@ -133,7 +133,10 @@ export function ResultBand({ dashboard }: { dashboard: Dashboard }) {
 
   return (
     <section className="mb-4">
-      <BandTitle hint="Comparado ao período anterior equivalente">
+      <BandTitle
+        guide="comparacao"
+        hint="Comparado ao período anterior equivalente"
+      >
         Resultado do período
       </BandTitle>
 
@@ -143,6 +146,7 @@ export function ResultBand({ dashboard }: { dashboard: Dashboard }) {
         <div className="grid grid-cols-1 gap-2.5 sm:[grid-template-columns:repeat(auto-fit,minmax(170px,1fr))]">
           <MetricCard
             label="Margem"
+            guide="margem"
             emphasis
             value={formatPercent(result.margin)}
             sub={
@@ -154,11 +158,13 @@ export function ResultBand({ dashboard }: { dashboard: Dashboard }) {
           />
           <MetricCard
             label="Receita"
+            guide="receita"
             value={formatCurrency(result.revenue)}
             delta={<DeltaBadge value={result.revenueChange} />}
           />
           <MetricCard
             label="Despesas"
+            guide="despesas"
             value={formatCurrency(result.expenses)}
             delta={<DeltaBadge value={result.expensesChange} invert />}
           />
@@ -199,6 +205,7 @@ export function LeaksBand({ dashboard }: { dashboard: Dashboard }) {
         <div className="grid grid-cols-1 gap-2.5 lg:[grid-template-columns:repeat(auto-fit,minmax(240px,1fr))]">
           <MetricCard
             label="Taxa de cancelamento"
+            guide="cancelamento"
             value={formatPercent(leaks.cancellation.rate)}
             sub={
               leaks.cancellation.rate === null
@@ -211,12 +218,16 @@ export function LeaksBand({ dashboard }: { dashboard: Dashboard }) {
 
           <MetricCard
             label="Receita presa"
+            guide="receita-presa"
             value={formatCurrency(leaks.stuckRevenue)}
             sub="Venda feita e ainda não realizada"
           />
 
           <div className={cn(cardClass, "lg:col-span-2")}>
-            <div className="text-[11.5px] font-semibold text-muted-foreground">
+            <div
+              data-guide="composicao-das-despesas"
+              className="text-[11.5px] font-semibold text-muted-foreground"
+            >
               Composição das despesas
             </div>
 
@@ -278,7 +289,10 @@ export function TrendsBand({ dashboard }: { dashboard: Dashboard }) {
       ) : (
         <div className="grid grid-cols-1 gap-2.5 lg:[grid-template-columns:repeat(auto-fit,minmax(300px,1fr))]">
           <div className={cardClass}>
-            <div className="text-[11.5px] font-semibold text-muted-foreground">
+            <div
+              data-guide="receita-por-dia"
+              className="text-[11.5px] font-semibold text-muted-foreground"
+            >
               Receita por dia
             </div>
 
@@ -294,7 +308,10 @@ export function TrendsBand({ dashboard }: { dashboard: Dashboard }) {
           </div>
 
           <div className={cardClass}>
-            <div className="text-[11.5px] font-semibold text-muted-foreground">
+            <div
+              data-guide="top-produtos"
+              className="text-[11.5px] font-semibold text-muted-foreground"
+            >
               Top produtos
             </div>
 

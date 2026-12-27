@@ -1,6 +1,7 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { RotateCcw, Settings } from "lucide-react";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { PageGuide } from "@/components/bili-guide/types";
 import { AdminPageLayout } from "./index";
 
 // Referência estável: o mesmo objeto a cada render.
@@ -222,5 +223,79 @@ describe("AdminPageLayout - header padronizado (LDMF-392)", () => {
     );
 
     expect(screen.queryByRole("button", { name: /^Som / })).not.toBeInTheDocument();
+  });
+});
+
+describe("AdminPageLayout - Ajuda com o Bili", () => {
+  const GUIDE: PageGuide = {
+    intro: { title: "Oi, eu sou o Bili!", what: "Esta é a tela de teste." },
+    items: [],
+  };
+  const helpButton = () =>
+    screen.getByRole("button", { name: "Ajuda sobre esta página" });
+  const renderPage = (guide: () => Promise<PageGuide>, extra?: string) =>
+    render(
+      <AdminPageLayout title="Controle de Caixa" icon={Settings} guide={guide}>
+        conteúdo
+        {extra && <div role="dialog">{extra}</div>}
+      </AdminPageLayout>,
+    );
+
+  beforeEach(() => vi.stubGlobal("scrollTo", vi.fn()));
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("só baixa o guia no toque e abre o Bili no lugar do modal", async () => {
+    const load = vi.fn(async () => GUIDE);
+    renderPage(load);
+    expect(load).not.toHaveBeenCalled();
+
+    fireEvent.click(helpButton());
+    expect(
+      await screen.findByRole("dialog", { name: "Oi, eu sou o Bili!" }),
+    ).toBeInTheDocument();
+    expect(load).toHaveBeenCalledTimes(1);
+    expect(screen.queryByText("Ajuda: Controle de Caixa")).not.toBeInTheDocument();
+  });
+
+  it("toque repetido enquanto baixa não pede de novo", async () => {
+    let finish: (guide: PageGuide) => void = () => {};
+    const load = vi.fn(
+      () => new Promise<PageGuide>((resolve) => (finish = resolve)),
+    );
+    renderPage(load);
+    fireEvent.click(helpButton());
+    expect(helpButton()).toHaveAttribute("aria-busy", "true");
+    fireEvent.click(helpButton());
+    expect(load).toHaveBeenCalledTimes(1);
+
+    await act(async () => finish(GUIDE));
+    expect(await screen.findByRole("dialog")).toBeInTheDocument();
+  });
+
+  it("sem internet, o modal explica e o próximo toque tenta de novo", async () => {
+    const load = vi
+      .fn<() => Promise<PageGuide>>()
+      .mockRejectedValueOnce(new Error("sem rede"))
+      .mockResolvedValue(GUIDE);
+    renderPage(load);
+    fireEvent.click(helpButton());
+    expect(
+      await screen.findByText(/Não foi possível abrir a ajuda/),
+    ).toBeInTheDocument();
+
+    fireEvent.keyDown(screen.getByRole("dialog"), { key: "Escape" });
+    fireEvent.click(helpButton());
+    expect(
+      await screen.findByRole("dialog", { name: "Oi, eu sou o Bili!" }),
+    ).toBeInTheDocument();
+  });
+
+  it("não abre por cima de uma janela aberta enquanto baixava", async () => {
+    renderPage(async () => GUIDE, "Nova entrada");
+    fireEvent.click(helpButton());
+    await vi.waitFor(() =>
+      expect(helpButton()).not.toHaveAttribute("aria-busy"),
+    );
+    expect(screen.queryByText("Oi, eu sou o Bili!")).not.toBeInTheDocument();
   });
 });

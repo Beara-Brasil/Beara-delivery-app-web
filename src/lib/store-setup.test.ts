@@ -41,13 +41,13 @@ function doneById(input: StoreSetupInput) {
 }
 
 describe("passos do cadastro da loja", () => {
-  it("loja nova: os quatro passos pendentes, na ordem do design", () => {
+  it("loja nova: os quatro passos pendentes, com o horário por último", () => {
     const steps = buildStoreSetupSteps(emptyStore);
     expect(steps.map((step) => step.id)).toEqual([
       "menu",
       "address",
-      "hours",
       "mercado-pago",
+      "hours",
     ]);
     expect(steps.every((step) => !step.done)).toBe(true);
   });
@@ -102,6 +102,22 @@ describe("passos do cadastro da loja", () => {
   });
 });
 
+describe("a ordem não trava nenhum passo", () => {
+  it("loja que não usa o Mercado Pago ainda consegue definir o horário", () => {
+    const hours = buildStoreSetupSteps({
+      ...completeStore,
+      restaurant: { Address: [address], onlinePaymentEnabled: false },
+      openingHours: { days: [] },
+    }).at(-1);
+    expect(hours).toMatchObject({
+      id: "hours",
+      done: false,
+      canComplete: true,
+      href: "/company-profile",
+    });
+  });
+});
+
 describe("quem consegue fazer cada passo", () => {
   function canCompleteById(role?: string) {
     return Object.fromEntries(
@@ -143,7 +159,7 @@ describe("quem consegue fazer cada passo", () => {
 describe("frase do que falta", () => {
   it("lista os pendentes com vírgula e 'e' no último", () => {
     expect(formatMissingSteps(buildStoreSetupSteps(emptyStore))).toBe(
-      "cardápio, endereço da loja, horário de funcionamento e conta Mercado Pago",
+      "cardápio, endereço da loja, conta Mercado Pago e horário de funcionamento",
     );
   });
 
@@ -156,7 +172,7 @@ describe("frase do que falta", () => {
           restaurant: { Address: [address], onlinePaymentEnabled: false },
         }),
       ),
-    ).toBe("horário de funcionamento e conta Mercado Pago");
+    ).toBe("conta Mercado Pago e horário de funcionamento");
   });
 
   it("um pendente", () => {

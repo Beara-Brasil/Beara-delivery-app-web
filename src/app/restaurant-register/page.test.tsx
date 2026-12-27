@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import RestaurantRegisterPage from "./page";
+import TermsPage from "../terms/page";
+import RestaurantRegisterPage, { metadata } from "./page";
 
 vi.mock("@/components/beara-delivery/fonts", () => ({
   displayFont: { variable: "font-display-var" },
@@ -159,6 +160,20 @@ describe("RestaurantRegisterPage", () => {
 
     expect(screen.getByRole("link", { name: "Voltar" })).toHaveAttribute("href", "/restaurant-landing-page");
     expect(container.textContent).not.toMatch(/equipe revisa/i);
+  });
+
+  it("mostra a comissão com a mesma regra dos Termos, na tela e na prévia do link", () => {
+    const semQuebras = (texto: string | null) => (texto ?? "").replace(/\s+/g, " ");
+    const cadastro = semQuebras(render(<RestaurantRegisterPage />).container.textContent);
+    const termos = semQuebras(render(<TermsPage />).container.textContent);
+
+    // Se a comissão mudar nos Termos, este teste lembra de mudar o cadastro.
+    const regra = "5% sobre o valor total de cada pedido, incluindo a taxa de entrega";
+    expect(termos).toContain(regra);
+    expect(cadastro).toContain(`${regra}, sem mensalidade nem taxa de adesão`);
+    expect(cadastro).toContain("a taxa do Mercado Pago é à parte");
+    expect(metadata.description).toContain("5% por pedido, sem mensalidade nem taxa de adesão");
+    expect(metadata.description).toContain("Taxa do Mercado Pago à parte");
   });
 
   it("Fazer login abre o modal de login da home (openAuth=true)", () => {

@@ -57,6 +57,9 @@ const INVITABLE_ROLES = (Object.keys(ROLE_LABELS) as StaffRole[]).filter(
   (role) => COURIER_ENABLED || role !== "delivery",
 );
 
+// A Ajuda com o Bili: o texto só baixa quando a pessoa toca no botão.
+const loadGuide = () => import("./guide").then((mod) => mod.teamGuide);
+
 function TeamManagementContent() {
   const currentUser = useAuthStore((state) => state.user);
   const canManageTeam = isManagementRole(currentUser?.role);
@@ -99,6 +102,7 @@ function TeamManagementContent() {
     <AdminPageLayout
       title="Equipe"
       icon={UserCog}
+      guide={loadGuide}
       mainClassName="p-4 pb-20 sm:p-6 md:pb-10 lg:px-8"
       action={{
         label: "Atualizar",
@@ -129,6 +133,7 @@ function TeamManagementContent() {
             )}
             {/* Desceu do header (LDMF-393): lá fica só o botão único. */}
             <Button
+              data-guide="convidar"
               onClick={handleOpenInviteModal}
               className="h-[34px] w-full cursor-pointer rounded-xl bg-brand-500 px-4 text-[12.5px] font-extrabold text-white shadow-[0_4px_12px_var(--tw-shadow-color)] shadow-brand-500/25 hover:bg-brand-600 sm:ml-1 sm:w-auto"
             >
@@ -231,6 +236,7 @@ function TeamManagementContent() {
                         <Button
                           variant="ghost"
                           size="icon"
+                          data-guide="remover"
                           onClick={() => handleRequestRemove(member)}
                           className="h-7 w-7 cursor-pointer rounded-[7px] bg-red-50 dark:bg-red-950/40 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/40 hover:text-red-600 dark:hover:text-red-400"
                           aria-label={`Remover ${member.name}`}

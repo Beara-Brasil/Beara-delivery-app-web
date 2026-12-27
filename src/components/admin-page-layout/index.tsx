@@ -1,5 +1,7 @@
 "use client";
 
+import { BiliGuide, loadBiliGuide } from "@/components/bili-guide/lazy";
+import type { PageGuide, PageGuideLoader } from "@/components/bili-guide/types";
 import { NotificationBell } from "@/components/notifications/notification-bell";
 import { RoleBadge } from "@/components/role-badge";
 import Sidebar from "@/components/sidebar-menu-management";
@@ -20,7 +22,7 @@ import {
   VolumeX,
   type LucideIcon,
 } from "lucide-react";
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useRef, useState } from "react";
 
 /**
  * O botão único do header. Na maioria das telas é o "Atualizar"; o que muda
@@ -49,6 +51,12 @@ interface AdminPageLayoutProps {
   sound?: { enabled: boolean; onToggle: () => void };
   /** Conteúdo do modal de Ajuda. Sem ele, o modal mostra o aviso padrão. */
   help?: ReactNode;
+  /**
+   * Guia da tela, explicado pelo Bili no botão Ajuda (no lugar do modal).
+   * Função que baixa o texto: nem ele nem o Bili pesam na abertura da tela.
+   * Passe uma função do topo do arquivo, com `import()` dentro.
+   */
+  guide?: PageGuideLoader;
   children: ReactNode;
   mainClassName?: string;
   /**
@@ -69,15 +77,43 @@ export function AdminPageLayout({
   action,
   sound,
   help,
+  guide,
   children,
   mainClassName,
   fillViewport = false,
 }: AdminPageLayoutProps) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
+  const [openGuide, setOpenGuide] = useState<PageGuide | null>(null);
+  const [guideLoading, setGuideLoading] = useState(false);
+  const [guideFailed, setGuideFailed] = useState(false);
+  const stickyRef = useRef<HTMLDivElement>(null);
+  const helpButtonRef = useRef<HTMLButtonElement>(null);
   const ActionIcon = action?.icon ?? RefreshCw;
   const actionLabel =
     action?.busy && action.busyLabel ? action.busyLabel : action?.label;
+
+  const handleHelp = async () => {
+    if (!guide) {
+      setHelpOpen(true);
+      return;
+    }
+    if (guideLoading) return;
+    setGuideLoading(true);
+    setGuideFailed(false);
+    try {
+      const [content] = await Promise.all([guide(), loadBiliGuide()]);
+      // Enquanto baixava, a pessoa abriu outra janela: a ajuda não entra por
+      // cima do que ela está digitando.
+      if (document.querySelector('[role="dialog"], [role="alertdialog"]')) return;
+      setOpenGuide(content);
+    } catch {
+      setGuideFailed(true);
+      setHelpOpen(true);
+    } finally {
+      setGuideLoading(false);
+    }
+  };
 
   return (
     <>
@@ -100,7 +136,7 @@ export function AdminPageLayout({
             Cardápio, a camada do card de prato e os ícones dos campos usam
             z-10 e, com o header também em z-10, apareciam por cima dele ao
             rolar; LDMF-495). Abaixo do menu lateral (z-40) e dos modais (z-50). */}
-        <div className="sticky top-0 z-30">
+        <div ref={stickyRef} className="sticky top-0 z-30">
           <StoreSetupNotice />
           <header className="border-b bg-card print:hidden">
             {/* Uma linha só em todas as larguras: o botão da tela vira só
@@ -170,8 +206,10 @@ export function AdminPageLayout({
                   </button>
                 )}
                 <button
+                  ref={helpButtonRef}
                   type="button"
-                  onClick={() => setHelpOpen(true)}
+                  onClick={handleHelp}
+                  aria-busy={guideLoading || undefined}
                   aria-label="Ajuda sobre esta página"
                   title="Ajuda"
                   className={cn(headerButtonClass, "w-9")}
@@ -205,10 +243,21 @@ export function AdminPageLayout({
             <DialogDescription>Como esta página funciona.</DialogDescription>
           </DialogHeader>
           <div className="text-sm text-muted-foreground">
-            {help ?? "O guia desta página ainda está sendo preparado."}
+            {guideFailed
+              ? "Não foi possível abrir a ajuda. Confira a internet e tente de novo."
+              : (help ?? "O guia desta página ainda está sendo preparado.")}
           </div>
         </DialogContent>
       </Dialog>
+
+      {openGuide && (
+        <BiliGuide
+          guide={openGuide}
+          onClose={() => setOpenGuide(null)}
+          headerRef={stickyRef}
+          returnFocusRef={helpButtonRef}
+        />
+      )}
     </>
   );
 }

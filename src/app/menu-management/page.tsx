@@ -2,6 +2,7 @@
 
 import { AdminPageLayout } from "@/components/admin-page-layout";
 import { AdminDish, AdminDishCard } from "@/components/admin-dish-card";
+import { DialogHelpButton } from "@/components/bili-guide/dialog-help-button";
 import { ProductAddOnsPanel } from "@/components/product-add-ons-dialog";
 import { IngredientsPanel } from "@/components/ingredients-panel";
 import { ProductRecipeSection } from "@/components/product-recipe-section";
@@ -73,6 +74,10 @@ const fieldClassName =
 
 const textareaClassName =
   "min-h-[64px] rounded-[10px] border-border bg-card text-xs sm:text-sm shadow-none resize-none focus-visible:ring-1 focus-visible:ring-brand-500";
+
+// A Ajuda com o Bili: o texto só baixa quando a pessoa toca no botão.
+const loadGuide = () => import("./guide").then((mod) => mod.menuGuide);
+const loadDishGuide = () => import("./dish-guide").then((mod) => mod.dishGuide);
 
 function MenuManagementContent() {
   const [selectedImages, setSelectedImages] = useState<File[]>([]);
@@ -540,12 +545,14 @@ function MenuManagementContent() {
     <AdminPageLayout
       title="Cardápio"
       icon={UtensilsCrossed}
+      guide={loadGuide}
       mainClassName="px-4 pb-20 pt-5 sm:px-6 md:pb-10 lg:px-8 lg:pt-[26px]"
       subtitle="Pratos e itens que o cliente vê no app"
     >
       <div className="mx-auto max-w-[1180px]">
         <div
           role="tablist"
+          data-guide="abas"
           aria-label="Seções do cardápio"
           className="mb-4 inline-flex rounded-xl border border-border bg-card p-1"
         >
@@ -604,6 +611,7 @@ function MenuManagementContent() {
             <Button
               type="button"
               variant="outline"
+              data-guide="previa"
               onClick={() => setShowPreview(true)}
               className="h-[34px] flex-1 cursor-pointer rounded-[9px] border-border bg-card px-3 text-[12.5px] font-bold text-foreground shadow-none transition-colors hover:border-brand-200 dark:hover:border-brand-800 hover:bg-card hover:text-brand-500 sm:flex-none"
             >
@@ -625,6 +633,7 @@ function MenuManagementContent() {
             <Button
               type="button"
               variant="outline"
+              data-guide="duplicar"
               onClick={() => setIsDuplicateMode((prev) => !prev)}
               disabled={
                 !!duplicatingProductId ||
@@ -642,6 +651,7 @@ function MenuManagementContent() {
             </Button>
 
             <Button
+              data-guide="adicionar-prato"
               onClick={() => {
                 resetImageState();
                 handleOpenCreateModal();
@@ -823,7 +833,10 @@ function MenuManagementContent() {
             className="flex min-h-0 flex-1 flex-col"
           >
             <div className="shrink-0 border-b border-border px-4 py-2 sm:px-6">
-              <TabsList className="grid h-9 w-full grid-cols-3 rounded-lg bg-muted p-1">
+              <TabsList
+                data-guide="prato-abas"
+                className="grid h-9 w-full grid-cols-3 rounded-lg bg-muted p-1"
+              >
                 <TabsTrigger value="details" className="text-xs font-bold">
                   Dados do Prato
                 </TabsTrigger>
@@ -839,7 +852,7 @@ function MenuManagementContent() {
             <div className="flex-1 overflow-y-auto px-4 py-3 sm:px-6 sm:py-4">
               <TabsContent value="details" className="mt-0 focus-visible:ring-0">
                 <div className="grid gap-3">
-              <div className="grid gap-1.5">
+              <div data-guide="prato-fotos" className="grid gap-1.5">
                 <Label
                   htmlFor="productImage"
                   className="text-xs font-bold text-foreground sm:text-sm"
@@ -972,7 +985,7 @@ function MenuManagementContent() {
                 />
               </div>
 
-              <div className="space-y-2">
+              <div data-guide="prato-categoria" className="space-y-2">
                 <div className="flex items-center justify-between">
                   <Label className="text-xs font-bold text-foreground sm:text-sm">
                     Categoria *
@@ -1023,7 +1036,7 @@ function MenuManagementContent() {
                 )}
               </div>
 
-              <div className="grid gap-1.5">
+              <div data-guide="prato-descricao" className="grid gap-1.5">
                 <Label
                   htmlFor="description"
                   className="text-xs font-bold text-foreground sm:text-sm"
@@ -1043,7 +1056,7 @@ function MenuManagementContent() {
               </div>
 
               <div className="grid grid-cols-2 gap-2 sm:gap-3">
-                <div className="grid gap-1.5">
+                <div data-guide="prato-custo" className="grid gap-1.5">
                   <Label
                     htmlFor="costPrice"
                     className="text-xs font-bold text-foreground sm:text-sm"
@@ -1063,7 +1076,7 @@ function MenuManagementContent() {
                   />
                 </div>
 
-                <div className="grid gap-1.5">
+                <div data-guide="prato-venda" className="grid gap-1.5">
                   <Label
                     htmlFor="salePrice"
                     className="text-xs font-bold text-foreground sm:text-sm"
@@ -1084,7 +1097,7 @@ function MenuManagementContent() {
                 </div>
               </div>
 
-              <div className="grid gap-1.5">
+              <div data-guide="prato-estoque" className="grid gap-1.5">
                 <Label
                   htmlFor="stockQuantity"
                   className="text-xs font-bold text-foreground sm:text-sm"
@@ -1126,7 +1139,10 @@ function MenuManagementContent() {
                 </label>
               </div>
 
-              <div className="flex items-center gap-2 rounded-[10px] border border-border bg-muted px-3 py-2">
+              <div
+                data-guide="prato-disponivel"
+                className="flex items-center gap-2 rounded-[10px] border border-border bg-muted px-3 py-2"
+              >
                 <input
                   type="checkbox"
                   id="isAvailable"
@@ -1196,6 +1212,7 @@ function MenuManagementContent() {
                   {editingProduct ? "Fechar" : "Cancelar"}
                 </Button>
                 <Button
+                  data-guide="prato-salvar"
                   onClick={async () => {
                     await handleSaveProduct(selectedImages);
                     resetImageState();
@@ -1215,6 +1232,7 @@ function MenuManagementContent() {
               </div>
             </DialogFooter>
           </Tabs>
+          <DialogHelpButton guide={loadDishGuide} label="Ajuda sobre o prato" />
         </DialogContent>
       </Dialog>
 

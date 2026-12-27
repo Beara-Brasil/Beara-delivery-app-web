@@ -59,6 +59,9 @@ import { useState, type ReactNode } from "react";
 // item com value vazio, então o "limpar" precisa de um valor próprio.
 const NONE_SPECIALTY = "__none__";
 
+// A Ajuda com o Bili: o texto só baixa quando a pessoa toca no botão.
+const loadGuide = () => import("./guide").then((mod) => mod.companyProfileGuide);
+
 export default function CompanyProfilePage() {
   return (
     <ProtectedRoute allowedRoles={["owner", "admin"]}>
@@ -79,6 +82,7 @@ function SectionCard({
   children,
   className,
   subtitleBelow = false,
+  guide,
 }: {
   icon: LucideIcon;
   title: string;
@@ -91,6 +95,11 @@ function SectionCard({
   subtitleBelow?: boolean;
   children?: ReactNode;
   className?: string;
+  /**
+   * Marca do item na Ajuda (data-guide). Fica no cabeçalho, e não no cartão
+   * inteiro: um cartão mais alto que a tela não deixaria lugar para o texto.
+   */
+  guide?: string;
 }) {
   return (
     <section
@@ -100,6 +109,7 @@ function SectionCard({
       )}
     >
       <div
+        data-guide={guide}
         className={cn(
           "flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3",
           children !== undefined && "border-b border-border",
@@ -170,14 +180,17 @@ function IconInput({
   label,
   icon: Icon,
   className,
+  guide,
   ...inputProps
 }: {
   label: string;
   icon: React.ComponentType<{ className?: string }>;
   className?: string;
+  /** Marca do item na Ajuda (data-guide). */
+  guide?: string;
 } & InputProps) {
   return (
-    <div className={className}>
+    <div className={className} data-guide={guide}>
       <Label className="mb-1.5 block text-xs font-semibold text-foreground">
         {label}
       </Label>
@@ -324,6 +337,7 @@ function CompanyProfileContent() {
     <AdminPageLayout
       title="Perfil da Empresa"
       icon={Building2}
+      guide={loadGuide}
       mainClassName="p-4 sm:p-6 lg:px-8"
       subtitle="A identidade que aparece para o cliente no app"
     >
@@ -338,6 +352,7 @@ function CompanyProfileContent() {
             <div className="mb-4 flex justify-end">
               <Link href={`/restaurant/${companyId}`} target="_blank">
                 <Button
+                  data-guide="pagina-publica"
                   variant="outline"
                   size="sm"
                   className="h-8 rounded-[9px] text-xs font-bold"
@@ -355,18 +370,20 @@ function CompanyProfileContent() {
               {isLoadingProfile ? (
                 <Skeleton className="aspect-[3/1] max-h-[210px] min-h-[150px] w-full rounded-none" />
               ) : (
-                <CompanyCoverUpload
-                  value={formData.cover_url}
-                  onChange={(url) => updateFormField("cover_url", url)}
-                  companyId={companyId}
-                  companyData={{
-                    tradeName: formData.tradeName,
-                    legalName: formData.legalName,
-                    cnpj: formData.cnpj,
-                    email: formData.email,
-                    phone: formData.phone,
-                  }}
-                />
+                <div data-guide="capa-e-logo">
+                  <CompanyCoverUpload
+                    value={formData.cover_url}
+                    onChange={(url) => updateFormField("cover_url", url)}
+                    companyId={companyId}
+                    companyData={{
+                      tradeName: formData.tradeName,
+                      legalName: formData.legalName,
+                      cnpj: formData.cnpj,
+                      email: formData.email,
+                      phone: formData.phone,
+                    }}
+                  />
+                </div>
               )}
 
               <div className="flex items-start gap-3.5 px-[18px] pb-4">
@@ -401,6 +418,7 @@ function CompanyProfileContent() {
                         </span>
                         {isOpenNow !== null && (
                           <span
+                            data-guide="aberto-ou-fechado"
                             className={cn(
                               "shrink-0 rounded px-1.5 py-0.5 text-[10.5px] font-semibold uppercase",
                               isOpenNow
@@ -417,7 +435,10 @@ function CompanyProfileContent() {
                           </span>
                         )}
                         {linkedToCashRegister && (
-                          <span className="shrink-0 rounded bg-muted px-1.5 py-0.5 text-[10.5px] font-semibold text-muted-foreground">
+                          <span
+                            data-guide="segue-o-caixa"
+                            className="shrink-0 rounded bg-muted px-1.5 py-0.5 text-[10.5px] font-semibold text-muted-foreground"
+                          >
                             Segue o caixa
                           </span>
                         )}
@@ -456,6 +477,7 @@ function CompanyProfileContent() {
             <SectionCard
               icon={Building2}
               title="Informações da Empresa"
+              guide="informacoes"
               subtitle="Dados fiscais e de contato"
               className="mb-4"
               actions={
@@ -509,6 +531,7 @@ function CompanyProfileContent() {
                       desktop. */}
                   <IconInput
                     label="Nome Fantasia"
+                    guide="nome-fantasia"
                     icon={User}
                     value={formData.tradeName}
                     onChange={(e) =>
@@ -520,6 +543,7 @@ function CompanyProfileContent() {
                   />
                   <IconInput
                     label="Razão Social"
+                    guide="razao-social"
                     icon={Building2}
                     value={formData.legalName}
                     onChange={(e) =>
@@ -579,6 +603,7 @@ function CompanyProfileContent() {
               <SectionCard
                 icon={UtensilsCrossed}
                 title="Tipo de restaurante"
+                guide="tipo-de-restaurante"
                 subtitle={`até ${MAX_SPECIALTIES} — o que o cliente vê no app`}
                 subtitleBelow
                 className="lg:col-start-2 lg:row-start-1"
@@ -656,6 +681,7 @@ function CompanyProfileContent() {
               <SectionCard
                 icon={Clock}
                 title="Horário de Funcionamento"
+                guide="horario"
                 subtitle="Dias e horários em que a loja aceita pedidos"
                 subtitleBelow
                 className="lg:col-start-1 lg:row-span-2 lg:row-start-1"
@@ -875,6 +901,7 @@ function CompanyProfileContent() {
               <SectionCard
                 icon={CreditCard}
                 title="Formas de Pagamento"
+                guide="formas-de-pagamento"
                 subtitle="O checkout só oferece ao cliente as formas marcadas"
                 subtitleBelow
                 className="lg:col-start-2 lg:row-start-2"
@@ -939,6 +966,7 @@ function CompanyProfileContent() {
             <SectionCard
               icon={MapPin}
               title="Endereço da Empresa"
+              guide="endereco"
               subtitle="O endereço da loja define o raio de entrega"
               className="mb-4"
             >
@@ -1162,6 +1190,7 @@ function CompanyProfileContent() {
               <Button
                 size="sm"
                 variant="secondary"
+                data-guide="salvar-alteracoes"
                 onClick={handleSaveAllSections}
                 disabled={isSavingAnySection}
                 className="h-9 rounded-md px-3.5 text-xs font-semibold"
