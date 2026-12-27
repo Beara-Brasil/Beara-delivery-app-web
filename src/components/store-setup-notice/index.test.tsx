@@ -97,6 +97,10 @@ describe("Aviso de cadastro incompleto", () => {
       "href",
       "/company-profile",
     );
+    // Salvar o horário faz a loja aceitar pedidos: o passo avisa antes do toque.
+    expect(
+      screen.getByText(/Depois de salvar, a loja passa a aceitar pedidos/),
+    ).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Conectar" })).toHaveAttribute(
       "href",
       "/financial-management/settings",

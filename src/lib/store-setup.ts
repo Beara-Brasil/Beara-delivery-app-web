@@ -70,7 +70,7 @@ const STEP_DEFINITIONS: Omit<StoreSetupStep, "done" | "canComplete">[] = [
     title: "Definir horário de funcionamento",
     short: "horário de funcionamento",
     description:
-      "Os clientes só conseguem pedir nos horários em que a loja está aberta.",
+      "Depois de salvar, a loja passa a aceitar pedidos nesses horários. Deixe para quando estiver tudo pronto.",
     cta: "Definir",
     href: "/company-profile",
   },
