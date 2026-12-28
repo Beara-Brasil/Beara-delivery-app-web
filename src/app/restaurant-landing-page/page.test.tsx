@@ -32,6 +32,16 @@ describe("RestaurantLandingPage", () => {
     expect(rodape.getByRole("link", { name: "Pedir no app" })).toHaveAttribute("href", "/");
   });
 
+  // Sem a barra de baixo do celular (bottom-bar-routes), o logo é o caminho
+  // para o início.
+  it("leva ao início pelo logo do topo e do rodapé", () => {
+    render(<RestaurantLandingPage />);
+
+    const logos = screen.getAllByRole("link", { name: "Beara Delivery: início" });
+    expect(logos).toHaveLength(2);
+    logos.forEach((logo) => expect(logo).toHaveAttribute("href", "/"));
+  });
+
   it("não promete o que o app não faz: estatística inventada, tempo de entrega, promoção ou análise", () => {
     const { container } = render(<RestaurantLandingPage />);
     const texto = container.textContent ?? "";
