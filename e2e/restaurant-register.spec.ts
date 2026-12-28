@@ -23,7 +23,7 @@ test.describe("Criação de Conta - Restaurante & Proprietário", () => {
 
     // CNPJ fictício formatado (14 dígitos)
     const cnpjInput = page.locator("#cnpj");
-    await cnpjInput.fill("12.345.678/0001-90");
+    await cnpjInput.fill("12.345.678/0001-95");
 
     // Descrição e raio de atendimento
     const descInput = page.locator("#description");

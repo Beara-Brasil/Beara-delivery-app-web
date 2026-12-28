@@ -80,6 +80,12 @@ if (res.success && res.data) {
   aconteceu; aí a tela pede o código, confirma a conta, faz o login e só
   então chama o `POST /company`. Sem isso, o `POST /company` saía sem token
   ("Token inválido ou ausente") e a conta ficava de cliente, sem empresa.
+- **O cadastro de restaurante confere os dados antes da primeira chamada**
+  (`src/lib/restaurant-registration-rules.ts`). A conta vem antes da empresa,
+  então um dado que só o `POST /company` recusa deixava uma conta sem
+  restaurante. As regras copiam as do back (lidas no código): mudou lá, muda
+  aqui. O que depende do banco (e-mail, telefone ou CNPJ já usado) continua
+  chegando como recusa, e a pessoa entra na conta e termina por esta página.
 
 ### 3. Cache do proxy
 

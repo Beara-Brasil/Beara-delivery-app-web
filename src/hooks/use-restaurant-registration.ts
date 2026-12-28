@@ -1,6 +1,14 @@
+import {
+  getPasswordIssues,
+  getRegistrationErrors,
+  summarizeRegistrationErrors,
+  type RegistrationErrors,
+  type RegistrationField,
+  type RestaurantFormData,
+} from '@/lib/restaurant-registration-rules'
 import { apiService } from '@/services/api'
 import { useAuthStore } from '@/stores'
-import { getBirthDateError, onlyNumbers } from '@/utils'
+import { onlyNumbers } from '@/utils'
 import { useRouter } from 'next/navigation'
 import { useEffect, useState } from 'react'
 
@@ -10,24 +18,6 @@ interface SubmitMessage {
 }
 
 type RegistrationStep = 'form' | 'code'
-
-interface RestaurantFormData {
-  tradeName: string
-  legalName: string
-  cnpj: string
-  email: string
-  password: string
-  confirmPassword: string
-  phone: string
-  description: string
-  // Raio de atuação/entrega em km (LDMF-467). Só é definido na criação: o
-  // back valida 1-3 dígitos e o mín/máx das configurações. Vazio usa o padrão
-  // do back; "0" significa loja sem entrega.
-  actionRadius: string
-  // Data de nascimento do dono (LDMF-422): a conta é de uma pessoa, e o back
-  // exige a data e recusa menor de 18. Só usada ao criar conta nova.
-  birthDate: string
-}
 
 /**
  * Hook para gerenciar registro de restaurante
@@ -66,6 +56,10 @@ export const useRestaurantRegistration = () => {
   const [passwordErrors, setPasswordErrors] = useState<string[]>([])
   const [passwordMatch, setPasswordMatch] = useState(true)
   const [submitMessage, setSubmitMessage] = useState<SubmitMessage | null>(null)
+  // Campos de onde a pessoa já saiu e se ela já tentou enviar: decidem quando
+  // o aviso aparece, para não acusar erro no meio da digitação.
+  const [touchedFields, setTouchedFields] = useState<ReadonlySet<RegistrationField>>(new Set())
+  const [submitAttempted, setSubmitAttempted] = useState(false)
 
   // Contato da empresa começa com o da conta - dá pra trocar, a doc só exige
   // que exista (company.md: email e phone obrigatórios).
@@ -78,22 +72,31 @@ export const useRestaurantRegistration = () => {
     }))
   }, [canRegisterOnAccount, authUser])
 
-  /**
-   * Valida requisitos de senha
-   */
-  const validatePassword = (password: string): string[] => {
-    const errors: string[] = []
+  // Tudo o que o back recusaria pelo valor digitado. Com algum erro aqui,
+  // nada é enviado.
+  const fieldErrors = getRegistrationErrors(registerData, { newAccount: !isLoggedIn })
 
-    if (password.length < 6) errors.push('mínimo 6 caracteres')
-    if (!/[A-Z]/.test(password)) errors.push('1 letra maiúscula')
-    if (!/[a-z]/.test(password)) errors.push('1 letra minúscula')
-    if (!/\d/.test(password)) errors.push('1 número')
-    if (!/[^A-Za-z0-9]/.test(password)) errors.push('1 símbolo')
-
-    return errors
+  const isErrorVisible = (field: RegistrationField): boolean => {
+    if (submitAttempted) return true
+    const value = registerData[field].trim()
+    // Campo vazio só acusa depois da tentativa de envio.
+    if (!value) return false
+    // Raio fora do limite e CNPJ completo errado já dá para afirmar na hora.
+    if (field === 'actionRadius') return true
+    if (field === 'cnpj' && onlyNumbers(value).length === 14) return true
+    return touchedFields.has(field)
   }
 
-/**
+  const visibleErrors: RegistrationErrors = {}
+  for (const field of Object.keys(fieldErrors) as RegistrationField[]) {
+    if (isErrorVisible(field)) visibleErrors[field] = fieldErrors[field]
+  }
+
+  const handleFieldBlur = (field: RegistrationField) => {
+    setTouchedFields((prev) => (prev.has(field) ? prev : new Set(prev).add(field)))
+  }
+
+  /**
    * Atualiza campo do formulário
    */
   const handleInputChange = (field: keyof RestaurantFormData, value: string) => {
@@ -105,7 +108,7 @@ export const useRestaurantRegistration = () => {
       const newData = { ...prev, [field]: normalizedValue }
       
       if (field === 'password') {
-        setPasswordErrors(validatePassword(normalizedValue))
+        setPasswordErrors(getPasswordIssues(normalizedValue))
       }
 
       if (field === 'confirmPassword' || (field === 'password' && prev.confirmPassword)) {
@@ -172,9 +175,9 @@ export const useRestaurantRegistration = () => {
    * Submete formulário de registro
    */
   const buildCompanyPayload = () => ({
-    tradeName: registerData.tradeName,
-    legalName: registerData.legalName,
-    description: registerData.description || registerData.tradeName,
+    tradeName: registerData.tradeName.trim(),
+    legalName: registerData.legalName.trim(),
+    description: registerData.description.trim(),
     actionRadius: registerData.actionRadius.trim() || "10",
     cnpj: onlyNumbers(registerData.cnpj),
     email: registerData.email,
@@ -213,17 +216,6 @@ export const useRestaurantRegistration = () => {
     e.preventDefault()
     setSubmitMessage(null)
 
-    // Raio de entrega (LDMF-467): o back aceita número inteiro de 1 a 3
-    // dígitos. Vazio usa o padrão do back; "0" = loja sem entrega.
-    const actionRadius = registerData.actionRadius.trim()
-    if (actionRadius && !/^\d{1,3}$/.test(actionRadius)) {
-      setSubmitMessage({
-        type: 'error',
-        text: 'Raio de entrega deve ser um número inteiro de 1 a 3 dígitos (em km).',
-      })
-      return
-    }
-
     if (isLoggedIn) {
       if (!canRegisterOnAccount) {
         setSubmitMessage({
@@ -232,25 +224,15 @@ export const useRestaurantRegistration = () => {
         })
         return
       }
+    }
+
+    // Primeira barreira: a conta é criada antes da empresa, então um dado que
+    // só a empresa recusa deixaria uma conta sem restaurante.
+    setSubmitAttempted(true)
+    if (Object.keys(fieldErrors).length > 0) return
+
+    if (isLoggedIn) {
       await createCompanyOnAccount()
-      return
-    }
-
-    if (passwordErrors.length > 0) {
-      setSubmitMessage({ type: 'error', text: 'Por favor, atenda todos os requisitos de senha.' })
-      return
-    }
-
-    if (!passwordMatch) {
-      setSubmitMessage({ type: 'error', text: 'As senhas não coincidem.' })
-      return
-    }
-
-    // A conta é do dono, uma pessoa: o back exige a data e recusa menor de
-    // 18 (LDMF-422). Trava aqui pra dar a mensagem certa antes do POST.
-    const birthDateError = getBirthDateError(registerData.birthDate)
-    if (birthDateError) {
-      setSubmitMessage({ type: 'error', text: birthDateError })
       return
     }
 
@@ -266,7 +248,7 @@ export const useRestaurantRegistration = () => {
       // company.md). Mandar 'owner' já aqui no registro não é o fluxo
       // documentado e quebra o cadastro.
       const registerResponse = await apiService.register({
-        name: registerData.tradeName,
+        name: registerData.tradeName.trim(),
         email: registerData.email,
         phone: cleanPhone,
         password: registerData.password,
@@ -397,27 +379,13 @@ export const useRestaurantRegistration = () => {
     }
   }
 
-  /**
-   * Verifica se formulário é válido
-   */
-  const hasCompanyFields =
-    registerData.tradeName &&
-    registerData.legalName &&
-    registerData.cnpj &&
-    registerData.email &&
-    registerData.phone
+  const isFormValid = Object.keys(fieldErrors).length === 0 && (!isLoggedIn || canRegisterOnAccount)
 
-  // Logado, não há senha: a conta já existe.
-  const isFormValid = isLoggedIn
-    ? Boolean(hasCompanyFields) && canRegisterOnAccount
-    : Boolean(
-        hasCompanyFields &&
-          registerData.password &&
-          registerData.confirmPassword &&
-          passwordErrors.length === 0 &&
-          passwordMatch &&
-          !getBirthDateError(registerData.birthDate),
-      )
+  // O resumo dos erros acompanha a correção: some sozinho quando não sobra
+  // nenhum. Mensagem do envio (conta criada, recusa do back) tem prioridade.
+  const validationSummary = submitAttempted ? summarizeRegistrationErrors(fieldErrors) : null
+  const visibleMessage: SubmitMessage | null =
+    submitMessage ?? (validationSummary ? { type: 'error', text: validationSummary } : null)
 
   return {
     // Conta logada (LDMF-295)
@@ -428,15 +396,18 @@ export const useRestaurantRegistration = () => {
     // Form data
     registerData,
     handleInputChange,
+    handleFieldBlur,
 
     // Validation
+    fieldErrors,
+    visibleErrors,
     passwordErrors,
     passwordMatch,
     isFormValid,
 
     // Submit
     isLoading,
-    submitMessage,
+    submitMessage: visibleMessage,
     handleSubmit,
 
     // Etapa do código do e-mail (LDMF-570)
