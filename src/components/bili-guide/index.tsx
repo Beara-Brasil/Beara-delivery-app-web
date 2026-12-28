@@ -16,13 +16,15 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
 import { Bili } from "./bili";
-import {
-  createBiliMotion,
-  prefersReducedMotion,
-  type BiliMotion,
-} from "./motion";
+import { createBiliMotion, type BiliMotion } from "./motion";
 import { BILI_HEIGHT, BILI_WIDTH } from "./pieces";
 import { gapBelowHeader, placeGuide, type Box } from "./placement";
+import {
+  findTarget,
+  isInView,
+  prefersReducedMotion,
+  visibleArea,
+} from "./target";
 import type { PageGuide, PageGuideItem } from "./types";
 
 /** Folga entre o item e o contorno, em px. */
@@ -31,18 +33,11 @@ const BLOCK_WIDTH = 340;
 /** Abaixo desta largura os botões do bloco vão para duas linhas. */
 const NARROW_BLOCK = 270;
 
-const isVisible = (element: Element) => element.getClientRects().length > 0;
-
 /**
- * O elemento do item. As telas têm versão de celular e de computador do mesmo
- * botão, e uma das duas está sempre escondida: vale a que aparece.
+ * Com zoom de pinça, a ajuda cresce só até aqui: maior que isso, o texto e o
+ * item não caberiam juntos no pedaço da página que está à vista.
  */
-function findTarget(name: string): HTMLElement | null {
-  const matches = document.querySelectorAll<HTMLElement>(
-    `[data-guide="${name}"]`,
-  );
-  return Array.from(matches).find(isVisible) ?? null;
-}
+const MAX_GUIDE_ZOOM = 1.25;
 
 /** Item em barra fixa (Entrada/Saída no celular) não anda com a rolagem. */
 function isFixed(element: HTMLElement) {
@@ -96,6 +91,12 @@ export interface BiliGuideProps {
   headerRef?: RefObject<HTMLElement | null>;
   /** Quem recebe o foco quando a ajuda fecha. */
   returnFocusRef: RefObject<HTMLElement | null>;
+  /**
+   * Só mostra onde fica um item: sem apresentação, lista nem contagem. Tocar
+   * no item iluminado fecha a ajuda e, se ele for um botão, já o aperta. Ao
+   * fechar, o foco vai para o item, e não para o botão Ajuda.
+   */
+  single?: boolean;
 }
 
 /**
@@ -104,6 +105,7 @@ export interface BiliGuideProps {
  * Radix por baixo, então foco preso, Esc e rolagem travada vêm dele.
  */
 export function BiliGuide(props: BiliGuideProps) {
+  const sceneRef = useRef<HTMLDivElement>(null);
   return (
     <DialogPrimitive.Root
       open
@@ -113,8 +115,8 @@ export function BiliGuide(props: BiliGuideProps) {
         {/* A cena é um componente à parte porque o Portal só monta o conteúdo
             depois do primeiro render: medir o bloco aqui fora não acharia
             nada. */}
-        <div>
-          <GuideScene {...props} />
+        <div ref={sceneRef}>
+          <GuideScene {...props} sceneRef={sceneRef} />
         </div>
       </DialogPrimitive.Portal>
     </DialogPrimitive.Root>
@@ -126,13 +128,17 @@ function GuideScene({
   onClose,
   headerRef,
   returnFocusRef,
-}: BiliGuideProps) {
+  single = false,
+  sceneRef,
+}: BiliGuideProps & { sceneRef: RefObject<HTMLDivElement | null> }) {
   // Só entra o que está na tela agora: caixa fechado, dado que não carregou
   // ou perfil que não vê o item encurtam a ajuda sozinhos.
   const [items] = useState<PageGuideItem[]>(() =>
     guide.items.filter((item) => findTarget(item.target)),
   );
-  const [view, setView] = useState<View>("intro");
+  const [view, setView] = useState<View>(() =>
+    single && items.length > 0 ? 0 : "intro",
+  );
   const textId = useId();
 
   const blockRef = useRef<HTMLDivElement>(null);
@@ -142,6 +148,7 @@ function GuideScene({
   const biliRef = useRef<HTMLDivElement>(null);
   const motionRef = useRef<BiliMotion | null>(null);
   const placedRef = useRef("");
+  const pressRef = useRef(false);
 
   const item = typeof view === "number" ? items[view] : null;
   const isLast = typeof view === "number" && view === items.length - 1;
@@ -155,8 +162,21 @@ function GuideScene({
       if (!block || !ring || !walker || !bili) return;
       motionRef.current ??= createBiliMotion(walker, bili);
 
-      const width = document.documentElement.clientWidth;
-      const height = window.innerHeight;
+      // Com zoom de pinça, a cena inteira vai para o pedaço da página que está
+      // à vista, e as contas passam a ser no tamanho dela. Sem zoom, `unzoom`
+      // é 1 e a cena não ganha estilo nenhum.
+      let area = visibleArea();
+      const unzoom = Math.min(1, MAX_GUIDE_ZOOM / area.zoom);
+      const width = area.width / unzoom;
+      const height = area.height / unzoom;
+      const toScene = (box: Box): Box => ({
+        x: (box.x - area.left) / unzoom,
+        y: (box.y - area.top) / unzoom,
+        width: box.width / unzoom,
+        height: box.height / unzoom,
+      });
+      block.style.maxHeight = area.zoom > 1 ? `${height - 16}px` : "";
+
       const biliHeight = Math.round(
         Math.max(112, Math.min(width < 700 ? 180 : 220, height * 0.25)),
       );
@@ -178,51 +198,85 @@ function GuideScene({
       };
       const fullWidth = Math.min(BLOCK_WIDTH, width - 16);
 
+      // Já à vista e com lugar para o texto em cima ou embaixo: rolar daqui
+      // só daria um pulo na tela.
+      const hasRoomAround = (target: HTMLElement) => {
+        const box = toScene(boxAround(target));
+        const needed = measure(fullWidth).height + 28;
+        return (
+          isInView(target, headerRef?.current?.offsetHeight) &&
+          (box.y >= needed || height - box.y - box.height >= needed)
+        );
+      };
+
       const element = item ? findTarget(item.target) : null;
       const modal = modalOf(element);
       if (element && modal && !instant) {
         // Item de dentro de uma janela: a página fica parada e quem rola é o
         // conteúdo da janela. O que está fora dele (abas, rodapé) não anda.
-        const area = scrollAreaIn(modal, element);
-        if (area) {
-          const top = area.getBoundingClientRect().top;
+        const scroller = scrollAreaIn(modal, element);
+        if (scroller) {
+          const top = scroller.getBoundingClientRect().top;
           const box = boxAround(element);
-          const gap = gapBelowHeader({
-            target: box,
-            view: { width, height },
-            block: measure(fullWidth),
-            bili: biliSize,
-            header: top,
-          });
-          const room = Math.max(0, area.clientHeight - box.height);
-          area.scrollTop += box.y - top - Math.min(gap, room);
+          const gap =
+            gapBelowHeader({
+              target: toScene(box),
+              view: { width, height },
+              block: measure(fullWidth),
+              bili: biliSize,
+              header: (top - area.top) / unzoom,
+            }) * unzoom;
+          const room = Math.max(0, scroller.clientHeight - box.height);
+          scroller.scrollTop += box.y - top - Math.min(gap, room);
         }
-      } else if (element && !instant && !isFixed(element)) {
+      } else if (
+        element &&
+        !instant &&
+        !isFixed(element) &&
+        !(single && hasRoomAround(element))
+      ) {
         // Primeiro as listas que rolam por dentro (Categorias) e as tabelas
         // mais largas que a tela; depois a página, com a conta do cabeçalho.
         element.scrollIntoView?.({ block: "nearest", inline: "nearest" });
-        const header = headerRef?.current?.offsetHeight ?? 0;
+        // O zoom de pinça pode ter andado junto.
+        area = visibleArea();
+        const header = Math.max(
+          headerRef?.current?.offsetHeight ?? 0,
+          area.top,
+        );
         const box = boxAround(element);
-        const gap = gapBelowHeader({
-          target: box,
-          view: { width, height },
-          block: measure(fullWidth),
-          bili: biliSize,
-          header,
-        });
+        const gap =
+          gapBelowHeader({
+            target: toScene(box),
+            view: { width, height },
+            block: measure(fullWidth),
+            bili: biliSize,
+            header: (header - area.top) / unzoom,
+          }) * unzoom;
         window.scrollTo(0, Math.max(0, box.y + window.scrollY - header - gap));
+        area = visibleArea();
       }
-      const target = element ? boxAround(element) : null;
+      const target = element ? toScene(boxAround(element)) : null;
 
       // O tamanho da tela muda por qualquer motivo (dado que chegou, teclado):
       // só refaz se o item saiu do lugar, para não cortar a caminhada.
       const key = JSON.stringify([
         width,
         height,
+        area.zoom > 1 && [area.left, area.top].map(Math.round),
         target && [target.x, target.y, target.width, target.height].map(Math.round),
       ]);
       if (instant && key === placedRef.current) return;
       placedRef.current = key;
+
+      const scene = sceneRef.current;
+      if (scene) {
+        // `transform` faz o `fixed` de dentro valer em relação à cena.
+        scene.style.cssText =
+          area.zoom > 1
+            ? `position: fixed; top: 0; left: 0; z-index: 60; width: ${width}px; height: ${height}px; transform-origin: 0 0; transform: translate(${area.left}px, ${area.top}px) scale(${unzoom})`
+            : "";
+      }
 
       const base = { target, view: { width, height }, bili: biliSize };
 
@@ -260,10 +314,11 @@ function GuideScene({
           : view === "intro"
             ? guide.intro.what.length
             : 0,
-        instant,
+        // Com zoom ele só aparece no lugar: a caminhada mede a tela sem zoom.
+        instant: instant || area.zoom > 1,
       });
     },
-    [guide, headerRef, item, view],
+    [guide, headerRef, item, sceneRef, single, view],
   );
 
   useLayoutEffect(() => {
@@ -275,11 +330,21 @@ function GuideScene({
     let timer: ReturnType<typeof setTimeout> | undefined;
     const refresh = () => {
       clearTimeout(timer);
-      timer = setTimeout(() => place(true), 120);
+      timer = setTimeout(() => {
+        // Mostrando onde fica um item, a tela pode ter acabado de abrir: se um
+        // dado chegou e empurrou o item para fora da vista, rola de novo.
+        const element = single && items[0] ? findTarget(items[0].target) : null;
+        const outOfView =
+          !!element && !isInView(element, headerRef?.current?.offsetHeight);
+        // Com zoom, a pessoa pode estar arrastando a tela: não puxa de volta.
+        place(!outOfView || visibleArea().zoom > 1);
+      }, 120);
     };
     window.addEventListener("resize", refresh);
     const observer = new ResizeObserver(refresh);
     observer.observe(document.body);
+    window.visualViewport?.addEventListener("resize", refresh);
+    window.visualViewport?.addEventListener("scroll", refresh);
     // Dentro de uma janela: o teclado do celular fecha quando a ajuda abre, e
     // a janela muda de altura e de lugar, com uma transição. O `resize` da
     // página não avisa disso.
@@ -287,16 +352,16 @@ function GuideScene({
     if (modal) {
       observer.observe(modal);
       modal.addEventListener("transitionend", refresh);
-      window.visualViewport?.addEventListener("resize", refresh);
     }
     return () => {
       clearTimeout(timer);
       window.removeEventListener("resize", refresh);
       modal?.removeEventListener("transitionend", refresh);
       window.visualViewport?.removeEventListener("resize", refresh);
+      window.visualViewport?.removeEventListener("scroll", refresh);
       observer.disconnect();
     };
-  }, [items, place]);
+  }, [headerRef, items, place, single]);
 
   useEffect(() => () => motionRef.current?.stop(), []);
 
@@ -312,7 +377,7 @@ function GuideScene({
     else setView(typeof view === "number" ? view + 1 : 0);
   };
   const nextLabel =
-    items.length === 0
+    items.length === 0 || single
       ? "Entendi"
       : view === "intro"
         ? "Começar"
@@ -328,6 +393,14 @@ function GuideScene({
         <div
           ref={ringRef}
           data-testid="guide-ring"
+          onClick={
+            single
+              ? () => {
+                  pressRef.current = true;
+                  onClose();
+                }
+              : undefined
+          }
           className="absolute top-0 left-0 rounded-xl shadow-[0_0_0_3px_#fff,0_0_0_6px_var(--color-brand-500),0_0_0_200vmax_rgba(24,14,6,0.62)] transition-[transform,width,height] duration-300 motion-reduce:transition-none"
         />
         <div
@@ -345,7 +418,14 @@ function GuideScene({
         }}
         onCloseAutoFocus={(event) => {
           event.preventDefault();
-          returnFocusRef.current?.focus({ preventScroll: true });
+          const element = single && item ? findTarget(item.target) : null;
+          const button = element?.matches("button")
+            ? element
+            : element?.querySelector<HTMLElement>("button:not(:disabled)");
+          (button ?? returnFocusRef.current)?.focus({ preventScroll: true });
+          // O toque foi no item iluminado. Só agora a ajuda já saiu da frente,
+          // e a janela que o botão abre pode ficar com o foco.
+          if (pressRef.current && button && button === element) button.click();
         }}
         // Tocar fora não fecha: seria fácil perder a ajuda sem querer.
         onInteractOutside={(event) => event.preventDefault()}
@@ -413,15 +493,17 @@ function GuideScene({
         <div
           className={cn(
             "flex flex-wrap items-center gap-2",
-            item && "group-data-[narrow=true]:grid group-data-[narrow=true]:grid-cols-2",
+            item &&
+              !single &&
+              "group-data-[narrow=true]:grid group-data-[narrow=true]:grid-cols-2",
           )}
         >
-          {typeof view === "number" && (
+          {typeof view === "number" && !single && (
             <span className="mr-auto text-[13px] whitespace-nowrap text-muted-foreground">
               {view + 1} de {items.length}
             </span>
           )}
-          {view !== "list" && items.length > 0 && (
+          {view !== "list" && items.length > 0 && !single && (
             <Button
               variant="link"
               className="h-11 px-1.5 font-bold underline"
@@ -430,7 +512,7 @@ function GuideScene({
               Ver lista
             </Button>
           )}
-          {typeof view === "number" && (
+          {typeof view === "number" && !single && (
             <Button
               variant="outline"
               className="h-11 px-3 font-bold"
@@ -439,7 +521,10 @@ function GuideScene({
               Voltar
             </Button>
           )}
-          <Button className="h-11 px-3 font-bold" onClick={next}>
+          <Button
+            className={cn("h-11 px-3 font-bold", single && "ml-auto")}
+            onClick={next}
+          >
             {nextLabel}
           </Button>
         </div>
