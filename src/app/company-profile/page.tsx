@@ -735,9 +735,12 @@ function CompanyProfileContent() {
                 ) : (
                   <OpeningHoursCopy hours={openingHours} onCopy={copyHours}>
                     <div className="divide-y divide-border overflow-hidden rounded-md border border-border">
-                      {openingHours.map((day) => (
+                      {openingHours.map((day, index) => (
                         <div
                           key={day.day}
+                          // Só o primeiro dia: a grade inteira não deixaria
+                          // lugar para o texto num celular pequeno.
+                          data-guide={index === 0 ? "passo-horario" : undefined}
                           className="flex flex-wrap items-center gap-x-2.5 gap-y-2 px-3 py-2 @md:flex-nowrap"
                         >
                           {/* Trava só o que já existe no servidor: o PUT é upsert
@@ -979,6 +982,7 @@ function CompanyProfileContent() {
                     Nenhum endereço cadastrado
                   </p>
                   <Button
+                    data-guide="passo-endereco"
                     variant="secondary"
                     size="sm"
                     className="h-8 rounded-md text-xs font-semibold"

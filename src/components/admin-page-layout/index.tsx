@@ -6,6 +6,7 @@ import { NotificationBell } from "@/components/notifications/notification-bell";
 import { RoleBadge } from "@/components/role-badge";
 import Sidebar from "@/components/sidebar-menu-management";
 import { StoreSetupNotice } from "@/components/store-setup-notice";
+import { SetupStepLocator } from "@/components/store-setup-notice/step-locator";
 import {
   Dialog,
   DialogContent,
@@ -249,6 +250,8 @@ export function AdminPageLayout({
           </div>
         </DialogContent>
       </Dialog>
+
+      <SetupStepLocator headerRef={stickyRef} returnFocusRef={helpButtonRef} />
 
       {openGuide && (
         <BiliGuide
