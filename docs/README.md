@@ -23,6 +23,7 @@ Quem começou em React há pouco tempo pode ler nesta ordem:
 | — | [regras-de-codigo.md](./regras-de-codigo.md) | Regras para escrever código: campos vazios, desempenho, imagens, componentes e armadilhas |
 | — | [claude/](./claude/README.md) | Como o time usa o Claude (ou outra IA): os dois jeitos de trabalhar, as travas e as skills |
 | — | [mapa-do-endereco.md](./mapa-do-endereco.md) | Mapa do formulário de endereço: câmera por etapa e campos que acompanham o pino |
+| — | [jira/](./jira/README.md) | Cards escritos, esperando número no Jira, com as evidências |
 | 7 | [levantamento-do-codigo.md](./levantamento-do-codigo.md) | Estado do código em 09/11/2026: o que está bom, o que precisa de atenção |
 | 8 | [estado-da-passagem.md](./estado-da-passagem.md) | Retrato do trabalho em aberto na passagem (cards, branches, divergências) |
 
