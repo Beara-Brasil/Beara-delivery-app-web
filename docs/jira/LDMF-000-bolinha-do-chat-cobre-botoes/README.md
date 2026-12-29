@@ -1,7 +1,7 @@
 # LDMF-000: Tirar a bolinha do chat de cima dos botões fixos no celular
 
 **Pronto quando:** no celular, a bolinha do chat não cobre nenhum botão no
-Caixa, em Perfil da Empresa nem na loja que o cliente logado vê.
+Caixa, no Perfil da Empresa nem na loja que o cliente logado vê.
 
 **Por quê:** a bolinha e as barras fixas dessas telas ocupam a mesma altura, e
 a bolinha fica por cima. Quem toca na ponta do botão abre o chat.
