@@ -72,6 +72,7 @@ describe("useRestaurantRegistration", () => {
 
   afterEach(() => {
     vi.useRealTimers();
+    act(() => useAuthStore.getState().logout());
   });
 
   describe("formulário", () => {
@@ -419,6 +420,65 @@ describe("useRestaurantRegistration", () => {
       );
     });
 
+    // Recusa clara: nada foi gravado, então dá para corrigir sem sair da tela.
+    it.each([400, 409, 422])("empresa recusada (%s) mantém a conta logada e os dados, e o novo envio cria só a empresa", async (status) => {
+      api.companies.create.mockResolvedValueOnce({
+        success: false,
+        message: ["A empresa já possui cadastro no sistema."],
+        status,
+      } as never);
+      const { result } = renderHook(() => useRestaurantRegistration());
+      type(result, valid);
+
+      await submit(result);
+
+      expect(result.current.submitMessage).toEqual({
+        type: "error",
+        text: 'Sua conta foi criada, mas o restaurante ainda não: Já existe um restaurante cadastrado com este CNPJ ou e-mail. Corrija e toque em "Cadastrar restaurante" de novo.',
+      });
+      expect(api.logout).not.toHaveBeenCalled();
+      expect(result.current.canRegisterOnAccount).toBe(true);
+      expect(result.current.registerData).toMatchObject({ tradeName: valid.tradeName, cnpj: valid.cnpj });
+
+      type(result, { cnpj: "11.222.333/0001-81" });
+      await submit(result);
+
+      expect(api.register).toHaveBeenCalledTimes(1);
+      expect(api.companies.create).toHaveBeenCalledTimes(2);
+      expect(api.companies.create.mock.calls[1][0].cnpj).toBe("11222333000181");
+      // Deu certo: sai, porque o token ainda é de cliente.
+      expect(result.current.submitMessage?.type).toBe("success");
+      expect(api.logout).toHaveBeenCalledTimes(1);
+      expect(useAuthStore.getState().isAuthenticated).toBe(false);
+    });
+
+    it("telefone de outra empresa diz que é o telefone", async () => {
+      api.companies.create.mockResolvedValue({
+        success: false,
+        message: ["Tentativa de cadastro com número de telefone já existente."],
+        status: 409,
+      } as never);
+      const { result } = renderHook(() => useRestaurantRegistration());
+      type(result, valid);
+
+      await submit(result);
+
+      expect(result.current.submitMessage?.text).toContain("Já existe um cadastro com este telefone. Corrija");
+    });
+
+    // Aqui a empresa pode ter sido gravada: continua saindo da conta.
+    it.each([500, 504, 401, undefined])("falha %s da empresa sai da sessão, como antes", async (status) => {
+      api.companies.create.mockResolvedValue({ success: false, message: "Falhou", status } as never);
+      const { result } = renderHook(() => useRestaurantRegistration());
+      type(result, valid);
+
+      await submit(result);
+
+      expect(result.current.submitMessage?.text).toMatch(/^Conta criada, mas houve um erro/);
+      expect(api.logout).toHaveBeenCalledTimes(1);
+      expect(useAuthStore.getState().isAuthenticated).toBe(false);
+    });
+
     it("conta criada e empresa recusada avisa sem trocar de página (LDMF-570)", async () => {
       api.companies.create.mockResolvedValue({ success: false, message: "Razão social obrigatória" } as never);
       const { result } = renderHook(() => useRestaurantRegistration());
@@ -535,6 +595,26 @@ describe("useRestaurantRegistration", () => {
       expect(result.current.submitMessage?.text).toMatch(/abra esta página de novo/);
       act(() => vi.advanceTimersByTime(10_000));
       expect(router.push).not.toHaveBeenCalled();
+    });
+
+    it("empresa recusada depois do código volta ao formulário preenchido, sem pedir outro código", async () => {
+      api.companies.create.mockResolvedValueOnce({ success: false, message: "CNPJ inválido.", status: 400 } as never);
+      const { result } = renderHook(() => useRestaurantRegistration());
+      type(result, valid);
+      await submit(result);
+
+      await submitCode(result);
+
+      expect(result.current.step).toBe("form");
+      expect(result.current.isLoggedIn).toBe(true);
+      expect(api.logout).not.toHaveBeenCalled();
+
+      await submit(result);
+
+      expect(api.register).toHaveBeenCalledTimes(1);
+      expect(api.verifyOtp).toHaveBeenCalledTimes(1);
+      expect(api.companies.create).toHaveBeenCalledTimes(2);
+      expect(result.current.submitMessage?.type).toBe("success");
     });
 
     it("empresa recusada depois do código avisa e sai da sessão, sem trocar de página", async () => {

@@ -118,6 +118,20 @@ describe("RestaurantRegisterPage", () => {
       expect(handleSubmit).not.toHaveBeenCalled();
     });
 
+    it("de volta ao formulário por recusa, rola até a mensagem", () => {
+      const scroll = vi.fn();
+      Element.prototype.scrollIntoView = scroll;
+      codeState("123456");
+      const { rerender } = render(<RestaurantRegisterPage />);
+      scroll.mockClear();
+
+      hookState = { ...hookState, step: "form", submitMessage: { type: "error", text: "Sua conta foi criada, mas o restaurante ainda não." } };
+      rerender(<RestaurantRegisterPage />);
+
+      expect(scroll.mock.instances[0]).toBe(screen.getByRole("alert"));
+      delete (Element.prototype as Partial<Element>).scrollIntoView;
+    });
+
     it("mostra a mensagem do hook", () => {
       codeState("");
       hookState = { ...hookState, submitMessage: { type: "error", text: "Código inválido ou expirado." } };

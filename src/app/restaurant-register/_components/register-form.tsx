@@ -94,6 +94,17 @@ export function RegisterForm() {
     if (step === "code") codeCardRef.current?.scrollIntoView?.({ block: "start" });
   }, [step]);
 
+  // Do código de volta ao formulário só acontece com recusa: sem rolar, a
+  // mensagem ficava no fim do formulário, fora da tela.
+  const messageRef = useRef<HTMLDivElement>(null);
+  const previousStep = useRef(step);
+  useEffect(() => {
+    if (previousStep.current === "code" && step === "form") {
+      messageRef.current?.scrollIntoView?.({ block: "center" });
+    }
+    previousStep.current = step;
+  }, [step]);
+
   // Aviso, borda vermelha e leitura em voz alta do erro, iguais em todo campo.
   const errorProps = (field: RegistrationField, hintId?: string) => ({
     onBlur: (event: FocusEvent<HTMLInputElement>) => {
@@ -109,6 +120,7 @@ export function RegisterForm() {
 
   const messageBox = submitMessage && (
     <div
+      ref={messageRef}
       role={submitMessage.type === "error" ? "alert" : "status"}
       className={`rounded-xl border-2 p-4 text-sm ${
         submitMessage.type === "success"

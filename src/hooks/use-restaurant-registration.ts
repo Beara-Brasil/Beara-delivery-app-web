@@ -6,8 +6,9 @@ import {
   type RegistrationField,
   type RestaurantFormData,
 } from '@/lib/restaurant-registration-rules'
-import { apiService } from '@/services/api'
+import { apiService, type RawAuthUser } from '@/services/api'
 import { useAuthStore } from '@/stores'
+import { normalizeAuthUser } from '@/stores/auth-store'
 import { onlyNumbers } from '@/utils'
 import { useRouter } from 'next/navigation'
 import { useEffect, useState } from 'react'
@@ -18,6 +19,14 @@ interface SubmitMessage {
 }
 
 type RegistrationStep = 'form' | 'code'
+
+// Recusa clara do POST /company: o back leu os dados e não gravou nada. Queda,
+// timeout e erro 5xx ficam de fora, porque a empresa pode ter sido gravada.
+const COMPANY_REFUSED_STATUSES = [400, 409, 422]
+
+// O texto em volta já põe o ponto, e a mensagem do back terminada em ponto
+// virava "sistema.." (LDMF-601).
+const withoutFinalDot = (message: string) => message.replace(/[.!\s]+$/, '')
 
 /**
  * Hook para gerenciar registro de restaurante
@@ -32,6 +41,7 @@ export const useRestaurantRegistration = () => {
   // (company.md). Outra role já é staff ou dono - não cadastra por aqui.
   const authUser = useAuthStore((state) => state.user)
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated)
+  const storeLogin = useAuthStore((state) => state.login)
   const storeLogout = useAuthStore((state) => state.logout)
   const isLoggedIn = isAuthenticated && !!authUser
   const canRegisterOnAccount = isLoggedIn && authUser?.role === 'client'
@@ -159,6 +169,8 @@ export const useRestaurantRegistration = () => {
       // e-mail (telefone tem mensagem própria) e não diz qual dos dois
       // (company.validates.ts). LDMF-601.
       errorMessage = 'Já existe um restaurante cadastrado com este CNPJ ou e-mail.'
+    } else if (lowerMsg.includes('número de telefone já existente')) {
+      errorMessage = 'Já existe um cadastro com este telefone.'
     } else if (lowerMsg.includes('already exists') || lowerMsg.includes('já existe') || lowerMsg.includes('unique')) {
       errorMessage = 'Este email, CNPJ ou telefone já está cadastrado no sistema.'
     } else if (lowerMsg.includes('cnpj')) {
@@ -275,7 +287,7 @@ export const useRestaurantRegistration = () => {
         return
       }
 
-      await createCompanyForNewAccount()
+      await createCompanyForNewAccount(registerResponse.data.data?.user)
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : 'Erro ao cadastrar restaurante. Tente novamente.'
       setSubmitMessage({ type: 'error', text: errorMessage })
@@ -287,15 +299,29 @@ export const useRestaurantRegistration = () => {
   /**
    * Cria a empresa na conta recém-criada, com a sessão dela já no cookie.
    */
-  const createCompanyForNewAccount = async () => {
+  const createCompanyForNewAccount = async (accountUser?: RawAuthUser) => {
     // A sessão está no cookie httpOnly (do /api/auth/register ou do login
     // depois do código): o proxy injeta o Bearer sozinho.
     const companyResponse = await apiService.companies.create(buildCompanyPayload())
 
-    // Nos dois casos sai da sessão. O cookie tem token de client, e o POST
+    // Só o restaurante foi recusado (ex.: CNPJ de outra empresa): a conta
+    // existe e é mesmo de cliente. Continua logada, com os dados na tela, e o
+    // próximo envio cria só a empresa (o mesmo caminho do LDMF-295).
+    const refused = !companyResponse.success && COMPANY_REFUSED_STATUSES.includes(companyResponse.status ?? 0)
+    if (refused && accountUser?.id) {
+      storeLogin(normalizeAuthUser(accountUser))
+      setStep('form')
+      setSubmitMessage({
+        type: 'error',
+        text: `Sua conta foi criada, mas o restaurante ainda não: ${withoutFinalDot(parseErrorMessage(companyResponse.message))}. Corrija e toque em "Cadastrar restaurante" de novo.`,
+      })
+      return
+    }
+
+    // Nos outros casos sai da sessão. O cookie tem token de client, e o POST
     // /company não renova (LDMF-543): sem sair, o próximo F5 entrava como
-    // cliente comum, com a conta já owner no banco. Na recusa, um timeout do
-    // POST /company pode ter gravado a empresa mesmo assim.
+    // cliente comum, com a conta já owner no banco. Num timeout ou erro 5xx, a
+    // empresa pode ter sido gravada mesmo assim.
     storeLogout()
     void apiService.logout()
 
@@ -315,9 +341,7 @@ export const useRestaurantRegistration = () => {
     // Sem trocar de página: a mensagem tem que ficar na tela para ser lida
     // (antes sumia em 3s). Cliente não tem painel: o caminho é entrar e
     // voltar aqui logado, que cria só a empresa (LDMF-295).
-    // Sem a pontuação do fim: o texto abaixo já põe o ponto, e a mensagem
-    // do back terminada em ponto virava "sistema.." (LDMF-601).
-    const errorMessage = parseErrorMessage(companyResponse.message).replace(/[.!\s]+$/, '')
+    const errorMessage = withoutFinalDot(parseErrorMessage(companyResponse.message))
     setStep('form')
     setSubmitMessage({
       type: 'error',
@@ -370,7 +394,7 @@ export const useRestaurantRegistration = () => {
         return
       }
 
-      await createCompanyForNewAccount()
+      await createCompanyForNewAccount(loginResponse.data?.data?.user)
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : 'Erro ao cadastrar restaurante. Tente novamente.'
       setSubmitMessage({ type: 'error', text: errorMessage })
