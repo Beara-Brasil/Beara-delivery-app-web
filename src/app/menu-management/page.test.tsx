@@ -221,6 +221,40 @@ describe("MenuManagementPage - Unificação com abas e atalhos (LDMF-332)", () =
 
     expect(mockSetActiveTab).toHaveBeenCalledWith("variations");
   });
+
+  it("a altura do modal segue a tela visível (dvh): com vh saía cortado no navegador do celular", () => {
+    menuHookState.isModalOpen = true;
+    render(<MenuManagementPage />);
+
+    // Olha as classes finais, depois de juntar com as da base (DialogContent).
+    const classes = screen.getByRole("dialog").className.split(" ");
+    const heights = classes.filter((name) => name.includes("max-h-["));
+    expect(heights).toHaveLength(2);
+    heights.forEach((name) => expect(name).toMatch(/dvh/));
+  });
+
+  it("prato novo: no celular a frase do topo fica só para o leitor de tela", () => {
+    menuHookState.isModalOpen = true;
+    render(<MenuManagementPage />);
+
+    expect(screen.getByRole("dialog")).toHaveAccessibleDescription(
+      "Preencha as informações, tamanhos e complementos do prato.",
+    );
+    expect(screen.getByText(/Preencha as informações/)).toHaveClass(
+      "max-sm:sr-only",
+    );
+  });
+
+  it("edição: o topo mostra o nome do prato no celular", () => {
+    menuHookState.isModalOpen = true;
+    menuHookState.editingProduct = makeProduct("p1", "Pizza Margherita");
+    render(<MenuManagementPage />);
+
+    const name = within(screen.getByRole("dialog")).getByText(
+      "Pizza Margherita",
+    );
+    expect(name).toHaveClass("sm:hidden");
+  });
 });
 
 describe("MenuManagementPage - Prévia interativa do app (Fase 2, LDMF-454)", () => {

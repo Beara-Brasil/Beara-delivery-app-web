@@ -48,5 +48,6 @@ As imagens do projeto vêm de R2 e S3. O `next/image` exige o host declarado em 
 - **Campo que a tela promete e não chega ao backend** já apareceu quatro vezes aqui (`specialInstructions`, `changeAmount`, endereço padrão, `fulfillmentType`). Ao mexer em formulário, confirme que o campo sai na requisição.
 - Tipo que declara campo obrigatório que o backend não devolve compila limpo e quebra em produção. Prefira opcional ao que é opcional de fato.
 - **O TanStack Query não busca de novo sozinho** (`staleTime` de 5 min, sem refetch ao focar). Dado que muda sem a pessoa agir precisa de socket ou `refetchInterval`.
+- **Altura de janela é em `dvh`, não em `vh`.** No navegador do celular, o `vh` conta também a área atrás da barra de endereço: uma janela de `90vh` fica maior que a tela visível e sai cortada em cima e embaixo. No computador os dois são iguais.
 - **Importar `@/utils` configura o dayjs** (pt-BR, utc, plugins). Não troque esses imports sem garantir que o dayjs continue configurado.
 - **Junção de branches perde import em silêncio.** Depois de resolver conflito em bloco de import, rode os testes do arquivo (as 7 falhas de `delivery-form.test.tsx` vieram disso).
