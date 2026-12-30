@@ -45,6 +45,7 @@ import {
 import { buildSizeSuggestions } from "@/lib/size-suggestions";
 import { groupMenuByCategory } from "@/lib/menu-grouping";
 import type { Product } from "@/services/api";
+import { useSetupLocatorStore } from "@/stores/setup-locator-store";
 import {
   Building2,
   Copy,
@@ -163,6 +164,15 @@ function MenuManagementContent() {
     "dishes",
   );
   const [previewItem, setPreviewItem] = useState<Product | null>(null);
+
+  // O passo "Cadastrar cardápio" do aviso mostra o Adicionar Prato, que só
+  // existe na aba Pratos. Quem toca no passo com Ingredientes aberto volta.
+  const isLocatingDish = useSetupLocatorStore(
+    (state) => state.request?.id === "menu",
+  );
+  useEffect(() => {
+    if (isLocatingDish) setActiveSection("dishes");
+  }, [isLocatingDish]);
 
   // Modo "Duplicar" (LDMF-489), no mesmo esquema do "Ordenar" das
   // categorias: liga o modo e o próximo prato clicado é duplicado.

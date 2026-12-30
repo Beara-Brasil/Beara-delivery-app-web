@@ -104,6 +104,12 @@ texto em `dish-guide.ts`. O Bili entra por cima, rola o conteúdo da janela até
 campo e não fecha nem limpa nada. As outras janelas ainda não têm: o que fica
 dentro delas é explicado no botão que as abre.
 
+O aviso "Cadastro incompleto" usa o mesmo Bili para mostrar onde se faz cada
+passo (`store-setup-notice/step-locator.tsx`). Os lugares só dele levam
+`data-guide="passo-..."` e ficam fora da Ajuda da tela; o texto está em
+`step-guides.ts`. Se mudar o botão de um passo, leve o `data-guide` junto: o
+teste de cada tela confere se o lugar existe.
+
 As telas do cliente com o cabeçalho fixo (`MainHeader`) ganham no PC o menu
 lateral `app-nav-rail`, com os mesmos destinos da barra de baixo do celular
 (`useAppNavItems`). A lista de telas está em `src/constants/app-rail-routes.ts`.

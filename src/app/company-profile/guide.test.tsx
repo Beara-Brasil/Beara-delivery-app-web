@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
   expectGuideRules,
+  expectStepTarget,
   openGuideList,
   stubLayout,
   targetsOf,
@@ -64,6 +65,7 @@ vi.mock("@/components/store-setup-notice", () => ({
 
 beforeEach(() => {
   Object.assign(h.hours, {
+    hours: [],
     hasChanges: true,
     isOpenNow: false,
     linkedToCashRegister: true,
@@ -99,4 +101,13 @@ describe("Ajuda do Perfil da Empresa", () => {
   });
 
   it("os textos seguem as regras", () => expectGuideRules(companyProfileGuide));
+
+  it("os passos de endereço e horário têm lugar na tela", () => {
+    Object.assign(h.hours, {
+      hours: [1, 2].map((day) => ({ day, label: `Dia ${day}`, isOpen: false })),
+    });
+    render(<CompanyProfilePage />);
+    expect(expectStepTarget("address")).toHaveTextContent("Adicionar Endereço");
+    expect(expectStepTarget("hours")).toHaveTextContent("Dia 1");
+  });
 });

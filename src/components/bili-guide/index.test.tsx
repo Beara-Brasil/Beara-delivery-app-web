@@ -368,3 +368,168 @@ describe("BiliGuide - movimento", () => {
     expect(bili()).not.toHaveAttribute("data-talking");
   });
 });
+
+describe("BiliGuide - só um item (passo do Cadastro incompleto)", () => {
+  const onlyOne: PageGuide = {
+    intro: { title: "Conectar", what: "Toque no botão." },
+    items: [{ target: "botao", title: "Conectar", what: "Toque no botão." }],
+  };
+  let top = 100;
+
+  function setupSingle() {
+    top = 100;
+    vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(
+      function (this: Element) {
+        const box =
+          this.textContent === "Conectar conta"
+            ? { left: 200, right: 300, top, bottom: top + 40, width: 100, height: 40 }
+            : { left: 0, right: 0, top: 0, bottom: 0, width: 0, height: 0 };
+        return box as DOMRect;
+      },
+    );
+    // O jsdom não tem largura de tela.
+    vi.spyOn(document.documentElement, "clientWidth", "get").mockReturnValue(360);
+    const onPress = vi.fn();
+    const onClose = vi.fn();
+    const ui = (open: boolean) => (
+      <div>
+        <button data-guide="botao" onClick={onPress}>
+          Conectar conta
+        </button>
+        {open && (
+          <BiliGuide
+            single
+            guide={onlyOne}
+            onClose={onClose}
+            returnFocusRef={createRef()}
+          />
+        )}
+      </div>
+    );
+    const view = render(ui(true));
+    return { onPress, onClose, close: () => view.rerender(ui(false)) };
+  }
+  const target = () => screen.getByText("Conectar conta");
+
+  it("abre direto no item, só com o Entendi", () => {
+    setupSingle();
+    expect(dialog()).toHaveAccessibleName("Conectar");
+    expect(button("Entendi")).toBeInTheDocument();
+    expect(dialog()).not.toHaveTextContent("1 de 1");
+    expect(
+      within(dialog()).queryByRole("button", { name: /Ver lista|Voltar/ }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("Entendi fecha sem apertar, e o foco vai para o item", async () => {
+    const { onClose, onPress, close } = setupSingle();
+    fireEvent.click(button("Entendi"));
+    expect(onClose).toHaveBeenCalledTimes(1);
+    close();
+    await vi.waitFor(() => expect(target()).toHaveFocus());
+    expect(onPress).not.toHaveBeenCalled();
+  });
+
+  it("tocar no item iluminado fecha e aperta o botão", async () => {
+    const { onClose, onPress, close } = setupSingle();
+    fireEvent.click(screen.getByTestId("guide-ring"));
+    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(onPress).not.toHaveBeenCalled();
+    close();
+    await vi.waitFor(() => expect(onPress).toHaveBeenCalledTimes(1));
+  });
+
+  it("na Ajuda da tela, tocar no item iluminado não faz nada", () => {
+    const { onClose } = setup();
+    fireEvent.click(button("Começar"));
+    fireEvent.click(screen.getByTestId("guide-ring"));
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it("dado que chega e empurra o item para fora da vista: rola de novo", () => {
+    vi.useFakeTimers();
+    setupSingle();
+    const scrollTo = vi.mocked(window.scrollTo);
+    // Já estava à vista: nem ao abrir a tela pula.
+    expect(scrollTo).not.toHaveBeenCalled();
+
+    top = 300;
+    fireEvent(window, new Event("resize"));
+    act(() => vi.advanceTimersByTime(200));
+    expect(scrollTo).not.toHaveBeenCalled();
+
+    top = 2000;
+    fireEvent(window, new Event("resize"));
+    act(() => vi.advanceTimersByTime(200));
+    expect(scrollTo).toHaveBeenCalled();
+  });
+});
+
+describe("BiliGuide - zoom de pinça", () => {
+  class FakeViewport extends EventTarget {
+    scale = 1;
+    offsetLeft = 0;
+    offsetTop = 0;
+    width = 360;
+    height = 640;
+  }
+
+  /** Ponto da cena para ponto da página, como o navegador faria. */
+  function toPage(scene: HTMLElement, transform: string) {
+    const numbers = (text: string) => text.match(/-?[\d.]+/g)!.map(Number);
+    const [left, top, scale] = numbers(scene.style.transform);
+    const [x, y] = numbers(transform);
+    return { x: left + x * scale, y: top + y * scale, scale };
+  }
+
+  it("a cena vai para o pedaço à vista, com o contorno em cima do item", () => {
+    vi.useFakeTimers();
+    const viewport = new FakeViewport();
+    vi.stubGlobal("visualViewport", viewport);
+    vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(
+      function (this: Element) {
+        const box =
+          this.textContent === "um"
+            ? { left: 200, top: 300, width: 90, height: 30 }
+            : { left: 0, top: 0, width: 0, height: 0 };
+        return box as DOMRect;
+      },
+    );
+    setup();
+    fireEvent.click(button("Começar"));
+    const ring = screen.getByTestId("guide-ring");
+    const scene = dialog().parentElement as HTMLElement;
+    expect(scene.style.transform).toBe("");
+    expect(ring.style.transform).toBe("translate(194px, 294px)");
+
+    Object.assign(viewport, {
+      scale: 3,
+      offsetLeft: 180,
+      offsetTop: 250,
+      width: 120,
+      height: 213,
+    });
+    viewport.dispatchEvent(new Event("resize"));
+    act(() => vi.advanceTimersByTime(200));
+
+    const at = toPage(scene, ring.style.transform);
+    expect(at.x).toBeCloseTo(194, 3);
+    expect(at.y).toBeCloseTo(294, 3);
+    expect(parseFloat(ring.style.width) * at.scale).toBeCloseTo(102, 3);
+
+    // O bloco de texto fica dentro do que a pessoa vê.
+    const block = toPage(scene, dialog().style.transform);
+    expect(block.x).toBeGreaterThanOrEqual(180);
+    expect(
+      block.x + parseFloat(dialog().style.width) * block.scale,
+    ).toBeLessThanOrEqual(300);
+    expect(block.y).toBeGreaterThanOrEqual(250);
+
+    // Tirou o zoom: volta ao que era.
+    Object.assign(viewport, new FakeViewport());
+    viewport.dispatchEvent(new Event("resize"));
+    act(() => vi.advanceTimersByTime(200));
+    expect(scene.style.transform).toBe("");
+    expect(ring.style.transform).toBe("translate(194px, 294px)");
+  });
+});

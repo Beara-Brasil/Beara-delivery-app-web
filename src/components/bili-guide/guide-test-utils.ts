@@ -1,6 +1,8 @@
 import { fireEvent, screen, within } from "@testing-library/react";
 import { expect, vi } from "vitest";
 
+import { buildStoreSetupSteps, type StoreSetupStepId } from "@/lib/store-setup";
+
 import type { PageGuide } from "./types";
 
 /**
@@ -17,12 +19,35 @@ export function stubLayout() {
   ] as unknown as DOMRectList);
 }
 
-/** Os `data-guide` que estão na tela agora, sem repetir. */
+/**
+ * Os `data-guide` que estão na tela agora, sem repetir. Os `passo-*` ficam de
+ * fora: são do aviso "Cadastro incompleto", com texto próprio
+ * (`store-setup-notice/step-guides.ts`) e teste por `expectStepTarget`.
+ */
 export function targetsOnPage(): string[] {
   const names = Array.from(
     document.querySelectorAll<HTMLElement>("[data-guide]"),
-  ).map((element) => element.dataset.guide ?? "");
+  )
+    .map((element) => element.dataset.guide ?? "")
+    .filter((name) => !name.startsWith("passo-"));
   return [...new Set(names)].sort();
+}
+
+/**
+ * O lugar do passo do "Cadastro incompleto" existe na tela, uma vez só. Sem
+ * ele, o botão do aviso só abriria a página.
+ */
+export function expectStepTarget(id: StoreSetupStepId): HTMLElement {
+  const step = buildStoreSetupSteps({
+    productCount: 0,
+    restaurant: {},
+    openingHours: null,
+  }).find((entry) => entry.id === id);
+  const elements = document.querySelectorAll<HTMLElement>(
+    `[data-guide="${step?.target}"]`,
+  );
+  expect(elements).toHaveLength(1);
+  return elements[0];
 }
 
 /** Os `data-guide` que o texto explica, sem repetir. */
