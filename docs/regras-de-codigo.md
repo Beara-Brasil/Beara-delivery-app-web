@@ -10,7 +10,7 @@ outros arquivos desta pasta, com o card do Jira.
 
 ## Campos numéricos e vazios
 
-- **Campo que o usuário apagou é vazio (`null` ou `undefined`), nunca 0.** Em vários campos, 0 é valor válido com significado próprio: raio de entrega 0 = loja sem entrega.
+- **Campo que o usuário apagou é vazio (`null` ou `undefined`), nunca 0.** Em vários campos, 0 é valor válido com significado próprio, como taxa de entrega 0 = entrega grátis. No raio de entrega do cadastro, 0 é recusado pelo back (mínimo de 1 km).
 - Cuidado com conversões que transformam vazio em 0 sem avisar: `Number("")`, `+valor`, `parseFloat(valor) || 0`, `valor ?? 0`. Diferencie "digitou 0" de "apagou o campo".
 - Antes de mandar vazio para o back, saiba o que acontece: se o vazio apaga o valor, volta ao padrão ou é ignorado (mantém o antigo). Se não estiver na doc do back, pergunte.
 - Antes de mandar número quebrado, saiba se o campo aceita decimal ou só inteiro. Se não estiver na doc do back, pergunte.
@@ -48,5 +48,6 @@ As imagens do projeto vêm de R2 e S3. O `next/image` exige o host declarado em 
 - **Campo que a tela promete e não chega ao backend** já apareceu quatro vezes aqui (`specialInstructions`, `changeAmount`, endereço padrão, `fulfillmentType`). Ao mexer em formulário, confirme que o campo sai na requisição.
 - Tipo que declara campo obrigatório que o backend não devolve compila limpo e quebra em produção. Prefira opcional ao que é opcional de fato.
 - **O TanStack Query não busca de novo sozinho** (`staleTime` de 5 min, sem refetch ao focar). Dado que muda sem a pessoa agir precisa de socket ou `refetchInterval`.
+- **Altura de janela é em `dvh`, não em `vh`.** No navegador do celular, o `vh` conta também a área atrás da barra de endereço: uma janela de `90vh` fica maior que a tela visível e sai cortada em cima e embaixo. No computador os dois são iguais.
 - **Importar `@/utils` configura o dayjs** (pt-BR, utc, plugins). Não troque esses imports sem garantir que o dayjs continue configurado.
 - **Junção de branches perde import em silêncio.** Depois de resolver conflito em bloco de import, rode os testes do arquivo (as 7 falhas de `delivery-form.test.tsx` vieram disso).

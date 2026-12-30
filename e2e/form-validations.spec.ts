@@ -137,7 +137,7 @@ test.describe("Validações de Formulários - Autenticação e Cadastro", () => 
 
     await page.locator("#tradeName").fill("Restaurante Validação");
     await page.locator("#legalName").fill("Restaurante Validação LTDA");
-    await page.locator("#cnpj").fill("12.345.678/0001-90");
+    await page.locator("#cnpj").fill("12.345.678/0001-95");
     await page.locator("#email").fill("rest.validacao@bear.com");
     await page.locator("#phone").fill("(11) 98888-7777");
 

@@ -2,7 +2,7 @@
 
 import { Check, ChevronRight, CircleCheck } from "lucide-react";
 import Link from "next/link";
-import { useState } from "react";
+import { useState, type MouseEvent } from "react";
 import {
   Dialog,
   DialogContent,
@@ -12,6 +12,7 @@ import {
 import { useStoreSetup } from "@/hooks/use-store-setup";
 import { formatMissingSteps, type StoreSetupStep } from "@/lib/store-setup";
 import { cn } from "@/lib/utils";
+import { useSetupLocatorStore } from "@/stores/setup-locator-store";
 
 interface StoreSetupNoticeProps {
   /**
@@ -179,6 +180,15 @@ function StepRow({
   step: StoreSetupStep;
   onNavigate: () => void;
 }) {
+  const locate = useSetupLocatorStore((state) => state.locate);
+
+  const handleClick = (event: MouseEvent) => {
+    onNavigate();
+    // Abrindo em outra aba, esta fica onde está: nada para mostrar aqui.
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    locate(step);
+  };
+
   return (
     <li
       className={cn(
@@ -223,7 +233,7 @@ function StepRow({
         step.canComplete && (
           <Link
             href={step.href}
-            onClick={onNavigate}
+            onClick={handleClick}
             className="inline-flex h-9 shrink-0 items-center rounded-lg bg-primary px-3.5 text-[13px] font-bold whitespace-nowrap text-primary-foreground transition-colors hover:bg-primary/90"
           >
             {step.cta}

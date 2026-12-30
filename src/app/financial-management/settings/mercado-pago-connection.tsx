@@ -178,6 +178,7 @@ export function MercadoPagoConnection() {
         */}
         <button
           type="button"
+          data-guide="passo-mercado-pago"
           onClick={handleConnect}
           disabled={isConnecting || isLoading}
           aria-label={buttonLabel}

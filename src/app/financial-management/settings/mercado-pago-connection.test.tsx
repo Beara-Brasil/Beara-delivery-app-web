@@ -1,6 +1,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { expectStepTarget } from "@/components/bili-guide/guide-test-utils";
 import { MercadoPagoConnection } from "./mercado-pago-connection";
 
 // Referências estáveis: criadas uma vez e só limpas entre os testes.
@@ -47,6 +48,14 @@ describe("Conexão com o Mercado Pago (LDMF-516)", () => {
     expect(
       screen.getByRole("button", { name: "Conectar Mercado Pago" }),
     ).toBeEnabled();
+  });
+
+  it("tem o lugar em que o passo do Cadastro incompleto para", () => {
+    oauthStatus.mockResolvedValue({ success: true, data: disconnected });
+    renderComponent();
+    expect(expectStepTarget("mercado-pago")).toHaveAccessibleName(
+      "Conectar Mercado Pago",
+    );
   });
 
   it("conectada, mostra a conta e a validade e oferece reconectar", async () => {

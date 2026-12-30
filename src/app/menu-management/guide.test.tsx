@@ -1,14 +1,16 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
   expectGuideRules,
+  expectStepTarget,
   openGuideList,
   stubLayout,
   targetsOf,
   targetsOnPage,
 } from "@/components/bili-guide/guide-test-utils";
+import { useSetupLocatorStore } from "@/stores/setup-locator-store";
 
 import { menuGuide } from "./guide";
 import MenuManagementPage from "./page";
@@ -167,4 +169,20 @@ describe("Ajuda do Cardápio", () => {
   });
 
   it("os textos seguem as regras", () => expectGuideRules(menuGuide));
+
+  it("o passo do cardápio volta de Ingredientes para mostrar o Adicionar Prato", () => {
+    render(<MenuManagementPage />);
+    openIngredients();
+    expect(screen.queryByText("Adicionar Prato")).not.toBeInTheDocument();
+
+    act(() =>
+      useSetupLocatorStore.getState().locate({
+        id: "menu",
+        href: "/menu-management",
+        target: "adicionar-prato",
+      }),
+    );
+    expect(expectStepTarget("menu")).toHaveTextContent("Adicionar Prato");
+    act(() => useSetupLocatorStore.getState().clear());
+  });
 });

@@ -31,6 +31,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { StockQuantityInput } from "@/components/ui/stock-quantity-input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
+import { cn } from "@/lib/utils";
 import { isUnlimitedStock, UNLIMITED_STOCK } from "@/lib/unlimited-stock";
 import { CustomizeOrder, loadCustomizeOrder } from "@/components/customize-order/lazy";
 import { useIdlePreload } from "@/hooks/use-idle-preload";
@@ -44,6 +45,7 @@ import {
 import { buildSizeSuggestions } from "@/lib/size-suggestions";
 import { groupMenuByCategory } from "@/lib/menu-grouping";
 import type { Product } from "@/services/api";
+import { useSetupLocatorStore } from "@/stores/setup-locator-store";
 import {
   Building2,
   Copy,
@@ -162,6 +164,15 @@ function MenuManagementContent() {
     "dishes",
   );
   const [previewItem, setPreviewItem] = useState<Product | null>(null);
+
+  // O passo "Cadastrar cardápio" do aviso mostra o Adicionar Prato, que só
+  // existe na aba Pratos. Quem toca no passo com Ingredientes aberto volta.
+  const isLocatingDish = useSetupLocatorStore(
+    (state) => state.request?.id === "menu",
+  );
+  useEffect(() => {
+    if (isLocatingDish) setActiveSection("dishes");
+  }, [isLocatingDish]);
 
   // Modo "Duplicar" (LDMF-489), no mesmo esquema do "Ordenar" das
   // categorias: liga o modo e o próximo prato clicado é duplicado.
@@ -805,15 +816,33 @@ function MenuManagementContent() {
           }
         }}
       >
-        <DialogContent className="flex max-h-[90vh] flex-col rounded-[14px] border-border bg-card p-0 shadow-[0_24px_70px_rgba(20,22,26,0.18)] sm:max-w-[560px]">
+        {/* dvh, e não vh: no navegador do celular o vh conta a área atrás da
+            barra de endereço, e a janela saía cortada em cima e embaixo. */}
+        <DialogContent className="flex max-h-[calc(100dvh-1.5rem)] flex-col gap-0 rounded-[14px] border-border bg-card p-0 shadow-[0_24px_70px_rgba(20,22,26,0.18)] sm:max-h-[90dvh] sm:max-w-[560px] sm:gap-4">
           <DialogHeader className="shrink-0 border-b border-border px-4 pb-3 pt-4 sm:px-6">
             <DialogTitle className="text-base font-extrabold text-foreground sm:text-lg">
               {editingProduct ? "Editar Prato" : "Adicionar Novo Prato"}
             </DialogTitle>
-            <DialogDescription className="text-xs font-medium text-muted-foreground sm:text-sm">
-              {editingProduct
-                ? `Gerencie informações, tamanhos e complementos de "${editingProduct.name}".`
-                : "Preencha as informações, tamanhos e complementos do prato."}
+            {/* No celular a frase tirava espaço dos campos: no prato novo fica só
+                para o leitor de tela, e na edição sobra o nome do prato. */}
+            <DialogDescription
+              className={cn(
+                "text-xs font-medium text-muted-foreground sm:text-sm",
+                !editingProduct && "max-sm:sr-only",
+              )}
+            >
+              {editingProduct ? (
+                <>
+                  <span className="line-clamp-1 sm:hidden">
+                    {editingProduct.name}
+                  </span>
+                  <span className="max-sm:hidden">
+                    {`Gerencie informações, tamanhos e complementos de "${editingProduct.name}".`}
+                  </span>
+                </>
+              ) : (
+                "Preencha as informações, tamanhos e complementos do prato."
+              )}
             </DialogDescription>
             {editingProduct && lastCopy?.copyId === editingProduct.id && (
               <p className="mt-2 flex items-start gap-1.5 rounded-lg bg-brand-50 px-2.5 py-2 text-xs font-bold text-brand-700 dark:bg-brand-950/40 dark:text-brand-300">
@@ -1203,11 +1232,11 @@ function MenuManagementContent() {
                   Limpar Tudo
                 </Button>
               )}
-              <div className="flex w-full flex-col-reverse gap-2 sm:ms-auto sm:w-auto sm:flex-row">
+              <div className="flex w-full gap-2 sm:ms-auto sm:w-auto">
                 <Button
                   variant="outline"
                   onClick={handleCloseModalWithReset}
-                  className="h-9 w-full cursor-pointer rounded-[9px] border-border bg-card text-sm font-bold text-foreground shadow-none hover:bg-muted sm:w-auto"
+                  className="h-9 min-w-0 flex-1 cursor-pointer rounded-[9px] border-border bg-card text-sm font-bold text-foreground shadow-none hover:bg-muted max-sm:px-2 sm:flex-none"
                 >
                   {editingProduct ? "Fechar" : "Cancelar"}
                 </Button>
@@ -1218,7 +1247,7 @@ function MenuManagementContent() {
                     resetImageState();
                   }}
                   disabled={isSaving}
-                  className="h-9 w-full cursor-pointer rounded-[9px] bg-brand-500 text-sm font-extrabold text-white shadow-[0_4px_12px_var(--tw-shadow-color)] shadow-brand-500/25 transition-colors hover:bg-brand-600 sm:w-auto"
+                  className="h-9 min-w-0 flex-[1.4] cursor-pointer rounded-[9px] bg-brand-500 text-sm font-extrabold text-white shadow-[0_4px_12px_var(--tw-shadow-color)] shadow-brand-500/25 transition-colors hover:bg-brand-600 max-sm:px-2 sm:flex-none"
                 >
                   {isSaving ? (
                     <>

@@ -25,6 +25,8 @@ export interface StoreSetupStep {
   /** Texto do botão que leva à tela do passo. */
   cta: string;
   href: string;
+  /** `data-guide` do lugar da tela em que o passo se faz. */
+  target: string;
   done: boolean;
   /** A pessoa logada consegue abrir a tela do passo. */
   canComplete: boolean;
@@ -46,6 +48,7 @@ const STEP_DEFINITIONS: Omit<StoreSetupStep, "done" | "canComplete">[] = [
     description: "Cadastre pelo menos um prato para os clientes poderem pedir.",
     cta: "Cadastrar",
     href: "/menu-management",
+    target: "adicionar-prato",
   },
   {
     id: "address",
@@ -54,6 +57,7 @@ const STEP_DEFINITIONS: Omit<StoreSetupStep, "done" | "canComplete">[] = [
     description: "É a partir dele que o app calcula o frete até o cliente.",
     cta: "Cadastrar",
     href: "/company-profile",
+    target: "passo-endereco",
   },
   {
     id: "mercado-pago",
@@ -62,6 +66,7 @@ const STEP_DEFINITIONS: Omit<StoreSetupStep, "done" | "canComplete">[] = [
     description: "Necessário para receber pagamentos por Pix e cartão pelo app.",
     cta: "Conectar",
     href: "/financial-management/settings",
+    target: "passo-mercado-pago",
   },
   // O horário fica por último de propósito: com um dia salvo, a loja passa a
   // aceitar pedidos. A ordem é só a da lista, nenhum passo trava o outro.
@@ -73,6 +78,7 @@ const STEP_DEFINITIONS: Omit<StoreSetupStep, "done" | "canComplete">[] = [
       "Depois de salvar, a loja passa a aceitar pedidos nesses horários. Deixe para quando estiver tudo pronto.",
     cta: "Definir",
     href: "/company-profile",
+    target: "passo-horario",
   },
 ];
 

@@ -1,4 +1,5 @@
 import { BILI_STRIDE, BILI_WIDTH } from "./pieces";
+import { prefersReducedMotion } from "./target";
 
 export type BiliPose =
   | "idle"
@@ -15,10 +16,6 @@ const WAVE_MS = 2700;
 /** Acima disto (px) ele não anda na diagonal: entra pela beirada. */
 const SAME_LINE = 24;
 const MAX_CYCLES = 5;
-
-export const prefersReducedMotion = () =>
-  typeof window !== "undefined" &&
-  (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false);
 
 interface MoveOptions {
   to: { x: number; y: number } | null;

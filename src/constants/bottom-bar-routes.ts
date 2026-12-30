@@ -1,8 +1,14 @@
 /**
- * Rotas que não mostram a barra de navegação inferior. Ficam de fora só o
+ * Rotas que não mostram a barra de navegação inferior. Ficam de fora o
  * checkout (fluxo focado do cliente, com barra fixa própria de finalizar) e
  * as duas telas operacionais de tela cheia - entregador (cabeçalho próprio
  * com as ações do papel) e cozinha -, que não têm espaço vertical de sobra.
+ *
+ * A página de venda para restaurantes e o cadastro também ficam sem ela: quem
+ * usa é dono de restaurante, e Início/Carrinho/Entrar são destinos de
+ * cliente. No cadastro, um toque na barra ainda tirava a pessoa do
+ * formulário no meio. Para sair, a página de venda tem o logo no topo (leva
+ * ao início) e o cadastro tem o Voltar; o logo do rodapé está nas duas.
  *
  * A área financeira (Finanças/Caixa/Configurações) VOLTOU a mostrar a nav:
  * sem ela a navegação de staff (Início/Gestão/Perfil) sumia e a barra fixa de
@@ -17,6 +23,8 @@ export const BOTTOM_BAR_HIDDEN_ROUTES = [
   "/checkout",
   "/delivery-dashboard",
   "/kitchen",
+  "/restaurant-landing-page",
+  "/restaurant-register",
 ];
 
 export function isBottomBarHidden(pathname: string): boolean {

@@ -1,6 +1,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { useSetupLocatorStore } from "@/stores/setup-locator-store";
 import { StoreSetupNotice } from "./index";
 
 // Referências estáveis: criadas uma vez e só limpas entre os testes.
@@ -69,6 +70,7 @@ beforeEach(() => {
   getCompanyProducts.mockReset();
   getOpeningHoursByCompany.mockReset();
   auth.state = { user: { id: STORE_ID, role: "owner" } };
+  useSetupLocatorStore.getState().clear();
 });
 
 describe("Aviso de cadastro incompleto", () => {
@@ -105,6 +107,30 @@ describe("Aviso de cadastro incompleto", () => {
       "href",
       "/financial-management/settings",
     );
+  });
+
+  it("tocar no passo pede para a tela dele mostrar onde", async () => {
+    mockStore({ hours: false, mercadoPago: false });
+    renderNotice();
+    fireEvent.click(
+      await screen.findByRole("button", { name: /Cadastro incompleto/ }),
+    );
+
+    // Em outra aba do navegador, esta tela não tem o que mostrar.
+    fireEvent.click(await screen.findByRole("link", { name: "Definir" }), {
+      ctrlKey: true,
+    });
+    expect(useSetupLocatorStore.getState().request).toBeNull();
+
+    fireEvent.click(
+      await screen.findByRole("button", { name: /Cadastro incompleto/ }),
+    );
+    fireEvent.click(await screen.findByRole("link", { name: "Definir" }));
+    expect(useSetupLocatorStore.getState().request).toMatchObject({
+      id: "hours",
+      href: "/company-profile",
+      target: "passo-horario",
+    });
   });
 
   it("com tudo feito, não mostra nada", async () => {
