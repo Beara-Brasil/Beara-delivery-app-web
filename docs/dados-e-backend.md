@@ -71,8 +71,11 @@ if (res.success && res.data) {
   empresa. A conta nasce `client` e vira `owner` no `POST /company`, que
   não devolve token novo. Antes, o cadastro sem login deixava o cookie de
   client, e a pessoa entrava como cliente comum mesmo já sendo dona.
-  Sem login, sai também quando a empresa é recusada: a mensagem pede login,
-  e um timeout do `POST /company` pode ter gravado a empresa mesmo assim.
+  Sem login, sai também em timeout, queda ou erro 5xx do `POST /company`: a
+  empresa pode ter sido gravada mesmo assim, e a mensagem pede login. Em
+  recusa clara (400, 409 ou 422, ex.: CNPJ de outra empresa), nada foi
+  gravado: a pessoa continua logada como cliente, com os dados na tela, e o
+  próximo envio cria só a empresa.
 - **O cadastro de restaurante sem login pede o código do e-mail**
   (LDMF-570). O back cria toda conta nova como `pending` e recusa o login
   até o `POST /user/complet`. O `/api/auth/register` avisa com
@@ -80,6 +83,12 @@ if (res.success && res.data) {
   aconteceu; aí a tela pede o código, confirma a conta, faz o login e só
   então chama o `POST /company`. Sem isso, o `POST /company` saía sem token
   ("Token inválido ou ausente") e a conta ficava de cliente, sem empresa.
+- **O cadastro de restaurante confere os dados antes da primeira chamada**
+  (`src/lib/restaurant-registration-rules.ts`). A conta vem antes da empresa,
+  então um dado que só o `POST /company` recusa deixava uma conta sem
+  restaurante. As regras copiam as do back (lidas no código): mudou lá, muda
+  aqui. O que depende do banco (e-mail, telefone ou CNPJ já usado) continua
+  chegando como recusa, e a pessoa corrige na mesma tela.
 
 ### 3. Cache do proxy
 

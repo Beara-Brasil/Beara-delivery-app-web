@@ -5,10 +5,17 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useRestaurantRegistration } from "@/hooks/use-restaurant-registration";
-import { formatCnpj, formatPhoneDisplay, getBirthDateError } from "@/utils";
+import {
+  ACTION_RADIUS_MAX_KM,
+  ACTION_RADIUS_MIN_KM,
+  REGISTRATION_FIELDS,
+  type RegistrationErrors,
+  type RegistrationField,
+} from "@/lib/restaurant-registration-rules";
+import { formatCnpj, formatPhoneDisplay } from "@/utils";
 import { CheckCircle, Loader2 } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type FocusEvent, type ReactNode } from "react";
 
 // Campos no tom da identidade Beara Delivery (variáveis --bd-* do theme.css).
 const fieldClass =
@@ -17,6 +24,24 @@ const labelClass = "text-sm font-semibold text-(--bd-ink) cursor-pointer";
 const hintClass = "text-xs text-(--bd-muted)";
 const okClass = "flex items-center gap-1 text-xs font-semibold text-(--bd-ready-text)";
 const errorClass = "text-xs text-red-700 dark:text-red-300";
+const invalidClass = "aria-invalid:border-red-600 aria-invalid:focus-visible:border-red-600";
+
+function FieldError({ field, errors }: { field: RegistrationField; errors: RegistrationErrors }) {
+  if (!errors[field]) return null;
+  return (
+    <p id={`${field}-error`} className={`${errorClass} font-semibold`}>
+      {errors[field]}
+    </p>
+  );
+}
+
+/** Leva ao primeiro campo com erro, no meio da tela (o topo é fixo). */
+function focusFirstInvalidField(errors: RegistrationErrors) {
+  const first = REGISTRATION_FIELDS.find(({ field }) => errors[field]);
+  const input = first && document.getElementById(first.field);
+  input?.scrollIntoView?.({ block: "center" });
+  input?.focus({ preventScroll: true });
+}
 
 function FormSection({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -43,9 +68,11 @@ export function RegisterForm() {
     accountLabel,
     registerData,
     handleInputChange,
+    handleFieldBlur,
+    fieldErrors,
+    visibleErrors,
     passwordErrors,
     passwordMatch,
-    isFormValid,
     isLoading,
     submitMessage,
     handleSubmit,
@@ -67,8 +94,33 @@ export function RegisterForm() {
     if (step === "code") codeCardRef.current?.scrollIntoView?.({ block: "start" });
   }, [step]);
 
+  // Do código de volta ao formulário só acontece com recusa: sem rolar, a
+  // mensagem ficava no fim do formulário, fora da tela.
+  const messageRef = useRef<HTMLDivElement>(null);
+  const previousStep = useRef(step);
+  useEffect(() => {
+    if (previousStep.current === "code" && step === "form") {
+      messageRef.current?.scrollIntoView?.({ block: "center" });
+    }
+    previousStep.current = step;
+  }, [step]);
+
+  // Aviso, borda vermelha e leitura em voz alta do erro, iguais em todo campo.
+  const errorProps = (field: RegistrationField, hintId?: string) => ({
+    onBlur: (event: FocusEvent<HTMLInputElement>) => {
+      // Saindo do campo pelo toque no botão, quem mostra os erros é o envio: o
+      // aviso entrando agora empurraria o botão e o toque se perdia.
+      if ((event.relatedTarget as HTMLButtonElement | null)?.type === "submit") return;
+      handleFieldBlur(field);
+    },
+    "aria-invalid": visibleErrors[field] ? true : undefined,
+    "aria-describedby":
+      [hintId, visibleErrors[field] && `${field}-error`].filter(Boolean).join(" ") || undefined,
+  });
+
   const messageBox = submitMessage && (
     <div
+      ref={messageRef}
       role={submitMessage.type === "error" ? "alert" : "status"}
       className={`rounded-xl border-2 p-4 text-sm ${
         submitMessage.type === "success"
@@ -180,13 +232,17 @@ export function RegisterForm() {
         </div>
       )}
 
+      {/* noValidate: o aviso do navegador mostra um campo por vez e não conhece
+          as regras do back. Quem confere é o hook, todos os campos juntos. */}
       <form
+        noValidate
         onSubmit={(event) => {
           if (!acceptedTerms) {
             event.preventDefault();
             return;
           }
           void handleSubmit(event);
+          focusFirstInvalidField(fieldErrors);
         }}
         className="flex flex-col gap-6"
       >
@@ -201,9 +257,11 @@ export function RegisterForm() {
               placeholder="Ex: Pizzaria do João"
               value={registerData.tradeName}
               onChange={(e) => handleInputChange("tradeName", e.target.value)}
-              className={fieldClass}
+              {...errorProps("tradeName")}
+              className={`${fieldClass} ${invalidClass}`}
               required
             />
+            <FieldError field="tradeName" errors={visibleErrors} />
           </Field>
 
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
@@ -217,9 +275,11 @@ export function RegisterForm() {
                 placeholder="Ex: Pizzaria do João LTDA"
                 value={registerData.legalName}
                 onChange={(e) => handleInputChange("legalName", e.target.value)}
-                className={fieldClass}
+                {...errorProps("legalName")}
+                className={`${fieldClass} ${invalidClass}`}
                 required
               />
+              <FieldError field="legalName" errors={visibleErrors} />
             </Field>
 
             <Field>
@@ -234,9 +294,11 @@ export function RegisterForm() {
                 value={registerData.cnpj}
                 onChange={(e) => handleInputChange("cnpj", formatCnpj(e.target.value))}
                 maxLength={18}
-                className={fieldClass}
+                {...errorProps("cnpj")}
+                className={`${fieldClass} ${invalidClass}`}
                 required
               />
+              <FieldError field="cnpj" errors={visibleErrors} />
             </Field>
           </div>
 
@@ -250,9 +312,11 @@ export function RegisterForm() {
               placeholder="Ex: Pizzaria especializada em massas artesanais"
               value={registerData.description}
               onChange={(e) => handleInputChange("description", e.target.value)}
-              className={fieldClass}
+              {...errorProps("description")}
+              className={`${fieldClass} ${invalidClass}`}
               required
             />
+            <FieldError field="description" errors={visibleErrors} />
           </Field>
 
           <Field>
@@ -268,12 +332,13 @@ export function RegisterForm() {
               onChange={(e) =>
                 handleInputChange("actionRadius", e.target.value.replace(/\D/g, "").slice(0, 3))
               }
-              aria-describedby="actionRadius-hint"
-              className={fieldClass}
+              {...errorProps("actionRadius", "actionRadius-hint")}
+              className={`${fieldClass} ${invalidClass}`}
             />
+            <FieldError field="actionRadius" errors={visibleErrors} />
             <p id="actionRadius-hint" className={hintClass}>
-              Distância máxima de entrega, em km (1 a 3 dígitos). Vazio usa o
-              padrão; 0 = loja sem entrega.
+              Distância máxima de entrega: de {ACTION_RADIUS_MIN_KM} a {ACTION_RADIUS_MAX_KM} km. Em
+              branco, fica 10 km.
             </p>
           </Field>
         </FormSection>
@@ -290,9 +355,11 @@ export function RegisterForm() {
                 placeholder="restaurante@email.com"
                 value={registerData.email}
                 onChange={(e) => handleInputChange("email", e.target.value)}
-                className={fieldClass}
+                {...errorProps("email")}
+                className={`${fieldClass} ${invalidClass}`}
                 required
               />
+              <FieldError field="email" errors={visibleErrors} />
             </Field>
 
             <Field>
@@ -306,9 +373,11 @@ export function RegisterForm() {
                 value={registerData.phone}
                 onChange={(e) => handleInputChange("phone", formatPhoneDisplay(e.target.value))}
                 maxLength={15}
-                className={fieldClass}
+                {...errorProps("phone")}
+                className={`${fieldClass} ${invalidClass}`}
                 required
               />
+              <FieldError field="phone" errors={visibleErrors} />
             </Field>
           </div>
         </FormSection>
@@ -327,11 +396,13 @@ export function RegisterForm() {
                 onChange={(e) => handleInputChange("password", e.target.value)}
                 isPasswordVisible={showPassword}
                 onTogglePasswordVisibility={() => setShowPassword((prev) => !prev)}
-                className={fieldClass}
+                {...errorProps("password")}
+                className={`${fieldClass} ${invalidClass}`}
                 required
               />
+              {!registerData.password && <FieldError field="password" errors={visibleErrors} />}
               {registerData.password && (
-                <div className="flex flex-col gap-1">
+                <div id="password-error" className="flex flex-col gap-1">
                   {passwordErrors.length === 0 ? (
                     <p className={okClass}>
                       <CheckCircle className="size-3.5" aria-hidden />
@@ -360,9 +431,11 @@ export function RegisterForm() {
                 onChange={(e) => handleInputChange("confirmPassword", e.target.value)}
                 isPasswordVisible={showPassword}
                 showPasswordToggle={false}
-                className={fieldClass}
+                {...errorProps("confirmPassword")}
+                className={`${fieldClass} ${invalidClass}`}
                 required
               />
+              {!registerData.confirmPassword && <FieldError field="confirmPassword" errors={visibleErrors} />}
               {registerData.confirmPassword &&
                 (passwordMatch ? (
                   <p className={okClass}>
@@ -370,7 +443,9 @@ export function RegisterForm() {
                     Senhas coincidem
                   </p>
                 ) : (
-                  <p className={errorClass}>Senhas não coincidem</p>
+                  <p id="confirmPassword-error" className={errorClass}>
+                    Senhas não coincidem
+                  </p>
                 ))}
             </Field>
 
@@ -382,7 +457,8 @@ export function RegisterForm() {
                 id="birthDate"
                 value={registerData.birthDate}
                 onChange={(value) => handleInputChange("birthDate", value)}
-                error={getBirthDateError(registerData.birthDate)}
+                error={fieldErrors.birthDate}
+                showIncompleteError={Boolean(visibleErrors.birthDate)}
                 className={fieldClass}
               />
             </Field>
@@ -415,7 +491,7 @@ export function RegisterForm() {
 
         <button
           type="submit"
-          disabled={!isFormValid || !acceptedTerms || isLoading}
+          disabled={!acceptedTerms || isLoading || (isLoggedIn && !canRegisterOnAccount)}
           className="inline-flex min-h-14 w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-(--bd-cta-bg) px-6 text-lg font-semibold text-(--bd-cta-fg) transition-colors hover:bg-(--bd-cta-hover) disabled:cursor-not-allowed disabled:opacity-50"
         >
           {isLoading ? (

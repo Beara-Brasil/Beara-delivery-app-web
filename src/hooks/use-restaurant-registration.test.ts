@@ -28,12 +28,12 @@ const api = vi.mocked(apiService, true);
 const valid = {
   tradeName: "Bear Burger",
   legalName: "Bear Burger Ltda",
-  cnpj: "12.345.678/0001-90",
+  cnpj: "12.345.678/0001-95",
   email: "Loja@Bear.com",
   phone: "(41) 99999-0000",
   password: "Senha@123",
   confirmPassword: "Senha@123",
-  description: "",
+  description: "Hambúrguer artesanal",
   birthDate: "01/01/1990",
 };
 
@@ -72,6 +72,7 @@ describe("useRestaurantRegistration", () => {
 
   afterEach(() => {
     vi.useRealTimers();
+    act(() => useAuthStore.getState().logout());
   });
 
   describe("formulário", () => {
@@ -92,7 +93,7 @@ describe("useRestaurantRegistration", () => {
         "mínimo 6 caracteres",
         "1 letra maiúscula",
         "1 número",
-        "1 símbolo",
+        "1 símbolo (ex.: ! @ #)",
       ]);
     });
 
@@ -119,12 +120,44 @@ describe("useRestaurantRegistration", () => {
       expect(result.current.isFormValid).toBeFalsy();
     });
 
-    it("descrição é opcional", () => {
+    // Na tela sempre foi obrigatória (o `required` do campo). Sem a conferência
+    // do navegador, quem cobra é o hook.
+    it("descrição é obrigatória", () => {
       const { result } = renderHook(() => useRestaurantRegistration());
 
       type(result, { ...valid, description: "" });
 
-      expect(result.current.isFormValid).toBeTruthy();
+      expect(result.current.isFormValid).toBeFalsy();
+    });
+
+    it("raio fora do limite avisa na hora; os outros, ao sair do campo", () => {
+      const { result } = renderHook(() => useRestaurantRegistration());
+
+      act(() => result.current.handleInputChange("actionRadius", "999"));
+      expect(result.current.visibleErrors.actionRadius).toMatch(/1 a 50 km/);
+
+      type(result, { tradeName: "Bar" });
+      expect(result.current.visibleErrors.tradeName).toBeUndefined();
+      act(() => result.current.handleFieldBlur("tradeName"));
+      expect(result.current.visibleErrors.tradeName).toBe("Use pelo menos 5 letras.");
+
+      type(result, { tradeName: "Bar do Zé" });
+      expect(result.current.visibleErrors.tradeName).toBeUndefined();
+    });
+
+    it("campo vazio só acusa depois de tentar enviar, e o aviso some ao corrigir", async () => {
+      const { result } = renderHook(() => useRestaurantRegistration());
+      type(result, { ...valid, legalName: "" });
+      act(() => result.current.handleFieldBlur("legalName"));
+      expect(result.current.visibleErrors).toEqual({});
+
+      await submit(result);
+      expect(result.current.visibleErrors).toEqual({ legalName: "Preencha a razão social." });
+      expect(result.current.submitMessage?.text).toBe("Preencha a razão social.");
+
+      type(result, { legalName: valid.legalName });
+      expect(result.current.visibleErrors).toEqual({});
+      expect(result.current.submitMessage).toBeNull();
     });
 
     it("não é válido sem data de nascimento (LDMF-422)", () => {
@@ -156,9 +189,9 @@ describe("useRestaurantRegistration", () => {
       expect(api.companies.create).toHaveBeenCalledWith({
         tradeName: "Bear Burger",
         legalName: "Bear Burger Ltda",
-        description: "Bear Burger",
+        description: "Hambúrguer artesanal",
         actionRadius: "10",
-        cnpj: "12345678000190",
+        cnpj: "12345678000195",
         email: "loja@bear.com",
         phone: "41999990000",
       });
@@ -167,13 +200,63 @@ describe("useRestaurantRegistration", () => {
       );
     });
 
-    it("descrição preenchida vai no lugar do nome", async () => {
+    it("nome, razão social e descrição vão sem espaço sobrando", async () => {
       const { result } = renderHook(() => useRestaurantRegistration());
-      type(result, { ...valid, description: "Hambúrguer artesanal" });
+      type(result, { ...valid, tradeName: " Bear Burger ", legalName: "Bear Burger Ltda ", description: " Lanches " });
 
       await submit(result);
 
-      expect(api.companies.create.mock.calls[0][0].description).toBe("Hambúrguer artesanal");
+      expect(api.register.mock.calls[0][0].name).toBe("Bear Burger");
+      expect(api.companies.create.mock.calls[0][0]).toMatchObject({
+        tradeName: "Bear Burger",
+        legalName: "Bear Burger Ltda",
+        description: "Lanches",
+      });
+    });
+
+    // Cada um destes criava a conta (ou batia no back) e só depois era
+    // recusado. O primeiro é o caso achado no site: raio 999.
+    it.each([
+      ["raio acima de 50", { actionRadius: "999" }, /1 a 50 km/],
+      ["raio 0", { actionRadius: "0" }, /1 a 50 km/],
+      ["CNPJ com dígito errado", { cnpj: "12.345.678/0001-90" }, /CNPJ inválido/],
+      ["CNPJ incompleto", { cnpj: "12.345.678" }, /14 números/],
+      ["razão social curta", { legalName: "Bar" }, /pelo menos 5/],
+      ["nome curto", { tradeName: "Bar" }, /pelo menos 5/],
+      ["telefone fixo", { phone: "(27) 3333-4444" }, /celular com DDD/],
+      ["e-mail sem .com", { email: "loja@bear" }, /E-mail inválido/],
+      ["senha cujo símbolo o back não aceita", { password: "Senha1ç", confirmPassword: "Senha1ç" }, /requisitos de senha/],
+    ])("%s não envia nada ao back", async (_caso, campos, aviso) => {
+      const { result } = renderHook(() => useRestaurantRegistration());
+      type(result, { ...valid, ...campos });
+
+      await submit(result);
+
+      expect(result.current.submitMessage?.type).toBe("error");
+      expect(result.current.submitMessage?.text).toMatch(aviso);
+      expect(api.register).not.toHaveBeenCalled();
+      expect(api.companies.create).not.toHaveBeenCalled();
+      expect(result.current.isLoading).toBe(false);
+    });
+
+    it("vários erros: a mensagem lista os campos na ordem da tela", async () => {
+      const { result } = renderHook(() => useRestaurantRegistration());
+      type(result, { ...valid, phone: "123", actionRadius: "999", cnpj: "" } as never);
+
+      await submit(result);
+
+      expect(result.current.submitMessage?.text).toBe(
+        "Confira estes campos antes de enviar: CNPJ, Raio de entrega, Telefone.",
+      );
+    });
+
+    it("raio em branco continua indo como 10", async () => {
+      const { result } = renderHook(() => useRestaurantRegistration());
+      type(result, { ...valid, actionRadius: "" } as never);
+
+      await submit(result);
+
+      expect(api.companies.create.mock.calls[0][0].actionRadius).toBe("10");
     });
 
     it("sucesso avisa e leva ao login depois de 2s", async () => {
@@ -337,6 +420,65 @@ describe("useRestaurantRegistration", () => {
       );
     });
 
+    // Recusa clara: nada foi gravado, então dá para corrigir sem sair da tela.
+    it.each([400, 409, 422])("empresa recusada (%s) mantém a conta logada e os dados, e o novo envio cria só a empresa", async (status) => {
+      api.companies.create.mockResolvedValueOnce({
+        success: false,
+        message: ["A empresa já possui cadastro no sistema."],
+        status,
+      } as never);
+      const { result } = renderHook(() => useRestaurantRegistration());
+      type(result, valid);
+
+      await submit(result);
+
+      expect(result.current.submitMessage).toEqual({
+        type: "error",
+        text: 'Sua conta foi criada, mas o restaurante ainda não: Já existe um restaurante cadastrado com este CNPJ ou e-mail. Corrija e toque em "Cadastrar restaurante" de novo.',
+      });
+      expect(api.logout).not.toHaveBeenCalled();
+      expect(result.current.canRegisterOnAccount).toBe(true);
+      expect(result.current.registerData).toMatchObject({ tradeName: valid.tradeName, cnpj: valid.cnpj });
+
+      type(result, { cnpj: "11.222.333/0001-81" });
+      await submit(result);
+
+      expect(api.register).toHaveBeenCalledTimes(1);
+      expect(api.companies.create).toHaveBeenCalledTimes(2);
+      expect(api.companies.create.mock.calls[1][0].cnpj).toBe("11222333000181");
+      // Deu certo: sai, porque o token ainda é de cliente.
+      expect(result.current.submitMessage?.type).toBe("success");
+      expect(api.logout).toHaveBeenCalledTimes(1);
+      expect(useAuthStore.getState().isAuthenticated).toBe(false);
+    });
+
+    it("telefone de outra empresa diz que é o telefone", async () => {
+      api.companies.create.mockResolvedValue({
+        success: false,
+        message: ["Tentativa de cadastro com número de telefone já existente."],
+        status: 409,
+      } as never);
+      const { result } = renderHook(() => useRestaurantRegistration());
+      type(result, valid);
+
+      await submit(result);
+
+      expect(result.current.submitMessage?.text).toContain("Já existe um cadastro com este telefone. Corrija");
+    });
+
+    // Aqui a empresa pode ter sido gravada: continua saindo da conta.
+    it.each([500, 504, 401, undefined])("falha %s da empresa sai da sessão, como antes", async (status) => {
+      api.companies.create.mockResolvedValue({ success: false, message: "Falhou", status } as never);
+      const { result } = renderHook(() => useRestaurantRegistration());
+      type(result, valid);
+
+      await submit(result);
+
+      expect(result.current.submitMessage?.text).toMatch(/^Conta criada, mas houve um erro/);
+      expect(api.logout).toHaveBeenCalledTimes(1);
+      expect(useAuthStore.getState().isAuthenticated).toBe(false);
+    });
+
     it("conta criada e empresa recusada avisa sem trocar de página (LDMF-570)", async () => {
       api.companies.create.mockResolvedValue({ success: false, message: "Razão social obrigatória" } as never);
       const { result } = renderHook(() => useRestaurantRegistration());
@@ -411,7 +553,7 @@ describe("useRestaurantRegistration", () => {
       expect(api.verifyOtp).toHaveBeenCalledWith({ email: "loja@bear.com", code: "123456" });
       expect(api.login).toHaveBeenCalledWith({ email: "loja@bear.com", password: "Senha@123" });
       expect(api.companies.create).toHaveBeenCalledWith(
-        expect.objectContaining({ cnpj: "12345678000190", email: "loja@bear.com" }),
+        expect.objectContaining({ cnpj: "12345678000195", email: "loja@bear.com" }),
       );
       expect(api.verifyOtp.mock.invocationCallOrder[0]).toBeLessThan(api.login.mock.invocationCallOrder[0]);
       expect(api.login.mock.invocationCallOrder[0]).toBeLessThan(
@@ -453,6 +595,26 @@ describe("useRestaurantRegistration", () => {
       expect(result.current.submitMessage?.text).toMatch(/abra esta página de novo/);
       act(() => vi.advanceTimersByTime(10_000));
       expect(router.push).not.toHaveBeenCalled();
+    });
+
+    it("empresa recusada depois do código volta ao formulário preenchido, sem pedir outro código", async () => {
+      api.companies.create.mockResolvedValueOnce({ success: false, message: "CNPJ inválido.", status: 400 } as never);
+      const { result } = renderHook(() => useRestaurantRegistration());
+      type(result, valid);
+      await submit(result);
+
+      await submitCode(result);
+
+      expect(result.current.step).toBe("form");
+      expect(result.current.isLoggedIn).toBe(true);
+      expect(api.logout).not.toHaveBeenCalled();
+
+      await submit(result);
+
+      expect(api.register).toHaveBeenCalledTimes(1);
+      expect(api.verifyOtp).toHaveBeenCalledTimes(1);
+      expect(api.companies.create).toHaveBeenCalledTimes(2);
+      expect(result.current.submitMessage?.type).toBe("success");
     });
 
     it("empresa recusada depois do código avisa e sai da sessão, sem trocar de página", async () => {
@@ -518,22 +680,33 @@ describe("useRestaurantRegistration", () => {
     it("válido sem senha", () => {
       loginAs("client");
       const { result } = renderHook(() => useRestaurantRegistration());
-      type(result, { tradeName: valid.tradeName, legalName: valid.legalName, cnpj: valid.cnpj });
+      type(result, { tradeName: valid.tradeName, legalName: valid.legalName, cnpj: valid.cnpj, description: valid.description });
 
       expect(result.current.isFormValid).toBe(true);
+    });
+
+    it("dado errado não envia nada, sem cobrar senha nem nascimento", async () => {
+      loginAs("client");
+      const { result } = renderHook(() => useRestaurantRegistration());
+      type(result, { ...valid, password: "", confirmPassword: "", birthDate: "", actionRadius: "51" } as never);
+
+      await submit(result);
+
+      expect(Object.keys(result.current.visibleErrors)).toEqual(["actionRadius"]);
+      expect(api.companies.create).not.toHaveBeenCalled();
     });
 
     it("cria só a empresa, sem criar outra conta, e pede login de novo", async () => {
       loginAs("client");
       const { result } = renderHook(() => useRestaurantRegistration());
-      type(result, { tradeName: valid.tradeName, legalName: valid.legalName, cnpj: valid.cnpj });
+      type(result, { tradeName: valid.tradeName, legalName: valid.legalName, cnpj: valid.cnpj, description: valid.description });
 
       await submit(result);
 
       expect(api.register).not.toHaveBeenCalled();
       expect(api.companies.create).toHaveBeenCalledWith(
         expect.objectContaining({
-          cnpj: "12345678000190",
+          cnpj: "12345678000195",
           email: "kauan@bear.com",
           phone: "27999990000",
         }),
@@ -553,7 +726,7 @@ describe("useRestaurantRegistration", () => {
         message: ["A empresa já possui cadastro no sistema."],
       } as never);
       const { result } = renderHook(() => useRestaurantRegistration());
-      type(result, { tradeName: valid.tradeName, legalName: valid.legalName, cnpj: valid.cnpj });
+      type(result, { tradeName: valid.tradeName, legalName: valid.legalName, cnpj: valid.cnpj, description: valid.description });
 
       await submit(result);
 
@@ -567,7 +740,7 @@ describe("useRestaurantRegistration", () => {
       loginAs("client");
       api.companies.create.mockResolvedValue({ success: false, message: "CNPJ inválido" } as never);
       const { result } = renderHook(() => useRestaurantRegistration());
-      type(result, { tradeName: valid.tradeName, legalName: valid.legalName, cnpj: valid.cnpj });
+      type(result, { tradeName: valid.tradeName, legalName: valid.legalName, cnpj: valid.cnpj, description: valid.description });
 
       await submit(result);
 
@@ -582,7 +755,7 @@ describe("useRestaurantRegistration", () => {
     it("conta que já é staff ou dono não cadastra por aqui", async () => {
       loginAs("owner");
       const { result } = renderHook(() => useRestaurantRegistration());
-      type(result, { tradeName: valid.tradeName, legalName: valid.legalName, cnpj: valid.cnpj });
+      type(result, { tradeName: valid.tradeName, legalName: valid.legalName, cnpj: valid.cnpj, description: valid.description });
 
       expect(result.current.canRegisterOnAccount).toBe(false);
       expect(result.current.isFormValid).toBe(false);

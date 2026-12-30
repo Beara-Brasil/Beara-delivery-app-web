@@ -10,7 +10,7 @@ outros arquivos desta pasta, com o card do Jira.
 
 ## Campos numéricos e vazios
 
-- **Campo que o usuário apagou é vazio (`null` ou `undefined`), nunca 0.** Em vários campos, 0 é valor válido com significado próprio: raio de entrega 0 = loja sem entrega.
+- **Campo que o usuário apagou é vazio (`null` ou `undefined`), nunca 0.** Em vários campos, 0 é valor válido com significado próprio, como taxa de entrega 0 = entrega grátis. No raio de entrega do cadastro, 0 é recusado pelo back (mínimo de 1 km).
 - Cuidado com conversões que transformam vazio em 0 sem avisar: `Number("")`, `+valor`, `parseFloat(valor) || 0`, `valor ?? 0`. Diferencie "digitou 0" de "apagou o campo".
 - Antes de mandar vazio para o back, saiba o que acontece: se o vazio apaga o valor, volta ao padrão ou é ignorado (mantém o antigo). Se não estiver na doc do back, pergunte.
 - Antes de mandar número quebrado, saiba se o campo aceita decimal ou só inteiro. Se não estiver na doc do back, pergunte.

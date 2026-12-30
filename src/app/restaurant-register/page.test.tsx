@@ -25,6 +25,8 @@ const registerData = {
   birthDate: "",
 };
 const noErrors: string[] = [];
+const noFieldErrors: Partial<Record<keyof typeof registerData, string>> = {};
+const handleFieldBlur = vi.fn();
 const handleVerificationCodeChange = vi.fn();
 const handleCodeSubmit = vi.fn((event: { preventDefault: () => void }) => event.preventDefault());
 
@@ -34,6 +36,9 @@ let hookState = {
   accountLabel: "",
   registerData,
   handleInputChange,
+  handleFieldBlur,
+  fieldErrors: noFieldErrors,
+  visibleErrors: noFieldErrors,
   passwordErrors: noErrors,
   passwordMatch: true,
   isFormValid: true,
@@ -53,6 +58,7 @@ vi.mock("@/hooks/use-restaurant-registration", () => ({
 describe("RestaurantRegisterPage", () => {
   beforeEach(() => {
     handleInputChange.mockClear();
+    handleFieldBlur.mockClear();
     handleSubmit.mockClear();
     handleVerificationCodeChange.mockClear();
     handleCodeSubmit.mockClear();
@@ -61,6 +67,8 @@ describe("RestaurantRegisterPage", () => {
       isLoggedIn: false,
       canRegisterOnAccount: false,
       isFormValid: true,
+      fieldErrors: noFieldErrors,
+      visibleErrors: noFieldErrors,
       step: "form",
       verificationCode: "",
       submitMessage: null,
@@ -110,6 +118,20 @@ describe("RestaurantRegisterPage", () => {
       expect(handleSubmit).not.toHaveBeenCalled();
     });
 
+    it("de volta ao formulário por recusa, rola até a mensagem", () => {
+      const scroll = vi.fn();
+      Element.prototype.scrollIntoView = scroll;
+      codeState("123456");
+      const { rerender } = render(<RestaurantRegisterPage />);
+      scroll.mockClear();
+
+      hookState = { ...hookState, step: "form", submitMessage: { type: "error", text: "Sua conta foi criada, mas o restaurante ainda não." } };
+      rerender(<RestaurantRegisterPage />);
+
+      expect(scroll.mock.instances[0]).toBe(screen.getByRole("alert"));
+      delete (Element.prototype as Partial<Element>).scrollIntoView;
+    });
+
     it("mostra a mensagem do hook", () => {
       codeState("");
       hookState = { ...hookState, submitMessage: { type: "error", text: "Código inválido ou expirado." } };
@@ -141,9 +163,43 @@ describe("RestaurantRegisterPage", () => {
     fireEvent.click(screen.getByRole("checkbox"));
     expect(enviar).toBeEnabled();
 
-    // submit direto: o jsdom barraria o clique pelos campos required vazios
-    fireEvent.submit(enviar.closest("form")!);
+    // Clique de verdade: o formulário é noValidate, então os campos required
+    // vazios não param aqui, e sim no hook, com o aviso em cada campo.
+    fireEvent.click(enviar);
     expect(handleSubmit).toHaveBeenCalledTimes(1);
+  });
+
+  it("mostra o erro no campo e, ao enviar, leva ao primeiro que está errado", () => {
+    const errors = { actionRadius: "O raio de entrega vai de 1 a 50 km.", phone: "Preencha o telefone." };
+    hookState = { ...hookState, isFormValid: false, fieldErrors: errors, visibleErrors: errors };
+    render(<RestaurantRegisterPage />);
+
+    const raio = document.getElementById("actionRadius")!;
+    expect(raio).toHaveAttribute("aria-invalid", "true");
+    expect(raio).toHaveAccessibleDescription(/de 1 a 50 km/);
+    expect(document.getElementById("email")).not.toHaveAttribute("aria-invalid");
+
+    fireEvent.click(screen.getByRole("checkbox"));
+    fireEvent.click(screen.getByRole("button", { name: "Cadastrar restaurante" }));
+    expect(raio).toHaveFocus();
+  });
+
+  it("sair do campo avisa o hook, menos quando a saída é o toque no botão de enviar", () => {
+    render(<RestaurantRegisterPage />);
+    const nome = document.getElementById("tradeName")!;
+
+    fireEvent.blur(nome, { relatedTarget: screen.getByRole("button", { name: "Cadastrar restaurante" }) });
+    expect(handleFieldBlur).not.toHaveBeenCalled();
+
+    fireEvent.blur(nome, { relatedTarget: document.getElementById("legalName") });
+    expect(handleFieldBlur).toHaveBeenCalledWith("tradeName");
+  });
+
+  it("não promete mais loja sem entrega com raio 0, que o back recusa", () => {
+    const { container } = render(<RestaurantRegisterPage />);
+
+    expect(container.textContent).toMatch(/de 1 a 50 km/);
+    expect(container.textContent).not.toMatch(/sem entrega/);
   });
 
   it("logado como cliente, esconde os campos de acesso e mostra a conta", () => {
