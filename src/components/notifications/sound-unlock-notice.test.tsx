@@ -63,4 +63,34 @@ describe("SoundUnlockNotice (LDMF-458)", () => {
 
     expect(aviso()).not.toBeInTheDocument();
   });
+
+  it("não propaga pointerdown/touchstart até o document e só destrava no click (LDMF-606)", () => {
+    const { container } = render(<SoundUnlockNotice />);
+    const globalUnlock = vi.fn();
+
+    document.addEventListener("pointerdown", globalUnlock);
+    document.addEventListener("touchstart", globalUnlock);
+    // No Next.js App Router, o React delega eventos no próprio `document`;
+    // registrar na raiz do render replica esse listener irmão no mesmo alvo.
+    container.addEventListener("pointerdown", globalUnlock);
+    container.addEventListener("touchstart", globalUnlock);
+
+    try {
+      const button = aviso()!;
+      fireEvent.pointerDown(button);
+      fireEvent.touchStart(button);
+
+      expect(globalUnlock).not.toHaveBeenCalled();
+      expect(unlock).not.toHaveBeenCalled();
+
+      fireEvent.click(button);
+
+      expect(unlock).toHaveBeenCalledTimes(1);
+    } finally {
+      document.removeEventListener("pointerdown", globalUnlock);
+      document.removeEventListener("touchstart", globalUnlock);
+      container.removeEventListener("pointerdown", globalUnlock);
+      container.removeEventListener("touchstart", globalUnlock);
+    }
+  });
 });
